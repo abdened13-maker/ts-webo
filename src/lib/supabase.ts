@@ -1,0 +1,115 @@
+import {createClient, type SupabaseClient} from '@supabase/supabase-js';
+import {createSafeStorageFileName, normalizeUsername} from './sanitize';
+
+const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() || '';
+const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() || '';
+
+export const isSupabaseConfigured = Boolean(
+  supabaseUrl &&
+    supabaseAnonKey &&
+    !supabaseUrl.includes('your-project-id') &&
+    !supabaseAnonKey.includes('your-supabase-anon-key'),
+);
+
+export const supabase: SupabaseClient = createClient(
+  supabaseUrl || 'https://placeholder.supabase.co',
+  supabaseAnonKey || 'placeholder-anon-key',
+  {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+    },
+    realtime: {
+      params: {
+        eventsPerSecond: 10,
+      },
+    },
+  },
+);
+
+export function usernameToEmail(username: string): string {
+  return `${normalizeUsername(username)}@tswebo.app`;
+}
+
+/**
+ * Uploads a file to a Supabase Storage bucket with real XMLHttpRequest upload progress
+ * using the authenticated user's session JWT.
+ */
+export async function uploadToStorageWithProgress(params: {
+  bucket: 'avatars' | 'covers' | 'lessons' | 'grades' | 'chat';
+  folderPrefix: string;
+  file: File;
+  fallbackExt: string;
+  onProgress?: (percent: number) => void;
+}): Promise<string> {
+  const {bucket, folderPrefix, file, fallbackExt, onProgress} = params;
+  const safeName = createSafeStorageFileName(file.name, fallbackExt);
+  const objectPath = `${folderPrefix}/${safeName}`;
+
+  if (!isSupabaseConfigured) {
+    throw new Error('Supabase is not configured.');
+  }
+
+  const {data: sessionData} = await supabase.auth.getSession();
+  const accessToken = sessionData.session?.access_token;
+
+  const isPdfFile =
+    bucket === 'lessons' ||
+    bucket === 'grades' ||
+    fallbackExt.toLowerCase() === 'pdf' ||
+    file.name.toLowerCase().endsWith('.pdf');
+  const resolvedContentType = isPdfFile ? 'application/pdf' : file.type || undefined;
+
+  if (!accessToken || !onProgress) {
+    const {error} = await supabase.storage.from(bucket).upload(objectPath, file, {
+      cacheControl: '3600',
+      upsert: true,
+      contentType: resolvedContentType,
+    });
+    if (error) throw error;
+    onProgress?.(100);
+    const {data: urlData} = supabase.storage.from(bucket).getPublicUrl(objectPath);
+    return urlData.publicUrl;
+  }
+
+  const endpoint = `${supabaseUrl}/storage/v1/object/${bucket}/${objectPath}`;
+
+  await new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', endpoint, true);
+    xhr.setRequestHeader('Authorization', `Bearer ${accessToken}`);
+    xhr.setRequestHeader('apikey', supabaseAnonKey);
+    xhr.setRequestHeader('x-upsert', 'true');
+    if (resolvedContentType) {
+      xhr.setRequestHeader('Content-Type', resolvedContentType);
+    }
+
+    xhr.upload.onprogress = (evt) => {
+      if (evt.lengthComputable && evt.total > 0) {
+        const pct = Math.min(99, Math.round((evt.loaded / evt.total) * 100));
+        onProgress(pct);
+      }
+    };
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress(100);
+        resolve();
+      } else {
+        try {
+          const parsed = JSON.parse(xhr.responseText);
+          reject(new Error(parsed.message || parsed.error || `Upload failed (${xhr.status})`));
+        } catch {
+          reject(new Error(`Upload failed with status ${xhr.status}`));
+        }
+      }
+    };
+
+    xhr.onerror = () => reject(new Error('Network error while uploading file.'));
+    xhr.send(file);
+  });
+
+  const {data: urlData} = supabase.storage.from(bucket).getPublicUrl(objectPath);
+  return urlData.publicUrl;
+}

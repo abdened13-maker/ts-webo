@@ -1,0 +1,968 @@
+import type {Language} from '../types';
+
+export interface TranslationDict {
+  brandName: string;
+  brandSubtitle: string;
+  loginTitle: string;
+  loginSubtitle: string;
+  username: string;
+  usernamePlaceholder: string;
+  password: string;
+  passwordPlaceholder: string;
+  signIn: string;
+  signingIn: string;
+  showPassword: string;
+  hidePassword: string;
+  invalidCredentials: string;
+  accountDisabled: string;
+  supabaseMissingBanner: string;
+  openSetupGuide: string;
+  setupGuideTitle: string;
+  copySql: string;
+  copiedSql: string;
+  close: string;
+  // Navigation
+  tabLessons: string;
+  tabGrades: string;
+  tabAnnouncements: string;
+  tabPractice: string;
+  tabChat: string;
+  tabSettings: string;
+  tabLessonsManager: string;
+  tabGradesManager: string;
+  tabAnnouncementsManager: string;
+  tabAccounts: string;
+  roleTeacher: string;
+  roleStudent: string;
+  // Topbar / Extras
+  searchPlaceholder: string;
+  searchShortcutHint: string;
+  notifications: string;
+  noNotifications: string;
+  markAllRead: string;
+  newLessonNotif: string;
+  newAnnouncementNotif: string;
+  newGradeNotif: string;
+  offlineBanner: string;
+  installApp: string;
+  installIOS: string;
+  // Lessons
+  continueWhereLeftOff: string;
+  continueReading: string;
+  foldersTitle: string;
+  foldersSubtitle: string;
+  lessonsCount: string;
+  viewsCount: string;
+  backToFolders: string;
+  downloadPdf: string;
+  openInNewTab: string;
+  googleViewerMode: string;
+  directPdfMode: string;
+  loadingPdf: string;
+  pdfFallbackHint: string;
+  googleViewerHint: string;
+  selectLessonPrompt: string;
+  noFoldersTitle: string;
+  noFoldersDesc: string;
+  noLessonsTitle: string;
+  noLessonsDesc: string;
+  // Announcements
+  announcementsTitle: string;
+  announcementsSubtitle: string;
+  downloadNow: string;
+  noAnnouncementsTitle: string;
+  noAnnouncementsDesc: string;
+  // Practice Playground
+  playgroundTitle: string;
+  playgroundSubtitle: string;
+  runCode: string;
+  resetCode: string;
+  fullscreen: string;
+  exitFullscreen: string;
+  downloadHtml: string;
+  snippets: string;
+  saveSnippet: string;
+  snippetNamePlaceholder: string;
+  loadSnippet: string;
+  deleteSnippet: string;
+  noSnippets: string;
+  codeView: string;
+  splitView: string;
+  previewView: string;
+  autoRunLabel: string;
+  formatCode: string;
+  consoleTitle: string;
+  clearConsole: string;
+  noConsoleLogs: string;
+  starterTemplates: string;
+  templateGlassCard: string;
+  templateCounter: string;
+  templateTodo: string;
+  updateSnippet: string;
+  viewportFull: string;
+  viewportMobile: string;
+  noSearchResults: string;
+  shortcutsHint: string;
+  // Chat
+  chatTitle: string;
+  chatSubtitle: string;
+  onlineNow: string;
+  offlineStatus: string;
+  lastSeen: string;
+  messagePlaceholder: string;
+  send: string;
+  replyTo: string;
+  cancelReply: string;
+  uploadImage: string;
+  deleteMessage: string;
+  noMessagesTitle: string;
+  noMessagesDesc: string;
+  editMessage: string;
+  editedTag: string;
+  pinMessage: string;
+  unpinMessage: string;
+  pinnedMessagesLabel: string;
+  shareCodeSnippet: string;
+  codeLanguageLabel: string;
+  codeCaptionPlaceholder: string;
+  codeContentPlaceholder: string;
+  sendCodeSnippet: string;
+  copyCode: string;
+  copiedCode: string;
+  onlineUsersTitle: string;
+  typingSingle: string;
+  typingMultiple: string;
+  scrollToBottom: string;
+  dropImageHint: string;
+  reactWithEmoji: string;
+  quotedMessageMissing: string;
+  // Settings
+  settingsTitle: string;
+  settingsSubtitle: string;
+  profileSection: string;
+  displayName: string;
+  uploadPhoto: string;
+  takePhoto: string;
+  capturePhoto: string;
+  cancel: string;
+  saveChanges: string;
+  saving: string;
+  preferencesSection: string;
+  languageLabel: string;
+  themeLabel: string;
+  darkMode: string;
+  lightMode: string;
+  securitySection: string;
+  securitySessionTitle: string;
+  securitySessionSubtitle: string;
+  newPassword: string;
+  confirmPassword: string;
+  updatePassword: string;
+  passwordMismatch: string;
+  passwordTooShort: string;
+  logout: string;
+  signOutSubtitle: string;
+  changeCover: string;
+  uploadingCover: string;
+  changeAvatar: string;
+  coverUpdated: string;
+  avatarUpdated: string;
+  coverColumnMissingHint: string;
+  readonlyAccountHint: string;
+  languageCycleHint: string;
+  siteSettingsSection: string;
+  platformNameLabel: string;
+  welcomeMessageLabel: string;
+  allowChatImagesLabel: string;
+  // Teacher Lessons Manager
+  createFolder: string;
+  editFolder: string;
+  deleteFolder: string;
+  folderTitleLabel: string;
+  folderDescLabel: string;
+  coverImageLabel: string;
+  uploadLessonPdf: string;
+  lessonTitleLabel: string;
+  lessonDescLabel: string;
+  selectPdfFile: string;
+  uploading: string;
+  reorderHint: string;
+  rename: string;
+  delete: string;
+  confirmDelete: string;
+  save: string;
+  // Teacher Announcements Manager
+  addSoftware: string;
+  editSoftware: string;
+  softwareName: string;
+  softwareVersion: string;
+  softwareCategory: string;
+  softwareDesc: string;
+  softwareDownloadUrl: string;
+  softwareImage: string;
+  // Teacher Accounts Manager
+  accountsTitle: string;
+  accountsSubtitle: string;
+  totalStudents: string;
+  activeToday: string;
+  totalLessonsStat: string;
+  addAccount: string;
+  searchUsersPlaceholder: string;
+  filterAll: string;
+  filterActive: string;
+  filterInactive: string;
+  statusActive: string;
+  statusDisabled: string;
+  resetPassword: string;
+  disableAccount: string;
+  enableAccount: string;
+  deleteAccount: string;
+  accountRole: string;
+  classSection: string;
+  selectSectionPlaceholder: string;
+  customSectionLabel: string;
+  customSectionPlaceholder: string;
+  sectionRequiredError: string;
+  fullNamePlaceholder: string;
+  allSectionsFilter: string;
+  accountCreatedSuccess: string;
+  actions: string;
+  // Grades / Scores PDFs
+  gradesTitle: string;
+  gradesSubtitle: string;
+  gradesManagerSubtitle: string;
+  uploadGradePdf: string;
+  editGradePdf: string;
+  gradeTitleLabel: string;
+  gradeCategoryLabel: string;
+  gradeCategoryExam: string;
+  gradeCategoryQuiz: string;
+  gradeCategoryHomework: string;
+  gradeCategoryProject: string;
+  gradeTargetLabel: string;
+  gradeTargetAll: string;
+  gradeScoreLabel: string;
+  gradeNotesLabel: string;
+  noGradesTitle: string;
+  noGradesDesc: string;
+  gradeAllFilter: string;
+  gradeSharedLabel: string;
+  gradePersonalLabel: string;
+}
+
+export const translations: Record<Language, TranslationDict> = {
+  ar: {
+    brandName: 'TS Webo',
+    brandSubtitle: 'أكاديمية تطوير الويب',
+    loginTitle: 'تسجيل الدخول إلى TS Webo',
+    loginSubtitle: 'أدخل اسم المستخدم وكلمة المرور للوصول إلى الدروس وبيئة التطبيق العملي',
+    username: 'اسم المستخدم',
+    usernamePlaceholder: 'مثال: ahmed.dev',
+    password: 'كلمة المرور',
+    passwordPlaceholder: 'أدخل كلمة المرور',
+    signIn: 'دخول إلى المنصة',
+    signingIn: 'جاري التحقق...',
+    showPassword: 'إظهار كلمة المرور',
+    hidePassword: 'إخفاء كلمة المرور',
+    invalidCredentials: 'اسم المستخدم أو كلمة المرور غير صحيحة.',
+    accountDisabled: 'تم تعطيل هذا الحساب من قِبل الأستاذ.',
+    supabaseMissingBanner: 'بيئة Supabase غير مضبوطة بعد. أضف مفاتيح المشروع في المتغيرات البيئية.',
+    openSetupGuide: 'دليل الإعداد و SQL',
+    setupGuideTitle: 'إعداد قاعدة بيانات Supabase',
+    copySql: 'نسخ كود SQL',
+    copiedSql: 'تم النسخ',
+    close: 'إغلاق',
+    tabLessons: 'الدروس',
+    tabGrades: 'النقاط',
+    tabAnnouncements: 'البرامج والأدوات',
+    tabPractice: 'التطبيق العملي',
+    tabChat: 'الدردشة',
+    tabSettings: 'الإعدادات',
+    tabLessonsManager: 'إدارة الدروس',
+    tabGradesManager: 'إدارة النقاط',
+    tabAnnouncementsManager: 'إدارة الإعلانات',
+    tabAccounts: 'الحسابات',
+    roleTeacher: 'أستاذ',
+    roleStudent: 'طالب',
+    searchPlaceholder: 'ابحث في الدروس، المجلدات، البرامج...',
+    searchShortcutHint: 'Ctrl+K',
+    notifications: 'الإشعارات',
+    noNotifications: 'لا توجد إشعارات جديدة حالياً',
+    markAllRead: 'تعيين الكل كمقروء',
+    newLessonNotif: 'درس جديد',
+    newAnnouncementNotif: 'برنامج جديد',
+    newGradeNotif: 'نقاط جديدة',
+    offlineBanner: 'وضع عدم الاتصال — يتم استخدام النسخة المحفوظة محلياً',
+    installApp: 'تثبيت التطبيق',
+    installIOS: 'تثبيت على iOS',
+    continueWhereLeftOff: 'تابع من حيث توقفت',
+    continueReading: 'متابعة القراءة',
+    foldersTitle: 'مكتبة الدروس',
+    foldersSubtitle: 'اختر مجلداً لتصفح الدروس المرتبة ومطالعتها مباشرة بصيغة PDF',
+    lessonsCount: 'درس',
+    viewsCount: 'مشاهدة',
+    backToFolders: 'العودة إلى المجلدات',
+    downloadPdf: 'تحميل PDF',
+    openInNewTab: 'فتح الملف في تبويب جديد',
+    googleViewerMode: 'عارض Google',
+    directPdfMode: 'العارض المباشر',
+    loadingPdf: 'جاري تحميل ملف PDF...',
+    pdfFallbackHint: 'إذا لم يظهر الملف على هاتفك، افتحه في تبويب جديد أو قم بتحميله',
+    googleViewerHint: 'يتم العرض عبر Google Docs Viewer لفتح آمن ومتوافق مع كل المتصفحات',
+    selectLessonPrompt: 'اختر درساً من القائمة لعرضه هنا',
+    noFoldersTitle: 'لا توجد مجلدات دروس بعد',
+    noFoldersDesc: 'سيظهر هنا محتوى الدورات بمجرد إضافتها من قِبل الأستاذ.',
+    noLessonsTitle: 'هذا المجلد فارغ حالياً',
+    noLessonsDesc: 'لم تتم إضافة ملفات PDF داخل هذا المجلد بعد.',
+    announcementsTitle: 'البرامج والأدوات الموصى بها',
+    announcementsSubtitle: 'مجموعة البرامج والتطبيقات التي يعتمدها الأستاذ خلال الدورة مع روابط التحميل المباشرة',
+    downloadNow: 'تحميل البرنامج',
+    noAnnouncementsTitle: 'لا توجد برامج منشورة حالياً',
+    noAnnouncementsDesc: 'ستظهر هنا روابط البرامج والأدوات فور إضافتها من الأستاذ.',
+    playgroundTitle: 'بيئة التطبيق العملي',
+    playgroundSubtitle: 'اكتب HTML و CSS و JavaScript وشاهد النتيجة الحية فوراً — محلياً بالكامل وبدون قيود',
+    runCode: 'تشغيل',
+    resetCode: 'إعادة ضبط',
+    fullscreen: 'ملء الشاشة',
+    exitFullscreen: 'تصغير',
+    downloadHtml: 'تصدير HTML',
+    snippets: 'مشاريعي المحفوظة',
+    saveSnippet: 'حفظ النسخة',
+    snippetNamePlaceholder: 'اسم المشروع (مثال: بطاقة شخصية)',
+    loadSnippet: 'فتح',
+    deleteSnippet: 'حذف',
+    noSnippets: 'لا توجد أكواد محفوظة بعد',
+    codeView: 'المحرر',
+    splitView: 'منقسم',
+    previewView: 'المعاينة',
+    autoRunLabel: 'تشغيل تلقائي',
+    formatCode: 'تنسيق',
+    consoleTitle: 'وحدة التحكم (Console)',
+    clearConsole: 'مسح',
+    noConsoleLogs: 'لا توجد رسائل أو أخطاء في وحدة التحكم بعد.',
+    starterTemplates: 'قوالب جاهزة',
+    templateGlassCard: 'بطاقة زجاجية',
+    templateCounter: 'عدّاد تفاعلي',
+    templateTodo: 'قائمة مهام DOM',
+    updateSnippet: 'تحديث المشروع',
+    viewportFull: 'كامل',
+    viewportMobile: 'هاتف',
+    noSearchResults: 'لم يتم العثور على نتائج مطابقة',
+    shortcutsHint: 'Ctrl+Enter للتشغيل · Ctrl+S للحفظ',
+    chatTitle: 'غرفة النقاش المباشر',
+    chatSubtitle: 'تواصل فوري مع الأستاذ وزملائك الطلاب، مع مشاركة الصور والرد على الرسائل',
+    onlineNow: 'متصل الآن',
+    offlineStatus: 'غير متصل',
+    lastSeen: 'آخر ظهور',
+    messagePlaceholder: 'اكتب رسالتك هنا...',
+    send: 'إرسال',
+    replyTo: 'رد على',
+    cancelReply: 'إلغاء الرد',
+    uploadImage: 'إرفاق صورة',
+    deleteMessage: 'حذف الرسالة',
+    noMessagesTitle: 'ابدأ المحادثة الأولى',
+    noMessagesDesc: 'اطرح سؤالك أو شارك كوداً مع الأستاذ والطلاب في الوقت الحقيقي.',
+    editMessage: 'تعديل',
+    editedTag: 'معدّلة',
+    pinMessage: 'تثبيت الرسالة',
+    unpinMessage: 'إلغاء التثبيت',
+    pinnedMessagesLabel: 'رسالة مثبتة',
+    shareCodeSnippet: 'مشاركة كود برمجي',
+    codeLanguageLabel: 'لغة الكود',
+    codeCaptionPlaceholder: 'وصف مختصر للكود (اختياري)',
+    codeContentPlaceholder: 'الصق أو اكتب الكود هنا...',
+    sendCodeSnippet: 'إرسال الكود',
+    copyCode: 'نسخ الكود',
+    copiedCode: 'تم النسخ',
+    onlineUsersTitle: 'المتصلون الآن',
+    typingSingle: 'يكتب الآن...',
+    typingMultiple: 'يكتبون الآن...',
+    scrollToBottom: 'الانتقال إلى الأسفل',
+    dropImageHint: 'أفلت الصورة هنا لإرفاقها في الدردشة',
+    reactWithEmoji: 'تفاعل',
+    quotedMessageMissing: 'رسالة محذوفة',
+    settingsTitle: 'إعدادات الحساب',
+    settingsSubtitle: 'تخصيص الملف الشخصي، اللغة، المظهر، وأمان الحساب',
+    profileSection: 'الملف الشخصي',
+    displayName: 'الاسم الظاهر',
+    uploadPhoto: 'رفع صورة',
+    takePhoto: 'التقاط بالكاميرا',
+    capturePhoto: 'التقاط الصورة',
+    cancel: 'إلغاء',
+    saveChanges: 'حفظ التغييرات',
+    saving: 'جاري الحفظ...',
+    preferencesSection: 'التفضيلات',
+    languageLabel: 'لغة الواجهة',
+    themeLabel: 'المظهر',
+    darkMode: 'الوضع الليلي',
+    lightMode: 'الوضع النهاري',
+    securitySection: 'تغيير كلمة المرور',
+    securitySessionTitle: 'الأمان والجلسة',
+    securitySessionSubtitle: 'تحديث كلمة مرور الحساب وإدارة جلسة تسجيل الدخول الحالية',
+    newPassword: 'كلمة المرور الجديدة',
+    confirmPassword: 'تأكيد كلمة المرور',
+    updatePassword: 'تحديث كلمة المرور',
+    passwordMismatch: 'كلمتا المرور غير متطابقتين',
+    passwordTooShort: 'كلمة المرور يجب أن تكون 6 أحرف على الأقل',
+    logout: 'تسجيل الخروج',
+    signOutSubtitle: 'إنهاء الجلسة الحالية بأمان والعودة إلى شاشة الدخول',
+    changeCover: 'تغيير الغلاف',
+    uploadingCover: 'جاري رفع الغلاف...',
+    changeAvatar: 'تغيير الصورة',
+    coverUpdated: 'تم تحديث صورة الغلاف بنجاح',
+    avatarUpdated: 'تم تحديث الصورة الشخصية بنجاح',
+    coverColumnMissingHint: 'تم رفع الغلاف، يرجى تشغيل كود schema.sql المحدّث في Supabase لإضافة عمود cover_url',
+    readonlyAccountHint: 'يتم التحكم في اسم المستخدم والصلاحية عبر سياسات الأمان',
+    languageCycleHint: 'انقر للتبديل الانسيابي بين AR · EN · FR',
+    siteSettingsSection: 'إعدادات المنصة العامة',
+    platformNameLabel: 'اسم المنصة',
+    welcomeMessageLabel: 'رسالة الترحيب',
+    allowChatImagesLabel: 'السماح للطلاب بإرسال الصور في الدردشة',
+    createFolder: 'مجلد جديد',
+    editFolder: 'تعديل المجلد',
+    deleteFolder: 'حذف المجلد',
+    folderTitleLabel: 'عنوان المجلد',
+    folderDescLabel: 'وصف مختصر',
+    coverImageLabel: 'صورة الغلاف',
+    uploadLessonPdf: 'رفع درس PDF',
+    lessonTitleLabel: 'عنوان الدرس',
+    lessonDescLabel: 'ملاحظات الدرس',
+    selectPdfFile: 'اختر ملف PDF من جهازك',
+    uploading: 'جاري الرفع...',
+    reorderHint: 'اسحب وأفلت لإعادة الترتيب',
+    rename: 'تعديل',
+    delete: 'حذف',
+    confirmDelete: 'هل أنت متأكد من الحذف؟ لا يمكن التراجع عن هذا الإجراء.',
+    save: 'حفظ',
+    addSoftware: 'إضافة برنامج',
+    editSoftware: 'تعديل البرنامج',
+    softwareName: 'اسم البرنامج',
+    softwareVersion: 'الإصدار (اختياري)',
+    softwareCategory: 'التصنيف',
+    softwareDesc: 'الوصف وملاحظات التثبيت',
+    softwareDownloadUrl: 'رابط التحميل',
+    softwareImage: 'صورة أو شعار البرنامج',
+    accountsTitle: 'إدارة حسابات الطلاب والأساتذة',
+    accountsSubtitle: 'متابعة حالة الاتصال المباشرة، إنشاء حسابات جديدة، والتحكم بالصلاحيات',
+    totalStudents: 'إجمالي الطلاب',
+    activeToday: 'نشطون اليوم',
+    totalLessonsStat: 'إجمالي الدروس',
+    addAccount: 'إضافة حساب',
+    searchUsersPlaceholder: 'ابحث بالاسم أو اسم المستخدم...',
+    filterAll: 'الكل',
+    filterActive: 'النشطون',
+    filterInactive: 'المعطلون',
+    statusActive: 'نشط',
+    statusDisabled: 'معطل',
+    resetPassword: 'إعادة تعيين كلمة المرور',
+    disableAccount: 'تعطيل الحساب',
+    enableAccount: 'تفعيل الحساب',
+    deleteAccount: 'حذف الحساب',
+    accountRole: 'الدور',
+    classSection: 'القسم الدراسي',
+    selectSectionPlaceholder: 'اختر القسم الدراسي...',
+    customSectionLabel: 'أو أدخل قسماً مخصصاً',
+    customSectionPlaceholder: 'مثال: TS Webo - المجموعة 1',
+    sectionRequiredError: 'يرجى اختيار القسم الدراسي للتلميذ.',
+    fullNamePlaceholder: 'الاسم الكامل للتلميذ',
+    allSectionsFilter: 'جميع الأقسام',
+    accountCreatedSuccess: 'تم إنشاء الحساب وحفظه في قاعدة البيانات بنجاح',
+    actions: 'إجراءات',
+    gradesTitle: 'كشوفات النقاط والنتائج',
+    gradesSubtitle: 'اطّلع على نقاط الاختبارات والفروض والتقييمات المنشورة بصيغة PDF',
+    gradesManagerSubtitle: 'رفع وتنظيم كشوفات نقاط الاختبارات والفروض بصيغة PDF لجميع الطلاب أو لطالب محدد',
+    uploadGradePdf: 'رفع كشف نقاط PDF',
+    editGradePdf: 'تعديل كشف النقاط',
+    gradeTitleLabel: 'عنوان الاختبار أو الفرض',
+    gradeCategoryLabel: 'نوع التقييم',
+    gradeCategoryExam: 'اختبار',
+    gradeCategoryQuiz: 'فرض',
+    gradeCategoryHomework: 'واجب منزلي',
+    gradeCategoryProject: 'مشروع تطبيقي',
+    gradeTargetLabel: 'المستفيد من الكشف',
+    gradeTargetAll: 'جميع الطلاب (كشف عام)',
+    gradeScoreLabel: 'ملخص النقطة أو الملاحظة (اختياري)',
+    gradeNotesLabel: 'ملاحظات الأستاذ',
+    noGradesTitle: 'لا توجد نقاط منشورة بعد',
+    noGradesDesc: 'ستظهر هنا كشوفات نقاط الفروض والاختبارات فور نشرها من قِبل الأستاذ.',
+    gradeAllFilter: 'الكل',
+    gradeSharedLabel: 'كشف عام',
+    gradePersonalLabel: 'كشف خاص بك',
+  },
+  en: {
+    brandName: 'TS Webo',
+    brandSubtitle: 'Web Development Academy',
+    loginTitle: 'Sign in to TS Webo',
+    loginSubtitle: 'Enter your username and password to access lessons and live coding practice',
+    username: 'Username',
+    usernamePlaceholder: 'e.g. ahmed.dev',
+    password: 'Password',
+    passwordPlaceholder: 'Enter your password',
+    signIn: 'Sign In',
+    signingIn: 'Verifying...',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
+    invalidCredentials: 'Invalid username or password.',
+    accountDisabled: 'This account has been disabled by the teacher.',
+    supabaseMissingBanner: 'Supabase environment variables are not configured yet.',
+    openSetupGuide: 'Setup & SQL Guide',
+    setupGuideTitle: 'Supabase Database Setup',
+    copySql: 'Copy SQL',
+    copiedSql: 'Copied',
+    close: 'Close',
+    tabLessons: 'Lessons',
+    tabGrades: 'Grades',
+    tabAnnouncements: 'Software',
+    tabPractice: 'Practice',
+    tabChat: 'Chat',
+    tabSettings: 'Settings',
+    tabLessonsManager: 'Lessons Manager',
+    tabGradesManager: 'Grades Manager',
+    tabAnnouncementsManager: 'Announcements',
+    tabAccounts: 'Accounts',
+    roleTeacher: 'Teacher',
+    roleStudent: 'Student',
+    searchPlaceholder: 'Search lessons, folders, tools...',
+    searchShortcutHint: 'Ctrl+K',
+    notifications: 'Notifications',
+    noNotifications: 'No new notifications right now',
+    markAllRead: 'Mark all read',
+    newLessonNotif: 'New Lesson',
+    newAnnouncementNotif: 'New Software',
+    newGradeNotif: 'New Grades',
+    offlineBanner: 'Offline Mode — Using locally cached shell',
+    installApp: 'Install App',
+    installIOS: 'Install on iOS',
+    continueWhereLeftOff: 'Continue where you left off',
+    continueReading: 'Resume Reading',
+    foldersTitle: 'Lesson Library',
+    foldersSubtitle: 'Open any module folder to browse ordered PDF lessons and study inline',
+    lessonsCount: 'lessons',
+    viewsCount: 'views',
+    backToFolders: 'Back to folders',
+    downloadPdf: 'Download PDF',
+    openInNewTab: 'Open PDF',
+    googleViewerMode: 'Google Viewer',
+    directPdfMode: 'Blob Viewer',
+    loadingPdf: 'Loading PDF file...',
+    pdfFallbackHint: 'If preview is restricted on mobile, open in a new tab or download PDF',
+    googleViewerHint: 'Rendered via Google Docs Viewer for cross-browser compatibility',
+    selectLessonPrompt: 'Select a lesson from the list to open it here',
+    noFoldersTitle: 'No lesson folders yet',
+    noFoldersDesc: 'Course folders will appear here once your teacher publishes them.',
+    noLessonsTitle: 'This folder is empty',
+    noLessonsDesc: 'No PDF lessons have been uploaded into this folder yet.',
+    announcementsTitle: 'Recommended Software & Tools',
+    announcementsSubtitle: 'Curated tools and software shared by your teacher with direct download links',
+    downloadNow: 'Download',
+    noAnnouncementsTitle: 'No software announcements yet',
+    noAnnouncementsDesc: 'Tools and software links shared by the teacher will appear here.',
+    playgroundTitle: 'Live Code Playground',
+    playgroundSubtitle: 'Write HTML, CSS, and JavaScript with instant sandboxed preview — local only, unlimited',
+    runCode: 'Run',
+    resetCode: 'Reset',
+    fullscreen: 'Fullscreen',
+    exitFullscreen: 'Exit Fullscreen',
+    downloadHtml: 'Export .html',
+    snippets: 'Saved Snippets',
+    saveSnippet: 'Save Snippet',
+    snippetNamePlaceholder: 'Snippet title (e.g. Profile Card)',
+    loadSnippet: 'Load',
+    deleteSnippet: 'Delete',
+    noSnippets: 'No saved snippets yet',
+    codeView: 'Code',
+    splitView: 'Split',
+    previewView: 'Preview',
+    autoRunLabel: 'Auto-Run',
+    formatCode: 'Format',
+    consoleTitle: 'Console',
+    clearConsole: 'Clear',
+    noConsoleLogs: 'No console output or runtime errors yet.',
+    starterTemplates: 'Starter Templates',
+    templateGlassCard: 'Glass Card',
+    templateCounter: 'Interactive Counter',
+    templateTodo: 'DOM Todo',
+    updateSnippet: 'Update Snippet',
+    viewportFull: 'Full',
+    viewportMobile: 'Mobile',
+    noSearchResults: 'No matching results found',
+    shortcutsHint: 'Ctrl+Enter to Run · Ctrl+S to Save',
+    chatTitle: 'Class Group Chat',
+    chatSubtitle: 'Real-time discussion with your teacher and classmates, including image sharing and replies',
+    onlineNow: 'Online now',
+    offlineStatus: 'Offline',
+    lastSeen: 'Last seen',
+    messagePlaceholder: 'Write a message...',
+    send: 'Send',
+    replyTo: 'Replying to',
+    cancelReply: 'Cancel',
+    uploadImage: 'Attach image',
+    deleteMessage: 'Delete message',
+    noMessagesTitle: 'Start the conversation',
+    noMessagesDesc: 'Ask a question or share progress in real time with the class.',
+    editMessage: 'Edit',
+    editedTag: 'edited',
+    pinMessage: 'Pin message',
+    unpinMessage: 'Unpin',
+    pinnedMessagesLabel: 'Pinned Message',
+    shareCodeSnippet: 'Share Code Snippet',
+    codeLanguageLabel: 'Language',
+    codeCaptionPlaceholder: 'Short note about this snippet (optional)',
+    codeContentPlaceholder: 'Paste or write your code here...',
+    sendCodeSnippet: 'Send Snippet',
+    copyCode: 'Copy Code',
+    copiedCode: 'Copied',
+    onlineUsersTitle: 'Online Members',
+    typingSingle: 'is typing...',
+    typingMultiple: 'are typing...',
+    scrollToBottom: 'Scroll to bottom',
+    dropImageHint: 'Drop image here to attach to chat',
+    reactWithEmoji: 'React',
+    quotedMessageMissing: 'Deleted message',
+    settingsTitle: 'Account Settings',
+    settingsSubtitle: 'Manage your avatar, display name, language, theme, and password',
+    profileSection: 'Profile',
+    displayName: 'Display Name',
+    uploadPhoto: 'Upload Photo',
+    takePhoto: 'Use Camera',
+    capturePhoto: 'Capture Photo',
+    cancel: 'Cancel',
+    saveChanges: 'Save Changes',
+    saving: 'Saving...',
+    preferencesSection: 'Preferences',
+    languageLabel: 'Interface Language',
+    themeLabel: 'Appearance',
+    darkMode: 'Dark Mode',
+    lightMode: 'Light Mode',
+    securitySection: 'Change Password',
+    securitySessionTitle: 'Security & Session',
+    securitySessionSubtitle: 'Update your account credentials and manage your active session',
+    newPassword: 'New Password',
+    confirmPassword: 'Confirm Password',
+    updatePassword: 'Update Password',
+    passwordMismatch: 'Passwords do not match',
+    passwordTooShort: 'Password must be at least 6 characters',
+    logout: 'Sign Out',
+    signOutSubtitle: 'Safely close your current session and return to the sign-in screen',
+    changeCover: 'Change Cover',
+    uploadingCover: 'Uploading cover...',
+    changeAvatar: 'Change Photo',
+    coverUpdated: 'Cover banner updated successfully',
+    avatarUpdated: 'Profile photo updated successfully',
+    coverColumnMissingHint: 'Cover uploaded; run the updated schema.sql in Supabase to add cover_url column',
+    readonlyAccountHint: 'Username and role are protected by database security policies',
+    languageCycleHint: 'Tap to cycle smoothly through AR · EN · FR',
+    siteSettingsSection: 'Platform Settings',
+    platformNameLabel: 'Platform Name',
+    welcomeMessageLabel: 'Welcome Banner',
+    allowChatImagesLabel: 'Allow students to upload images in chat',
+    createFolder: 'New Folder',
+    editFolder: 'Edit Folder',
+    deleteFolder: 'Delete Folder',
+    folderTitleLabel: 'Folder Title',
+    folderDescLabel: 'Short Description',
+    coverImageLabel: 'Cover Image',
+    uploadLessonPdf: 'Upload PDF Lesson',
+    lessonTitleLabel: 'Lesson Title',
+    lessonDescLabel: 'Lesson Notes',
+    selectPdfFile: 'Choose PDF file',
+    uploading: 'Uploading...',
+    reorderHint: 'Drag and drop to reorder',
+    rename: 'Edit',
+    delete: 'Delete',
+    confirmDelete: 'Are you sure you want to delete this item? This action cannot be undone.',
+    save: 'Save',
+    addSoftware: 'Add Software',
+    editSoftware: 'Edit Software',
+    softwareName: 'Software Name',
+    softwareVersion: 'Version (optional)',
+    softwareCategory: 'Category',
+    softwareDesc: 'Description & setup notes',
+    softwareDownloadUrl: 'Download URL',
+    softwareImage: 'Cover / Icon Image',
+    accountsTitle: 'Accounts & Presence',
+    accountsSubtitle: 'Monitor live online status, create student or teacher accounts, and manage access',
+    totalStudents: 'Total Students',
+    activeToday: 'Active Today',
+    totalLessonsStat: 'Total Lessons',
+    addAccount: 'Add Account',
+    searchUsersPlaceholder: 'Search by name or username...',
+    filterAll: 'All',
+    filterActive: 'Active',
+    filterInactive: 'Disabled',
+    statusActive: 'Active',
+    statusDisabled: 'Disabled',
+    resetPassword: 'Reset Password',
+    disableAccount: 'Disable',
+    enableAccount: 'Enable',
+    deleteAccount: 'Delete',
+    accountRole: 'Role',
+    classSection: 'Class Section',
+    selectSectionPlaceholder: 'Select class section...',
+    customSectionLabel: 'Or enter custom section',
+    customSectionPlaceholder: 'e.g. TS Webo - Group A',
+    sectionRequiredError: 'Please select a class section for the student.',
+    fullNamePlaceholder: 'Student full name',
+    allSectionsFilter: 'All Sections',
+    accountCreatedSuccess: 'Account created and saved to Supabase successfully',
+    actions: 'Actions',
+    gradesTitle: 'Exam & Quiz Grades',
+    gradesSubtitle: 'Review your published exam, quiz, and assignment PDF score sheets',
+    gradesManagerSubtitle: 'Upload and manage exam, quiz, and assignment PDF score sheets for the class or individual students',
+    uploadGradePdf: 'Upload Grade PDF',
+    editGradePdf: 'Edit Grade Sheet',
+    gradeTitleLabel: 'Exam / Assignment Title',
+    gradeCategoryLabel: 'Assessment Type',
+    gradeCategoryExam: 'Exam',
+    gradeCategoryQuiz: 'Quiz / Test',
+    gradeCategoryHomework: 'Assignment',
+    gradeCategoryProject: 'Project',
+    gradeTargetLabel: 'Visibility / Student',
+    gradeTargetAll: 'All Students (Class Sheet)',
+    gradeScoreLabel: 'Score Summary (optional)',
+    gradeNotesLabel: 'Teacher Notes',
+    noGradesTitle: 'No grade sheets published yet',
+    noGradesDesc: 'Exam and assignment PDF results will appear here once uploaded by your teacher.',
+    gradeAllFilter: 'All',
+    gradeSharedLabel: 'Class Sheet',
+    gradePersonalLabel: 'Personal',
+  },
+  fr: {
+    brandName: 'TS Webo',
+    brandSubtitle: 'Académie de Développement Web',
+    loginTitle: 'Connexion à TS Webo',
+    loginSubtitle: 'Entrez votre nom d’utilisateur et mot de passe pour accéder aux cours et au studio de code',
+    username: 'Nom d’utilisateur',
+    usernamePlaceholder: 'ex. ahmed.dev',
+    password: 'Mot de passe',
+    passwordPlaceholder: 'Entrez votre mot de passe',
+    signIn: 'Se connecter',
+    signingIn: 'Vérification...',
+    showPassword: 'Afficher',
+    hidePassword: 'Masquer',
+    invalidCredentials: 'Nom d’utilisateur ou mot de passe incorrect.',
+    accountDisabled: 'Ce compte a été désactivé par l’enseignant.',
+    supabaseMissingBanner: 'Les variables Supabase ne sont pas encore configurées.',
+    openSetupGuide: 'Guide SQL & Config',
+    setupGuideTitle: 'Configuration Supabase',
+    copySql: 'Copier le SQL',
+    copiedSql: 'Copié',
+    close: 'Fermer',
+    tabLessons: 'Cours',
+    tabGrades: 'Notes',
+    tabAnnouncements: 'Logiciels',
+    tabPractice: 'Pratique',
+    tabChat: 'Chat',
+    tabSettings: 'Paramètres',
+    tabLessonsManager: 'Gestion Cours',
+    tabGradesManager: 'Gestion Notes',
+    tabAnnouncementsManager: 'Annonces',
+    tabAccounts: 'Comptes',
+    roleTeacher: 'Enseignant',
+    roleStudent: 'Étudiant',
+    searchPlaceholder: 'Rechercher cours, dossiers, logiciels...',
+    searchShortcutHint: 'Ctrl+K',
+    notifications: 'Notifications',
+    noNotifications: 'Aucune nouvelle notification',
+    markAllRead: 'Tout marquer lu',
+    newLessonNotif: 'Nouveau cours',
+    newAnnouncementNotif: 'Nouveau logiciel',
+    newGradeNotif: 'Nouvelles notes',
+    offlineBanner: 'Mode hors ligne — Cache local actif',
+    installApp: 'Installer l’app',
+    installIOS: 'Installer sur iOS',
+    continueWhereLeftOff: 'Reprendre la lecture',
+    continueReading: 'Continuer',
+    foldersTitle: 'Bibliothèque de cours',
+    foldersSubtitle: 'Ouvrez un dossier pour consulter les cours PDF dans l’ordre défini',
+    lessonsCount: 'cours',
+    viewsCount: 'vues',
+    backToFolders: 'Retour aux dossiers',
+    downloadPdf: 'Télécharger PDF',
+    openInNewTab: 'Ouvrir le PDF',
+    googleViewerMode: 'Google Viewer',
+    directPdfMode: 'Lecteur direct',
+    loadingPdf: 'Chargement du fichier PDF...',
+    pdfFallbackHint: 'Si l’aperçu est bloqué sur mobile, ouvrez-le dans un nouvel onglet ou téléchargez-le',
+    googleViewerHint: 'Affiché via Google Docs Viewer pour une compatibilité maximale',
+    selectLessonPrompt: 'Sélectionnez un cours dans la liste pour le lire ici',
+    noFoldersTitle: 'Aucun dossier de cours',
+    noFoldersDesc: 'Les dossiers apparaîtront ici dès leur publication par l’enseignant.',
+    noLessonsTitle: 'Ce dossier est vide',
+    noLessonsDesc: 'Aucun fichier PDF n’a encore été ajouté à ce dossier.',
+    announcementsTitle: 'Logiciels & Outils recommandés',
+    announcementsSubtitle: 'Outils partagés par votre enseignant avec liens de téléchargement directs',
+    downloadNow: 'Télécharger',
+    noAnnouncementsTitle: 'Aucune annonce publiée',
+    noAnnouncementsDesc: 'Les logiciels recommandés apparaîtront ici.',
+    playgroundTitle: 'Studio de Code en Direct',
+    playgroundSubtitle: 'Éditez HTML, CSS et JavaScript avec aperçu instantané — 100% local et illimité',
+    runCode: 'Exécuter',
+    resetCode: 'Réinitialiser',
+    fullscreen: 'Plein écran',
+    exitFullscreen: 'Réduire',
+    downloadHtml: 'Exporter .html',
+    snippets: 'Mes extraits',
+    saveSnippet: 'Enregistrer',
+    snippetNamePlaceholder: 'Nom du projet',
+    loadSnippet: 'Charger',
+    deleteSnippet: 'Supprimer',
+    noSnippets: 'Aucun extrait enregistré',
+    codeView: 'Code',
+    splitView: 'Divisé',
+    previewView: 'Aperçu',
+    autoRunLabel: 'Auto-Exécution',
+    formatCode: 'Formater',
+    consoleTitle: 'Console',
+    clearConsole: 'Vider',
+    noConsoleLogs: 'Aucune sortie console ou erreur pour le moment.',
+    starterTemplates: 'Modèles de départ',
+    templateGlassCard: 'Carte Verre',
+    templateCounter: 'Compteur Interactif',
+    templateTodo: 'Tâches DOM',
+    updateSnippet: 'Mettre à jour',
+    viewportFull: 'Plein',
+    viewportMobile: 'Mobile',
+    noSearchResults: 'Aucun résultat trouvé',
+    shortcutsHint: 'Ctrl+Entrée Exécuter · Ctrl+S Enregistrer',
+    chatTitle: 'Discussion de classe',
+    chatSubtitle: 'Messagerie en temps réel avec l’enseignant et les étudiants',
+    onlineNow: 'En ligne',
+    offlineStatus: 'Hors ligne',
+    lastSeen: 'Vu',
+    messagePlaceholder: 'Écrire un message...',
+    send: 'Envoyer',
+    replyTo: 'Réponse à',
+    cancelReply: 'Annuler',
+    uploadImage: 'Joindre image',
+    deleteMessage: 'Supprimer',
+    noMessagesTitle: 'Démarrez la discussion',
+    noMessagesDesc: 'Posez une question ou partagez votre avancement en direct.',
+    editMessage: 'Modifier',
+    editedTag: 'modifiée',
+    pinMessage: 'Épingler',
+    unpinMessage: 'Désépingler',
+    pinnedMessagesLabel: 'Message épinglé',
+    shareCodeSnippet: 'Partager un extrait de code',
+    codeLanguageLabel: 'Langage',
+    codeCaptionPlaceholder: 'Description courte (optionnel)',
+    codeContentPlaceholder: 'Collez ou écrivez votre code ici...',
+    sendCodeSnippet: 'Envoyer le code',
+    copyCode: 'Copier le code',
+    copiedCode: 'Copié',
+    onlineUsersTitle: 'Membres en ligne',
+    typingSingle: 'écrit...',
+    typingMultiple: 'écrivent...',
+    scrollToBottom: 'Aller en bas',
+    dropImageHint: 'Déposez l’image ici pour l’envoyer',
+    reactWithEmoji: 'Réagir',
+    quotedMessageMissing: 'Message supprimé',
+    settingsTitle: 'Paramètres du compte',
+    settingsSubtitle: 'Photo de profil, nom, langue, thème et mot de passe',
+    profileSection: 'Profil',
+    displayName: 'Nom affiché',
+    uploadPhoto: 'Importer photo',
+    takePhoto: 'Caméra',
+    capturePhoto: 'Capturer',
+    cancel: 'Annuler',
+    saveChanges: 'Enregistrer',
+    saving: 'Enregistrement...',
+    preferencesSection: 'Préférences',
+    languageLabel: 'Langue',
+    themeLabel: 'Thème',
+    darkMode: 'Mode sombre',
+    lightMode: 'Mode clair',
+    securitySection: 'Mot de passe',
+    securitySessionTitle: 'Sécurité & Session',
+    securitySessionSubtitle: 'Mettez à jour votre mot de passe et gérez votre session active',
+    newPassword: 'Nouveau mot de passe',
+    confirmPassword: 'Confirmer le mot de passe',
+    updatePassword: 'Mettre à jour',
+    passwordMismatch: 'Les mots de passe ne correspondent pas',
+    passwordTooShort: 'Minimum 6 caractères requis',
+    logout: 'Déconnexion',
+    signOutSubtitle: 'Fermer votre session en toute sécurité et revenir à l’écran de connexion',
+    changeCover: 'Changer la bannière',
+    uploadingCover: 'Envoi en cours...',
+    changeAvatar: 'Changer la photo',
+    coverUpdated: 'Bannière de couverture mise à jour',
+    avatarUpdated: 'Photo de profil mise à jour',
+    coverColumnMissingHint: 'Bannière envoyée ; exécutez schema.sql mis à jour dans Supabase pour la colonne cover_url',
+    readonlyAccountHint: 'Le nom d’utilisateur et le rôle sont protégés par les règles RLS',
+    languageCycleHint: 'Appuyez pour basculer entre AR · EN · FR',
+    siteSettingsSection: 'Paramètres de la plateforme',
+    platformNameLabel: 'Nom de la plateforme',
+    welcomeMessageLabel: 'Message d’accueil',
+    allowChatImagesLabel: 'Autoriser les images des étudiants dans le chat',
+    createFolder: 'Nouveau dossier',
+    editFolder: 'Modifier dossier',
+    deleteFolder: 'Supprimer dossier',
+    folderTitleLabel: 'Titre du dossier',
+    folderDescLabel: 'Description courte',
+    coverImageLabel: 'Image de couverture',
+    uploadLessonPdf: 'Ajouter un cours PDF',
+    lessonTitleLabel: 'Titre du cours',
+    lessonDescLabel: 'Notes du cours',
+    selectPdfFile: 'Choisir un fichier PDF',
+    uploading: 'Envoi...',
+    reorderHint: 'Glisser-déposer pour réordonner',
+    rename: 'Modifier',
+    delete: 'Supprimer',
+    confirmDelete: 'Confirmer la suppression ? Action irréversible.',
+    save: 'Enregistrer',
+    addSoftware: 'Ajouter logiciel',
+    editSoftware: 'Modifier logiciel',
+    softwareName: 'Nom du logiciel',
+    softwareVersion: 'Version (optionnel)',
+    softwareCategory: 'Catégorie',
+    softwareDesc: 'Description et notes',
+    softwareDownloadUrl: 'Lien de téléchargement',
+    softwareImage: 'Image / Icône',
+    accountsTitle: 'Gestion des comptes',
+    accountsSubtitle: 'Suivi de présence en direct, création de comptes et gestion des accès',
+    totalStudents: 'Total étudiants',
+    activeToday: 'Actifs aujourd’hui',
+    totalLessonsStat: 'Total cours',
+    addAccount: 'Nouveau compte',
+    searchUsersPlaceholder: 'Rechercher par nom ou identifiant...',
+    filterAll: 'Tous',
+    filterActive: 'Actifs',
+    filterInactive: 'Désactivés',
+    statusActive: 'Actif',
+    statusDisabled: 'Désactivé',
+    resetPassword: 'Réinitialiser mot de passe',
+    disableAccount: 'Désactiver',
+    enableAccount: 'Activer',
+    deleteAccount: 'Supprimer',
+    accountRole: 'Rôle',
+    classSection: 'Section / Classe',
+    selectSectionPlaceholder: 'Choisir une section...',
+    customSectionLabel: 'Ou saisir une section',
+    customSectionPlaceholder: 'ex. TS Webo - Groupe 1',
+    sectionRequiredError: 'Veuillez sélectionner une section pour l’étudiant.',
+    fullNamePlaceholder: 'Nom complet de l’étudiant',
+    allSectionsFilter: 'Toutes les sections',
+    accountCreatedSuccess: 'Compte créé et enregistré avec succès dans Supabase',
+    actions: 'Actions',
+    gradesTitle: 'Notes & Résultats',
+    gradesSubtitle: 'Consultez les relevés de notes d’examens et de devoirs publiés en PDF',
+    gradesManagerSubtitle: 'Publiez et gérez les relevés de notes PDF pour toute la classe ou pour un étudiant précis',
+    uploadGradePdf: 'Publier notes PDF',
+    editGradePdf: 'Modifier le relevé',
+    gradeTitleLabel: 'Titre de l’examen ou devoir',
+    gradeCategoryLabel: 'Type d’évaluation',
+    gradeCategoryExam: 'Examen',
+    gradeCategoryQuiz: 'Devoir surveillé',
+    gradeCategoryHomework: 'Devoir maison',
+    gradeCategoryProject: 'Projet',
+    gradeTargetLabel: 'Destinataire',
+    gradeTargetAll: 'Tous les étudiants (Classe)',
+    gradeScoreLabel: 'Note / Résumé (optionnel)',
+    gradeNotesLabel: 'Remarques de l’enseignant',
+    noGradesTitle: 'Aucune note publiée',
+    noGradesDesc: 'Les relevés de notes PDF apparaîtront ici dès leur publication.',
+    gradeAllFilter: 'Tous',
+    gradeSharedLabel: 'Classe',
+    gradePersonalLabel: 'Personnel',
+  },
+};

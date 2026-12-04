@@ -1,0 +1,154 @@
+export type UserRole = 'teacher' | 'student';
+export type Language = 'ar' | 'en' | 'fr';
+export type ThemeMode = 'dark' | 'light';
+
+export type StudentTabId = 'lessons' | 'grades' | 'announcements' | 'practice' | 'chat' | 'settings';
+export type TeacherTabId =
+  | 'lessons_manager'
+  | 'grades_manager'
+  | 'announcements_manager'
+  | 'accounts'
+  | 'chat'
+  | 'practice'
+  | 'settings';
+export type AppTabId = StudentTabId | TeacherTabId;
+
+export interface Profile {
+  id: string;
+  username: string;
+  display_name: string;
+  role: UserRole;
+  section: string;
+  allowed_sections?: string[];
+  avatar_url: string;
+  cover_url?: string;
+  language: Language;
+  theme: ThemeMode;
+  is_active: boolean;
+  last_seen: string;
+  created_at: string;
+}
+
+export interface ChatAuthor {
+  id: string;
+  username?: string;
+  display_name: string;
+  role: UserRole;
+  avatar_url: string;
+  cover_url?: string;
+  section?: string;
+}
+
+export interface Folder {
+  id: string;
+  title: string;
+  description: string;
+  cover_url: string;
+  sort_order: number;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Lesson {
+  id: string;
+  folder_id: string;
+  title: string;
+  description: string;
+  pdf_url: string;
+  file_name: string;
+  file_size: number;
+  sort_order: number;
+  view_count: number;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Announcement {
+  id: string;
+  name: string;
+  description: string;
+  image_url: string;
+  download_url: string;
+  category: string;
+  version: string;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type ChatReactionsMap = Record<string, string[]>;
+
+export interface ChatMessage {
+  id: string;
+  user_id: string;
+  content: string;
+  image_url: string;
+  reply_to_id: string | null;
+  reactions?: ChatReactionsMap;
+  is_pinned?: boolean;
+  edited_at?: string | null;
+  created_at: string;
+  profile?: Profile;
+  reply_to?: ChatMessage | null;
+}
+
+export interface SiteSettings {
+  id: number;
+  platform_name: string;
+  welcome_message: string;
+  allow_student_chat_images: boolean;
+  default_language: Language;
+  updated_at: string;
+}
+
+export type GradeCategory = 'exam' | 'quiz' | 'homework' | 'project';
+
+export interface GradeRecord {
+  id: string;
+  title: string;
+  category: GradeCategory;
+  score_label: string;
+  notes: string;
+  student_id: string | null;
+  pdf_url: string;
+  file_name: string;
+  file_size: number;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface NotificationItem {
+  id: string;
+  type: 'lesson' | 'announcement' | 'grade' | 'system';
+  title: string;
+  body: string;
+  target_id: string | null;
+  target_user_id?: string | null;
+  created_at: string;
+}
+
+export interface CodeSnippet {
+  id: string;
+  name: string;
+  html: string;
+  css: string;
+  js: string;
+  updatedAt: string;
+}
+
+export interface LastReadLesson {
+  lessonId: string;
+  folderId: string;
+  title: string;
+  folderTitle: string;
+  openedAt: string;
+}
+
+export interface ToastItem {
+  id: string;
+  type: 'success' | 'error' | 'info';
+  message: string;
+}
