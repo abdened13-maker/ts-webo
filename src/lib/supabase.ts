@@ -37,7 +37,7 @@ export function usernameToEmail(username: string): string {
  * using the authenticated user's session JWT.
  */
 export async function uploadToStorageWithProgress(params: {
-  bucket: 'avatars' | 'covers' | 'lessons' | 'grades' | 'chat';
+  bucket: 'avatars' | 'covers' | 'lessons' | 'grades' | 'chat' | 'voice-messages';
   folderPrefix: string;
   file: File;
   fallbackExt: string;
@@ -59,7 +59,12 @@ export async function uploadToStorageWithProgress(params: {
     bucket === 'grades' ||
     fallbackExt.toLowerCase() === 'pdf' ||
     file.name.toLowerCase().endsWith('.pdf');
-  const resolvedContentType = isPdfFile ? 'application/pdf' : file.type || undefined;
+  const rawMime = (file.type || '').split(';')[0].trim();
+  const resolvedContentType = isPdfFile
+    ? 'application/pdf'
+    : bucket === 'voice-messages'
+      ? rawMime || (fallbackExt === 'mp4' || fallbackExt === 'm4a' ? 'audio/mp4' : 'audio/webm')
+      : rawMime || undefined;
 
   if (!accessToken || !onProgress) {
     const {error} = await supabase.storage.from(bucket).upload(objectPath, file, {

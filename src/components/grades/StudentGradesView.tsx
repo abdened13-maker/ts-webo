@@ -68,14 +68,14 @@ export const StudentGradesView: React.FC<StudentGradesViewProps> = ({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div className="flex items-start gap-3.5">
-          <div className="h-11 w-11 rounded-2xl bg-[#d1fe17]/20 border border-[#d1fe17]/40 text-lime-700 dark:text-[#d1fe17] flex items-center justify-center shrink-0">
+          <div className="h-11 w-11 rounded-2xl bg-[#E6C200]/16 dark:bg-[#F5D900]/14 border border-[#E6C200]/40 dark:border-[#F5D900]/35 text-[#B89B00] dark:text-[#F5D900] flex items-center justify-center shrink-0">
             <Award className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-[#111315] dark:text-[#f7f7f8] tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-extrabold text-[#171717] dark:text-white tracking-tight">
               {t.gradesTitle}
             </h1>
-            <p className="text-sm text-slate-600 dark:text-zinc-400 mt-0.5">{t.gradesSubtitle}</p>
+            <p className="text-sm text-[#777777] dark:text-[#A3A3A3] mt-0.5">{t.gradesSubtitle}</p>
           </div>
         </div>
 
@@ -87,10 +87,10 @@ export const StudentGradesView: React.FC<StudentGradesViewProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => setFilter(tab.id)}
-                className={`relative min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors whitespace-nowrap ${
+                className={`relative min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors whitespace-nowrap ${
                   active
-                    ? 'text-[#090a0d] dark:text-[#f7f7f8]'
-                    : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'text-[#171717] dark:text-white'
+                    : 'text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-white'
                 }`}
               >
                 {active && (
@@ -127,8 +127,8 @@ export const StudentGradesView: React.FC<StudentGradesViewProps> = ({
                   onClick={() => onSelectGrade(grade.id)}
                   className={`relative w-full min-h-[68px] text-start rounded-2xl p-4 transition-all duration-150 ${
                     active
-                      ? 'text-[#111315] dark:text-white'
-                      : 'hover:bg-slate-900/[0.03] dark:hover:bg-white/[0.04] text-slate-800 dark:text-zinc-200'
+                      ? 'text-[#171717] dark:text-white'
+                      : 'hover:bg-black/[0.03] dark:hover:bg-white/[0.04] text-[#171717] dark:text-[#A3A3A3]'
                   }`}
                 >
                   {active && (
@@ -143,23 +143,25 @@ export const StudentGradesView: React.FC<StudentGradesViewProps> = ({
                       <span
                         className={`mt-0.5 h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${
                           active
-                            ? 'bg-[#d1fe17] text-[#090a0d]'
-                            : 'bg-slate-200/70 dark:bg-white/[0.06] text-slate-600 dark:text-zinc-300'
+                            ? 'bg-[#E6C200] dark:bg-[#F5D900] text-[#171717] dark:text-[#090909]'
+                            : 'bg-black/5 dark:bg-white/[0.06] text-[#777777] dark:text-[#A3A3A3]'
                         }`}
                       >
                         <FileText className="h-4 w-4" />
                       </span>
                       <div className="min-w-0">
-                        <p className="text-sm font-bold truncate">{grade.title}</p>
-                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-zinc-400">
-                          <span className="font-semibold text-lime-700 dark:text-[#d1fe17]">
+                        <p className="text-sm font-bold truncate text-[#171717] dark:text-white">
+                          {grade.title}
+                        </p>
+                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#777777] dark:text-[#A3A3A3]">
+                          <span className="font-semibold text-[#B89B00] dark:text-[#F5D900]">
                             {getCategoryLabel(grade.category)}
                           </span>
                           <span>·</span>
                           <span className="inline-flex items-center gap-1">
                             {isPersonal ? (
                               <>
-                                <Lock className="h-3 w-3 text-lime-700 dark:text-[#d1fe17]" />
+                                <Lock className="h-3 w-3 text-[#B89B00] dark:text-[#F5D900]" />
                                 {t.gradePersonalLabel}
                               </>
                             ) : (
@@ -178,7 +180,7 @@ export const StudentGradesView: React.FC<StudentGradesViewProps> = ({
                     </div>
 
                     {grade.score_label && (
-                      <span className="font-mono text-xs font-extrabold text-lime-800 dark:text-[#d1fe17] tabular-nums shrink-0">
+                      <span className="inline-flex items-center rounded-full px-2.5 py-0.5 bg-[#E6C200]/18 dark:bg-[#F5D900]/16 font-mono text-xs font-extrabold text-[#171717] dark:text-[#F5D900] tabular-nums shrink-0">
                         {grade.score_label}
                       </span>
                     )}
@@ -192,20 +194,20 @@ export const StudentGradesView: React.FC<StudentGradesViewProps> = ({
           <div className="lg:col-span-7 glass-surface rounded-3xl overflow-hidden flex flex-col min-h-[540px]">
             {activeGrade && safePdfUrl ? (
               <>
-                <div className="p-4 sm:p-5 border-b border-slate-200/80 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="p-4 sm:p-5 border-b border-black/10 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#FFFFFF] dark:bg-[#171717]">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2.5 flex-wrap">
-                      <h2 className="text-base sm:text-lg font-extrabold text-[#111315] dark:text-[#f7f7f8] truncate">
+                      <h2 className="text-base sm:text-lg font-extrabold text-[#171717] dark:text-white truncate">
                         {activeGrade.title}
                       </h2>
                       {activeGrade.score_label && (
-                        <span className="font-mono text-xs font-extrabold text-lime-800 dark:text-[#d1fe17] tabular-nums">
-                          · {activeGrade.score_label}
+                        <span className="inline-flex items-center rounded-full px-2.5 py-0.5 bg-[#E6C200]/18 dark:bg-[#F5D900]/16 font-mono text-xs font-extrabold text-[#171717] dark:text-[#F5D900] tabular-nums">
+                          {activeGrade.score_label}
                         </span>
                       )}
                     </div>
                     {activeGrade.notes && (
-                      <p className="text-xs text-slate-600 dark:text-zinc-400 mt-1 line-clamp-2">
+                      <p className="text-xs text-[#777777] dark:text-[#A3A3A3] mt-1 line-clamp-2">
                         {activeGrade.notes}
                       </p>
                     )}
@@ -232,7 +234,7 @@ export const StudentGradesView: React.FC<StudentGradesViewProps> = ({
                   </div>
                 </div>
 
-                <div className="flex-1 bg-white dark:bg-[#0b0d10]">
+                <div className="flex-1 bg-[#FFFFFF] dark:bg-[#090909]">
                   <iframe
                     key={activeGrade.id}
                     src={safePdfUrl}
@@ -242,8 +244,8 @@ export const StudentGradesView: React.FC<StudentGradesViewProps> = ({
                 </div>
               </>
             ) : (
-              <div className="flex-1 flex flex-col items-center justify-center p-10 text-center text-slate-500 dark:text-zinc-400">
-                <Award className="h-10 w-10 mb-3 text-lime-700 dark:text-[#d1fe17]" />
+              <div className="flex-1 flex flex-col items-center justify-center p-10 text-center text-[#777777] dark:text-[#A3A3A3]">
+                <Award className="h-10 w-10 mb-3 text-[#E6C200] dark:text-[#F5D900]" />
                 <p className="text-sm font-medium">{t.selectLessonPrompt}</p>
               </div>
             )}

@@ -24,10 +24,10 @@ export const StudentAnnouncementsView: React.FC<StudentAnnouncementsViewProps> =
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white text-balance">
+        <h1 className="text-2xl md:text-3xl font-bold text-[#171717] dark:text-white text-balance">
           {t.announcementsTitle}
         </h1>
-        <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
+        <p className="mt-1.5 text-sm text-[#777777] dark:text-[#A3A3A3] max-w-2xl">
           {t.announcementsSubtitle}
         </p>
       </div>
@@ -44,7 +44,7 @@ export const StudentAnnouncementsView: React.FC<StudentAnnouncementsViewProps> =
                 className="glass-surface rounded-3xl flex flex-col justify-between"
               >
                 <div>
-                  <div className="aspect-[4/3] overflow-hidden bg-slate-200 dark:bg-[#090a0c] relative">
+                  <div className="aspect-[4/3] overflow-hidden bg-[#F7F7F7] dark:bg-[#090909] relative">
                     <SafeCoverImage
                       src={item.image_url}
                       alt={item.name}
@@ -52,7 +52,7 @@ export const StudentAnnouncementsView: React.FC<StudentAnnouncementsViewProps> =
                     />
                   </div>
                   <div className="p-5 space-y-2">
-                    <div className="flex items-center gap-2 text-xs text-lime-700 dark:text-[#d1fe17] font-mono font-semibold">
+                    <div className="inline-flex items-center gap-2 rounded-full px-2.5 py-0.5 bg-[#E6C200]/16 dark:bg-[#F5D900]/14 text-xs text-[#B89B00] dark:text-[#F5D900] font-mono font-semibold">
                       <span>{item.category || 'Software'}</span>
                       {item.version && (
                         <>
@@ -61,10 +61,10 @@ export const StudentAnnouncementsView: React.FC<StudentAnnouncementsViewProps> =
                         </>
                       )}
                     </div>
-                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                    <h3 className="text-lg font-bold text-[#171717] dark:text-white">
                       {item.name}
                     </h3>
-                    <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-3">
+                    <p className="text-sm text-[#777777] dark:text-[#A3A3A3] leading-relaxed line-clamp-3">
                       {item.description}
                     </p>
                   </div>

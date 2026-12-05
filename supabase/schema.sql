@@ -89,6 +89,8 @@ create table if not exists public.messages (
   user_id uuid not null references public.profiles(id) on delete cascade,
   content text not null default '',
   image_url text default '',
+  audio_url text default '',
+  audio_duration integer default 0,
   reply_to_id uuid references public.messages(id) on delete set null,
   reactions jsonb not null default '{}'::jsonb,
   is_pinned boolean not null default false,
@@ -104,6 +106,12 @@ alter table public.messages
 
 alter table public.messages
   add column if not exists edited_at timestamptz default null;
+
+alter table public.messages
+  add column if not exists audio_url text default '';
+
+alter table public.messages
+  add column if not exists audio_duration integer default 0;
 
 -- Site-wide settings managed by teachers
 create table if not exists public.site_settings (
@@ -143,27 +151,83 @@ create table if not exists public.grades (
   updated_at timestamptz not null default now()
 );
 
--- Platform notifications (auto-generated on new lessons / announcements / grades)
+-- Platform notifications (auto-generated on lessons / announcements / grades / messages / registrations / support)
 create table if not exists public.notifications (
   id uuid primary key default gen_random_uuid(),
-  type text not null check (type in ('lesson', 'announcement', 'grade', 'system')),
+  type text not null check (type in ('message', 'lesson', 'announcement', 'grade', 'registration', 'comment', 'contact', 'support', 'system')),
   title text not null,
   body text not null default '',
   target_id uuid,
+  target_tab text not null default '',
   target_user_id uuid references public.profiles(id) on delete cascade,
+  recipient_role text not null default 'all' check (recipient_role in ('all', 'teacher', 'student')),
+  actor_id uuid references public.profiles(id) on delete set null,
+  actor_name text not null default '',
+  actor_avatar text not null default '',
   created_at timestamptz not null default now()
 );
 
 alter table public.notifications
   add column if not exists target_user_id uuid references public.profiles(id) on delete cascade;
 
+alter table public.notifications
+  add column if not exists target_tab text not null default '';
+
+alter table public.notifications
+  add column if not exists recipient_role text not null default 'all';
+
+alter table public.notifications
+  add column if not exists actor_id uuid references public.profiles(id) on delete set null;
+
+alter table public.notifications
+  add column if not exists actor_name text not null default '';
+
+alter table public.notifications
+  add column if not exists actor_avatar text not null default '';
+
 do $$
 begin
   alter table public.notifications drop constraint if exists notifications_type_check;
   alter table public.notifications add constraint notifications_type_check
-    check (type in ('lesson', 'announcement', 'grade', 'system'));
+    check (type in ('message', 'lesson', 'announcement', 'grade', 'registration', 'comment', 'contact', 'support', 'system'));
+  alter table public.notifications drop constraint if exists notifications_recipient_role_check;
+  alter table public.notifications add constraint notifications_recipient_role_check
+    check (recipient_role in ('all', 'teacher', 'student'));
 exception when others then null;
 end $$;
+
+-- Per-user notification read & soft-delete state
+create table if not exists public.notification_states (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  notification_id uuid not null references public.notifications(id) on delete cascade,
+  is_read boolean not null default false,
+  is_deleted boolean not null default false,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, notification_id)
+);
+
+-- Web Push browser subscriptions
+create table if not exists public.push_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  endpoint text unique not null,
+  p256dh text not null,
+  auth text not null,
+  user_agent text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- Per-user notification preferences (sound, volume, per-event toggles)
+create table if not exists public.notification_preferences (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  enabled boolean not null default true,
+  sound_enabled boolean not null default true,
+  volume numeric not null default 0.75 check (volume >= 0 and volume <= 1),
+  event_toggles jsonb not null default '{"message":true,"lesson":true,"announcement":true,"grade":true,"registration":true,"comment":true,"contact":true,"support":true,"system":true}'::jsonb,
+  sound_map jsonb not null default '{"message":"pulse","lesson":"chime","announcement":"chord","grade":"chime","registration":"alert","comment":"pulse","contact":"alert","support":"alert","system":"chime"}'::jsonb,
+  updated_at timestamptz not null default now()
+);
 
 -- Insert default site settings row
 insert into public.site_settings (id, platform_name, welcome_message)
@@ -177,6 +241,8 @@ create index if not exists idx_lessons_folder_sort on public.lessons (folder_id,
 create index if not exists idx_grades_student_created on public.grades (student_id, created_at desc);
 create index if not exists idx_messages_created on public.messages (created_at asc);
 create index if not exists idx_notifications_created on public.notifications (created_at desc);
+create index if not exists idx_notification_states_user on public.notification_states (user_id, is_deleted, is_read);
+create index if not exists idx_push_subscriptions_user on public.push_subscriptions (user_id);
 create index if not exists idx_code_snippets_user_updated on public.code_snippets (user_id, updated_at desc);
 
 -- 3. SECURITY HELPER FUNCTIONS (SECURITY DEFINER to prevent RLS recursion)
@@ -276,8 +342,12 @@ begin
     if new.is_pinned is distinct from old.is_pinned and not public.is_teacher() then
       raise exception 'Only teachers can pin or unpin messages';
     end if;
-    if (new.content is distinct from old.content or new.image_url is distinct from old.image_url)
-       and auth.uid() <> old.user_id then
+    if (
+      new.content is distinct from old.content
+      or new.image_url is distinct from old.image_url
+      or new.audio_url is distinct from old.audio_url
+      or new.audio_duration is distinct from old.audio_duration
+    ) and auth.uid() <> old.user_id then
       raise exception 'Only the author can edit message content';
     end if;
     if new.content is distinct from old.content then
@@ -514,16 +584,31 @@ begin
 end;
 $$;
 
--- Auto-emit notifications when a new lesson or announcement is published
+-- Auto-emit notifications on platform events (with actor attribution to avoid self-notifications)
 create or replace function public.notify_on_new_lesson()
 returns trigger
 language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  actor_prof record;
 begin
-  insert into public.notifications (type, title, body, target_id)
-  values ('lesson', new.title, new.description, new.id);
+  select display_name, avatar_url into actor_prof
+  from public.profiles where id = new.created_by;
+
+  insert into public.notifications (type, title, body, target_id, target_tab, recipient_role, actor_id, actor_name, actor_avatar)
+  values (
+    'lesson',
+    new.title,
+    new.description,
+    new.id,
+    'lessons',
+    'all',
+    new.created_by,
+    coalesce(actor_prof.display_name, ''),
+    coalesce(actor_prof.avatar_url, '')
+  );
   return new;
 end;
 $$;
@@ -540,9 +625,24 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  actor_prof record;
 begin
-  insert into public.notifications (type, title, body, target_id)
-  values ('announcement', new.name, new.description, new.id);
+  select display_name, avatar_url into actor_prof
+  from public.profiles where id = new.created_by;
+
+  insert into public.notifications (type, title, body, target_id, target_tab, recipient_role, actor_id, actor_name, actor_avatar)
+  values (
+    'announcement',
+    new.name,
+    new.description,
+    new.id,
+    'announcements',
+    'all',
+    new.created_by,
+    coalesce(actor_prof.display_name, ''),
+    coalesce(actor_prof.avatar_url, '')
+  );
   return new;
 end;
 $$;
@@ -559,9 +659,25 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  actor_prof record;
 begin
-  insert into public.notifications (type, title, body, target_id, target_user_id)
-  values ('grade', new.title, new.notes, new.id, new.student_id);
+  select display_name, avatar_url into actor_prof
+  from public.profiles where id = new.created_by;
+
+  insert into public.notifications (type, title, body, target_id, target_tab, target_user_id, recipient_role, actor_id, actor_name, actor_avatar)
+  values (
+    'grade',
+    new.title,
+    new.notes,
+    new.id,
+    'grades',
+    new.student_id,
+    'student',
+    new.created_by,
+    coalesce(actor_prof.display_name, ''),
+    coalesce(actor_prof.avatar_url, '')
+  );
   return new;
 end;
 $$;
@@ -572,6 +688,189 @@ create trigger trg_notify_new_grade
   for each row
   execute function public.notify_on_new_grade();
 
+-- Owner/Teacher alert when a new user registers
+create or replace function public.notify_on_new_registration()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.role = 'student' then
+    insert into public.notifications (type, title, body, target_id, target_tab, recipient_role, actor_id, actor_name, actor_avatar)
+    values (
+      'registration',
+      new.display_name,
+      coalesce(nullif(new.section, ''), '@' || new.username),
+      new.id,
+      'accounts',
+      'teacher',
+      new.id,
+      new.display_name,
+      coalesce(new.avatar_url, '')
+    );
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_notify_new_registration on public.profiles;
+create trigger trg_notify_new_registration
+  after insert on public.profiles
+  for each row
+  execute function public.notify_on_new_registration();
+
+-- Instant notification when a new chat message or voice message arrives
+create or replace function public.notify_on_new_message()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  sender_prof record;
+  snippet text;
+begin
+  select display_name, avatar_url into sender_prof
+  from public.profiles where id = new.user_id;
+
+  if length(trim(coalesce(new.content, ''))) > 0 then
+    snippet := left(trim(regexp_replace(new.content, '```[\s\S]*?```', '[Code]', 'g')), 140);
+  elsif length(trim(coalesce(new.audio_url, ''))) > 0 then
+    snippet := '🎤 رسالة صوتية جديدة';
+  elsif length(trim(coalesce(new.image_url, ''))) > 0 then
+    snippet := '📷 صورة جديدة في الدردشة';
+  else
+    snippet := 'رسالة جديدة';
+  end if;
+
+  insert into public.notifications (type, title, body, target_id, target_tab, recipient_role, actor_id, actor_name, actor_avatar)
+  values (
+    'message',
+    coalesce(sender_prof.display_name, 'Member'),
+    snippet,
+    new.id,
+    'chat',
+    'all',
+    new.user_id,
+    coalesce(sender_prof.display_name, 'Member'),
+    coalesce(sender_prof.avatar_url, '')
+  );
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_notify_new_message on public.messages;
+create trigger trg_notify_new_message
+  after insert on public.messages
+  for each row
+  execute function public.notify_on_new_message();
+
+-- RPCs for support/contact alerts and per-user read/delete states
+create or replace function public.send_support_request(req_category text, req_subject text, req_body text)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  uid uuid := auth.uid();
+  sender_prof record;
+  clean_type text := case when req_category = 'contact' then 'contact' else 'support' end;
+  new_id uuid;
+begin
+  if uid is null or not public.is_active_user() then
+    raise exception 'Unauthorized';
+  end if;
+
+  if length(trim(coalesce(req_subject, ''))) = 0 and length(trim(coalesce(req_body, ''))) = 0 then
+    raise exception 'Message cannot be empty';
+  end if;
+
+  select display_name, avatar_url into sender_prof from public.profiles where id = uid;
+
+  insert into public.notifications (type, title, body, target_id, target_tab, recipient_role, actor_id, actor_name, actor_avatar)
+  values (
+    clean_type,
+    left(trim(coalesce(nullif(req_subject, ''), sender_prof.display_name, 'Support Request')), 120),
+    left(trim(coalesce(req_body, '')), 500),
+    uid,
+    'accounts',
+    'teacher',
+    uid,
+    coalesce(sender_prof.display_name, ''),
+    coalesce(sender_prof.avatar_url, '')
+  )
+  returning id into new_id;
+
+  return new_id;
+end;
+$$;
+
+create or replace function public.mark_notification_read(notif_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is null or not public.is_active_user() then
+    raise exception 'Unauthorized';
+  end if;
+
+  insert into public.notification_states (user_id, notification_id, is_read, is_deleted, updated_at)
+  values (auth.uid(), notif_id, true, false, now())
+  on conflict (user_id, notification_id) do update
+    set is_read = true,
+        updated_at = now();
+end;
+$$;
+
+create or replace function public.mark_all_notifications_read()
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is null or not public.is_active_user() then
+    raise exception 'Unauthorized';
+  end if;
+
+  insert into public.notification_states (user_id, notification_id, is_read, is_deleted, updated_at)
+  select auth.uid(), n.id, true, false, now()
+  from public.notifications n
+  where (n.actor_id is null or n.actor_id <> auth.uid())
+    and (
+      (public.is_teacher() and n.recipient_role in ('all', 'teacher'))
+      or (not public.is_teacher() and n.recipient_role in ('all', 'student') and (n.target_user_id is null or n.target_user_id = auth.uid()))
+    )
+  on conflict (user_id, notification_id) do update
+    set is_read = true,
+        updated_at = now();
+end;
+$$;
+
+create or replace function public.dismiss_notification(notif_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is null or not public.is_active_user() then
+    raise exception 'Unauthorized';
+  end if;
+
+  insert into public.notification_states (user_id, notification_id, is_read, is_deleted, updated_at)
+  values (auth.uid(), notif_id, true, true, now())
+  on conflict (user_id, notification_id) do update
+    set is_read = true,
+        is_deleted = true,
+        updated_at = now();
+end;
+$$;
+
 -- 4. ROW LEVEL SECURITY (RLS)
 alter table public.profiles enable row level security;
 alter table public.folders enable row level security;
@@ -581,6 +880,9 @@ alter table public.grades enable row level security;
 alter table public.messages enable row level security;
 alter table public.site_settings enable row level security;
 alter table public.notifications enable row level security;
+alter table public.notification_states enable row level security;
+alter table public.push_subscriptions enable row level security;
+alter table public.notification_preferences enable row level security;
 alter table public.code_snippets enable row level security;
 
 -- Profiles policies (strictly private to own row for students; section-scoped for teachers)
@@ -651,6 +953,9 @@ grant select, insert, update, delete on table public.grades to authenticated;
 grant select, insert, update, delete on table public.messages to authenticated;
 grant select, insert, update, delete on table public.site_settings to authenticated;
 grant select, insert, update, delete on table public.notifications to authenticated;
+grant select, insert, update, delete on table public.notification_states to authenticated;
+grant select, insert, update, delete on table public.push_subscriptions to authenticated;
+grant select, insert, update, delete on table public.notification_preferences to authenticated;
 grant select, insert, update, delete on table public.code_snippets to authenticated;
 grant execute on function public.is_teacher() to authenticated;
 grant execute on function public.is_active_user() to authenticated;
@@ -659,6 +964,10 @@ grant execute on function public.get_chat_authors() to authenticated;
 grant execute on function public.ensure_own_profile() to authenticated;
 grant execute on function public.increment_lesson_view(uuid) to authenticated;
 grant execute on function public.toggle_message_reaction(uuid, text) to authenticated;
+grant execute on function public.send_support_request(text, text, text) to authenticated;
+grant execute on function public.mark_notification_read(uuid) to authenticated;
+grant execute on function public.mark_all_notifications_read() to authenticated;
+grant execute on function public.dismiss_notification(uuid) to authenticated;
 
 -- Folders policies (students read-only, teachers full control)
 drop policy if exists "folders_select_active" on public.folders;
@@ -810,16 +1119,21 @@ create policy "grades_delete_teacher"
   to authenticated
   using (public.is_teacher());
 
--- Notifications policies (scoped to target_user_id when set)
+-- Notifications policies (role-scoped, excludes own actions at read/UI level)
 drop policy if exists "notifications_select_active" on public.notifications;
 create policy "notifications_select_active"
   on public.notifications for select
   to authenticated
   using (
-    public.is_teacher()
-    or (
-      public.is_active_user()
-      and (target_user_id is null or target_user_id = auth.uid())
+    public.is_active_user()
+    and (actor_id is null or actor_id <> auth.uid())
+    and (
+      (public.is_teacher() and recipient_role in ('all', 'teacher'))
+      or (
+        not public.is_teacher()
+        and recipient_role in ('all', 'student')
+        and (target_user_id is null or target_user_id = auth.uid())
+      )
     )
   );
 
@@ -834,6 +1148,30 @@ create policy "notifications_delete_teacher"
   on public.notifications for delete
   to authenticated
   using (public.is_teacher());
+
+-- Per-user notification states policies
+drop policy if exists "notification_states_own" on public.notification_states;
+create policy "notification_states_own"
+  on public.notification_states for all
+  to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+-- Web Push subscriptions policies
+drop policy if exists "push_subscriptions_own" on public.push_subscriptions;
+create policy "push_subscriptions_own"
+  on public.push_subscriptions for all
+  to authenticated
+  using (auth.uid() = user_id)
+  with check (public.is_active_user() and auth.uid() = user_id);
+
+-- Notification preferences policies
+drop policy if exists "notification_preferences_own" on public.notification_preferences;
+create policy "notification_preferences_own"
+  on public.notification_preferences for all
+  to authenticated
+  using (auth.uid() = user_id)
+  with check (public.is_active_user() and auth.uid() = user_id);
 
 -- Code snippets policies (strictly private to own user_id)
 drop policy if exists "code_snippets_select_own" on public.code_snippets;
@@ -868,7 +1206,8 @@ values
   ('covers', 'covers', true, 10485760, array['image/jpeg', 'image/png', 'image/webp', 'image/gif']),
   ('lessons', 'lessons', true, 52428800, array['application/pdf']),
   ('grades', 'grades', true, 52428800, array['application/pdf']),
-  ('chat', 'chat', true, 10485760, array['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+  ('chat', 'chat', true, 10485760, array['image/jpeg', 'image/png', 'image/webp', 'image/gif']),
+  ('voice-messages', 'voice-messages', false, 10485760, array['audio/webm', 'audio/mp4', 'audio/mpeg', 'audio/ogg', 'audio/wav', 'audio/aac', 'audio/x-m4a'])
 on conflict (id) do update set
   public = excluded.public,
   file_size_limit = excluded.file_size_limit,
@@ -1002,6 +1341,50 @@ create policy "chat_owner_or_teacher_delete"
   using (
     bucket_id = 'chat'
     and ((storage.foldername(name))[1] = auth.uid()::text or public.is_teacher())
+  );
+
+-- Voice messages bucket policies (PRIVATE bucket: authenticated active users only; strict path ownership)
+drop policy if exists "voice_messages_public_read" on storage.objects;
+drop policy if exists "voice_messages_authenticated_read" on storage.objects;
+create policy "voice_messages_authenticated_read"
+  on storage.objects for select
+  to authenticated
+  using (
+    bucket_id = 'voice-messages'
+    and public.is_active_user()
+    and (
+      (storage.foldername(name))[1] = auth.uid()::text
+      or public.is_teacher()
+      or exists (
+        select 1
+        from public.messages m
+        where m.audio_url like '%' || storage.objects.name
+      )
+    )
+  );
+
+drop policy if exists "voice_messages_user_insert" on storage.objects;
+create policy "voice_messages_user_insert"
+  on storage.objects for insert
+  to authenticated
+  with check (
+    bucket_id = 'voice-messages'
+    and public.is_active_user()
+    and (storage.foldername(name))[1] = auth.uid()::text
+    and lower(storage.extension(name)) in ('webm', 'mp4', 'm4a', 'ogg', 'mp3', 'wav', 'aac')
+  );
+
+drop policy if exists "voice_messages_owner_or_teacher_delete" on storage.objects;
+create policy "voice_messages_owner_or_teacher_delete"
+  on storage.objects for delete
+  to authenticated
+  using (
+    bucket_id = 'voice-messages'
+    and public.is_active_user()
+    and (
+      (storage.foldername(name))[1] = auth.uid()::text
+      or public.is_teacher()
+    )
   );
 
 -- 6. REALTIME PUBLICATION

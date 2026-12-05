@@ -77,7 +77,7 @@ function renderHighlightedLine(line: string, lang: string): React.ReactNode {
     trimmed.startsWith('/*') ||
     trimmed.startsWith('<!--')
   ) {
-    return <span className="text-slate-500 italic">{line}</span>;
+    return <span className="text-[#777777] italic">{line}</span>;
   }
 
   // Safe token splitter (tags, strings, comments, words, numbers, punctuation)
@@ -92,30 +92,30 @@ function renderHighlightedLine(line: string, lang: string): React.ReactNode {
   while ((match = tokenRegex.exec(line)) !== null) {
     if (match.index > lastIndex) {
       parts.push(
-        <span key={`p_${keyIdx++}`} className="text-slate-300">
+        <span key={`p_${keyIdx++}`} className="text-[#A3A3A3]">
           {line.slice(lastIndex, match.index)}
         </span>,
       );
     }
 
     const token = match[0];
-    let cls = 'text-slate-100';
+    let cls = 'text-white';
 
     if (token.startsWith('<')) {
-      cls = 'text-[#38BDF8] font-semibold';
+      cls = 'text-[#F5D900] font-semibold';
     } else if (
       (token.startsWith('"') && token.endsWith('"')) ||
       (token.startsWith("'") && token.endsWith("'")) ||
       (token.startsWith('`') && token.endsWith('`'))
     ) {
-      cls = 'text-emerald-300';
+      cls = 'text-green-300';
     } else if (/^\d/.test(token)) {
       cls = 'text-amber-300';
     } else if (
       KEYWORD_SET.has(token.toLowerCase()) ||
       (lang === 'css' && line.includes(`${token}:`))
     ) {
-      cls = 'text-[#818CF8] font-semibold';
+      cls = 'text-[#FDE68A] font-semibold';
     }
 
     parts.push(
@@ -128,7 +128,7 @@ function renderHighlightedLine(line: string, lang: string): React.ReactNode {
 
   if (lastIndex < line.length) {
     parts.push(
-      <span key={`e_${keyIdx++}`} className="text-slate-300">
+      <span key={`e_${keyIdx++}`} className="text-[#A3A3A3]">
         {line.slice(lastIndex)}
       </span>,
     );
@@ -160,24 +160,24 @@ export const ChatCodeBlock: React.FC<ChatCodeBlockProps> = ({
   return (
     <div
       dir="ltr"
-      className="my-1.5 rounded-2xl overflow-hidden bg-[#090D16] border border-slate-700/60 shadow-[0_12px_28px_-10px_rgba(0,0,0,0.7)] text-left"
+      className="my-1.5 rounded-2xl overflow-hidden bg-[#090909] border border-white/15 shadow-[0_12px_28px_-10px_rgba(0,0,0,0.7)] text-start"
     >
-      <div className="flex items-center justify-between gap-2 px-3.5 py-2 bg-[#0F172A]/95 border-b border-white/10">
+      <div className="flex items-center justify-between gap-2 px-3.5 py-2 bg-[#171717] border-b border-white/10">
         <div className="flex items-center gap-2">
-          <Terminal className="h-3.5 w-3.5 text-[#38BDF8]" />
-          <span className="font-mono text-[11px] font-bold tracking-wider text-[#38BDF8]">
+          <Terminal className="h-3.5 w-3.5 text-[#F5D900]" />
+          <span className="font-mono text-[11px] font-bold tracking-wider text-[#F5D900]">
             {normalizedLang}
           </span>
         </div>
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold bg-white/[0.06] hover:bg-[#38BDF8]/15 text-slate-200 hover:text-[#38BDF8] border border-white/10 hover:border-[#38BDF8]/40 transition-all cursor-pointer"
+          className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold bg-white/[0.06] hover:bg-[#F5D900]/15 text-[#E5E5E5] hover:text-[#F5D900] border border-white/10 hover:border-[#F5D900]/45 transition-all cursor-pointer"
         >
           {copied ? (
             <>
-              <Check className="h-3 w-3 text-emerald-400" />
-              <span className="text-emerald-300">{copiedLabel}</span>
+              <Check className="h-3 w-3 text-green-400" />
+              <span className="text-green-300">{copiedLabel}</span>
             </>
           ) : (
             <>
@@ -193,10 +193,10 @@ export const ChatCodeBlock: React.FC<ChatCodeBlockProps> = ({
           <tbody>
             {lines.map((line, idx) => (
               <tr key={idx} className="hover:bg-white/[0.03]">
-                <td className="select-none pe-3 text-right text-[10px] text-slate-600 tabular-nums align-top w-7">
+                <td className="select-none pe-3 text-end text-[10px] text-[#777777] tabular-nums align-top w-7">
                   {idx + 1}
                 </td>
-                <td className="whitespace-pre text-slate-100">
+                <td className="whitespace-pre text-white">
                   {renderHighlightedLine(line, normalizedLang.toLowerCase())}
                 </td>
               </tr>

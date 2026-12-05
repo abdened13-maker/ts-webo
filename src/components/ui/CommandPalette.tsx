@@ -97,22 +97,22 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             exit={{opacity: 0, y: -12, scale: 0.98}}
             transition={{duration: 0.18}}
             onClick={(e) => e.stopPropagation()}
-            className="liquid-glass-panel w-full max-w-xl rounded-2xl overflow-hidden"
+            className="ds-popover w-full max-w-xl overflow-hidden"
           >
-            <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-200/70 dark:border-white/10">
-              <Search className="h-5 w-5 text-lime-700 dark:text-[#d1fe17] shrink-0" />
+            <div className="flex items-center gap-3 px-4 py-3 border-b border-black/[0.08] dark:border-white/10">
+              <Search className="h-5 w-5 text-[#E6C200] dark:text-[#F5D900] shrink-0" />
               <input
                 autoFocus
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t.searchPlaceholder}
-                className="flex-1 bg-transparent text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
+                className="flex-1 bg-transparent text-sm text-[#171717] dark:text-[#FFFFFF] placeholder:text-[#777777] dark:placeholder:text-[#A3A3A3] focus:outline-none"
               />
               <button
                 type="button"
                 onClick={onClose}
-                className="liquid-btn liquid-btn-glass min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl"
+                className="ds-icon-btn"
                 aria-label={t.close}
               >
                 <X className="h-4 w-4" />
@@ -122,7 +122,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             <div className="max-h-96 overflow-y-auto p-3 space-y-4">
               {results.matchedFolders.length > 0 && (
                 <div>
-                  <p className="px-2 pb-1.5 text-xs font-semibold text-slate-500 dark:text-zinc-400">
+                  <p className="px-2 pb-1.5 text-xs font-semibold text-[#777777] dark:text-[#A3A3A3]">
                     {t.foldersTitle}
                   </p>
                   <div className="space-y-1">
@@ -134,10 +134,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                           onSelectFolder(folder.id);
                           onClose();
                         }}
-                        className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-start hover:bg-[#d1fe17]/15 transition-colors"
+                        className="w-full min-h-[42px] flex items-center gap-3 rounded-xl px-3 py-2 text-start hover:bg-[#E6C200]/15 dark:hover:bg-[#F5D900]/15 transition-colors cursor-pointer"
                       >
-                        <FolderOpen className="h-4 w-4 text-lime-700 dark:text-[#d1fe17] shrink-0" />
-                        <span className="text-sm font-medium text-slate-900 dark:text-zinc-100 truncate">
+                        <FolderOpen className="h-4 w-4 text-[#E6C200] dark:text-[#F5D900] shrink-0" />
+                        <span className="text-sm font-medium text-[#171717] dark:text-[#FFFFFF] truncate">
                           {folder.title}
                         </span>
                       </button>
@@ -148,7 +148,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
               {results.matchedLessons.length > 0 && (
                 <div>
-                  <p className="px-2 pb-1.5 text-xs font-semibold text-slate-500 dark:text-zinc-400">
+                  <p className="px-2 pb-1.5 text-xs font-semibold text-[#777777] dark:text-[#A3A3A3]">
                     {t.tabLessons}
                   </p>
                   <div className="space-y-1">
@@ -160,15 +160,15 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                           onSelectLesson(lesson);
                           onClose();
                         }}
-                        className="w-full flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-start hover:bg-[#d1fe17]/15 transition-colors"
+                        className="w-full min-h-[42px] flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-start hover:bg-[#E6C200]/15 dark:hover:bg-[#F5D900]/15 transition-colors cursor-pointer"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <FileText className="h-4 w-4 text-lime-700 dark:text-[#d1fe17] shrink-0" />
-                          <span className="text-sm font-medium text-slate-900 dark:text-zinc-100 truncate">
+                          <FileText className="h-4 w-4 text-[#E6C200] dark:text-[#F5D900] shrink-0" />
+                          <span className="text-sm font-medium text-[#171717] dark:text-[#FFFFFF] truncate">
                             {lesson.title}
                           </span>
                         </div>
-                        <span className="text-xs font-mono text-slate-400 tabular-nums shrink-0">
+                        <span className="text-xs font-mono text-[#777777] dark:text-[#A3A3A3] tabular-nums shrink-0">
                           {lesson.view_count} {t.viewsCount}
                         </span>
                       </button>
@@ -179,7 +179,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
               {results.matchedGrades.length > 0 && (
                 <div>
-                  <p className="px-2 pb-1.5 text-xs font-semibold text-slate-500 dark:text-zinc-400">
+                  <p className="px-2 pb-1.5 text-xs font-semibold text-[#777777] dark:text-[#A3A3A3]">
                     {t.tabGrades}
                   </p>
                   <div className="space-y-1">
@@ -191,16 +191,16 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                           onSelectGrade(grade);
                           onClose();
                         }}
-                        className="w-full flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-start hover:bg-[#d1fe17]/15 transition-colors"
+                        className="w-full min-h-[42px] flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-start hover:bg-[#E6C200]/15 dark:hover:bg-[#F5D900]/15 transition-colors cursor-pointer"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <Award className="h-4 w-4 text-lime-700 dark:text-[#d1fe17] shrink-0" />
-                          <span className="text-sm font-medium text-slate-900 dark:text-zinc-100 truncate">
+                          <Award className="h-4 w-4 text-[#E6C200] dark:text-[#F5D900] shrink-0" />
+                          <span className="text-sm font-medium text-[#171717] dark:text-[#FFFFFF] truncate">
                             {grade.title}
                           </span>
                         </div>
                         {grade.score_label && (
-                          <span className="text-xs font-mono text-slate-400 tabular-nums shrink-0">
+                          <span className="text-xs font-mono text-[#777777] dark:text-[#A3A3A3] tabular-nums shrink-0">
                             {grade.score_label}
                           </span>
                         )}
@@ -212,7 +212,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
               {results.matchedAnnouncements.length > 0 && (
                 <div>
-                  <p className="px-2 pb-1.5 text-xs font-semibold text-slate-500 dark:text-zinc-400">
+                  <p className="px-2 pb-1.5 text-xs font-semibold text-[#777777] dark:text-[#A3A3A3]">
                     {t.tabAnnouncements}
                   </p>
                   <div className="space-y-1">
@@ -224,10 +224,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                           onSelectAnnouncement();
                           onClose();
                         }}
-                        className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-start hover:bg-[#d1fe17]/15 transition-colors"
+                        className="w-full min-h-[42px] flex items-center gap-3 rounded-xl px-3 py-2 text-start hover:bg-[#E6C200]/15 dark:hover:bg-[#F5D900]/15 transition-colors cursor-pointer"
                       >
-                        <Package className="h-4 w-4 text-lime-700 dark:text-[#d1fe17] shrink-0" />
-                        <span className="text-sm font-medium text-slate-900 dark:text-zinc-100 truncate">
+                        <Package className="h-4 w-4 text-[#E6C200] dark:text-[#F5D900] shrink-0" />
+                        <span className="text-sm font-medium text-[#171717] dark:text-[#FFFFFF] truncate">
                           {item.name}
                         </span>
                       </button>
@@ -238,7 +238,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
               {results.matchedSnippets.length > 0 && onSelectSnippet && (
                 <div>
-                  <p className="px-2 pb-1.5 text-xs font-semibold text-slate-500 dark:text-zinc-400">
+                  <p className="px-2 pb-1.5 text-xs font-semibold text-[#777777] dark:text-[#A3A3A3]">
                     {t.snippets}
                   </p>
                   <div className="space-y-1">
@@ -250,10 +250,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                           onSelectSnippet(snippet);
                           onClose();
                         }}
-                        className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-start hover:bg-[#d1fe17]/15 transition-colors"
+                        className="w-full min-h-[42px] flex items-center gap-3 rounded-xl px-3 py-2 text-start hover:bg-[#E6C200]/15 dark:hover:bg-[#F5D900]/15 transition-colors cursor-pointer"
                       >
-                        <Code2 className="h-4 w-4 text-lime-700 dark:text-[#d1fe17] shrink-0" />
-                        <span className="text-sm font-medium text-slate-900 dark:text-zinc-100 truncate">
+                        <Code2 className="h-4 w-4 text-[#E6C200] dark:text-[#F5D900] shrink-0" />
+                        <span className="text-sm font-medium text-[#171717] dark:text-[#FFFFFF] truncate">
                           {snippet.name}
                         </span>
                       </button>
@@ -267,7 +267,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                 results.matchedGrades.length === 0 &&
                 results.matchedAnnouncements.length === 0 &&
                 results.matchedSnippets.length === 0 && (
-                  <p className="py-8 text-center text-sm text-slate-500 dark:text-zinc-400">
+                  <p className="py-8 text-center text-sm text-[#777777] dark:text-[#A3A3A3]">
                     {t.noSearchResults}
                   </p>
                 )}

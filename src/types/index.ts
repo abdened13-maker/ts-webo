@@ -85,6 +85,8 @@ export interface ChatMessage {
   user_id: string;
   content: string;
   image_url: string;
+  audio_url?: string;
+  audio_duration?: number;
   reply_to_id: string | null;
   reactions?: ChatReactionsMap;
   is_pinned?: boolean;
@@ -120,14 +122,47 @@ export interface GradeRecord {
   updated_at: string;
 }
 
+export type NotificationEventType =
+  | 'message'
+  | 'lesson'
+  | 'announcement'
+  | 'grade'
+  | 'registration'
+  | 'comment'
+  | 'contact'
+  | 'support'
+  | 'system';
+
+export type NotificationSoundPreset = 'pulse' | 'chime' | 'chord' | 'alert';
+
+export interface NotificationPreferences {
+  enabled: boolean;
+  soundEnabled: boolean;
+  volume: number;
+  eventToggles: Record<NotificationEventType, boolean>;
+  soundMap: Record<NotificationEventType, NotificationSoundPreset>;
+}
+
 export interface NotificationItem {
   id: string;
-  type: 'lesson' | 'announcement' | 'grade' | 'system';
+  type: NotificationEventType;
   title: string;
   body: string;
   target_id: string | null;
+  target_tab?: string;
   target_user_id?: string | null;
+  recipient_role?: 'all' | 'teacher' | 'student';
+  actor_id?: string | null;
+  actor_name?: string;
+  actor_avatar?: string;
+  is_read?: boolean;
   created_at: string;
+}
+
+export interface PushConfigStatus {
+  configured: boolean;
+  publicKey: string;
+  hasServiceRole: boolean;
 }
 
 export interface CodeSnippet {

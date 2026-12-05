@@ -40,9 +40,9 @@ export const LanguageCycleButton: React.FC<LanguageCycleButtonProps> = ({
         onClick={handleCycle}
         aria-label={`${current.native} — ${next.code}`}
         title={`${current.native} → ${next.native}`}
-        className={`group relative inline-flex items-center gap-2.5 min-h-[44px] rounded-2xl px-4 py-2 bg-[#0F172A]/85 backdrop-blur-2xl border border-white/15 shadow-[0_14px_32px_-10px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] hover:border-[#38BDF8]/55 hover:shadow-[0_18px_36px_-10px_rgba(56,189,248,0.28)] active:scale-95 transition-all duration-200 cursor-pointer ${className}`}
+        className={`group relative inline-flex items-center gap-2.5 min-h-[44px] rounded-2xl px-4 py-2 bg-[#171717]/95 backdrop-blur-xl border border-white/12 shadow-[var(--shadow-md)] hover:border-[#F5D900]/55 active:scale-95 transition-all duration-200 cursor-pointer ${className}`}
       >
-        <span className="relative flex h-6 w-6 items-center justify-center text-slate-200 transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-45">
+        <span className="relative flex h-6 w-6 items-center justify-center text-white/85 transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-45">
           <LanguageOrbitStudioIcon className="h-5 w-5" />
         </span>
 
@@ -54,7 +54,7 @@ export const LanguageCycleButton: React.FC<LanguageCycleButtonProps> = ({
               animate={{y: 0, opacity: 1, filter: 'blur(0px)'}}
               exit={{y: -12, opacity: 0, filter: 'blur(3px)'}}
               transition={{duration: 0.22, ease: [0.16, 1, 0.3, 1]}}
-              className="font-mono text-xs font-extrabold tracking-wider text-[#38BDF8] select-none"
+              className="font-mono text-xs font-extrabold tracking-wider text-[#F5D900] select-none"
             >
               {current.code}
             </motion.span>
@@ -70,7 +70,7 @@ export const LanguageCycleButton: React.FC<LanguageCycleButtonProps> = ({
                 key={langCode}
                 className={`h-1 rounded-full transition-all duration-300 ${
                   isActive
-                    ? 'w-3.5 bg-gradient-to-r from-[#38BDF8] to-[#818CF8]'
+                    ? 'w-3.5 bg-[#F5D900]'
                     : 'w-1.5 bg-white/20'
                 }`}
               />
@@ -89,15 +89,15 @@ export const LanguageCycleButton: React.FC<LanguageCycleButtonProps> = ({
       title={`${current.native} → ${next.native}`}
       className={`highfield-tactile-btn group ${className}`}
     >
-      {/* Ambient aura */}
+      {/* Subtle brand aura */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-2 rounded-full bg-gradient-to-tr from-[#38BDF8]/25 to-[#818CF8]/25 blur-md opacity-70 group-hover:opacity-100 group-hover:scale-110 transition-all duration-500"
+        className="pointer-events-none absolute inset-2 rounded-full bg-[#E6C200]/18 dark:bg-[#F5D900]/18 blur-md opacity-60 group-hover:opacity-100 group-hover:scale-110 transition-all duration-500"
       />
 
       <span className="relative z-10 flex flex-col items-center justify-center gap-1">
         <span className="flex items-center gap-1.5">
-          <span className="transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-[36deg] text-slate-700 dark:text-slate-200">
+          <span className="transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-[36deg] text-[#171717] dark:text-white">
             <LanguageOrbitStudioIcon className="h-4 w-4" />
           </span>
           <span className="relative inline-flex items-center justify-center w-6 h-5 overflow-hidden">
@@ -108,7 +108,7 @@ export const LanguageCycleButton: React.FC<LanguageCycleButtonProps> = ({
                 animate={{y: 0, opacity: 1, scale: 1}}
                 exit={{y: -12, opacity: 0, scale: 0.85}}
                 transition={{duration: 0.24, ease: [0.16, 1, 0.3, 1]}}
-                className="font-mono text-[13px] font-extrabold tracking-tight text-sky-600 dark:text-[#38BDF8] select-none"
+                className="font-mono text-[13px] font-extrabold tracking-tight text-[#B89B00] dark:text-[#F5D900] select-none"
               >
                 {current.code}
               </motion.span>
@@ -125,8 +125,8 @@ export const LanguageCycleButton: React.FC<LanguageCycleButtonProps> = ({
                 key={langCode}
                 className={`h-[3px] rounded-full transition-all duration-300 ${
                   isActive
-                    ? 'w-3.5 bg-gradient-to-r from-sky-500 to-indigo-500 dark:from-[#38BDF8] dark:to-[#818CF8]'
-                    : 'w-1.5 bg-slate-300 dark:bg-white/20'
+                    ? 'w-3.5 bg-[#E6C200] dark:bg-[#F5D900]'
+                    : 'w-1.5 bg-black/15 dark:bg-white/20'
                 }`}
               />
             );

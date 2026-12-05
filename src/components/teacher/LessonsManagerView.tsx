@@ -17,6 +17,7 @@ import {
 import type {Folder, Lesson, Profile} from '../../types';
 import type {TranslationDict} from '../../i18n/translations';
 import {supabase, uploadToStorageWithProgress} from '../../lib/supabase';
+import {dispatchServerPush} from '../../lib/pushClient';
 import {formatBytes, sanitizeHttpUrl, sanitizeText} from '../../lib/sanitize';
 import {EmptyState, SafeCoverImage} from '../ui/EmptyState';
 import {PdfLessonViewer} from '../lessons/PdfLessonViewer';
@@ -251,6 +252,7 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
           created_by: currentUser.id,
         });
         if (error) throw error;
+        dispatchServerPush({type: 'lesson'});
       }
 
       await onRefresh();
@@ -298,10 +300,10 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
         <>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h1 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white">
+              <h1 className="text-2xl md:text-3xl font-bold text-[#171717] dark:text-white">
                 {t.tabLessonsManager}
               </h1>
-              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+              <p className="mt-1 text-sm text-[#777777] dark:text-[#A3A3A3]">
                 {t.reorderHint}
               </p>
             </div>
@@ -346,39 +348,39 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
                       reorderFolders(fromIdx, index);
                       setDragFolderId(null);
                     }}
-                    className="glass-surface rounded-3xl overflow-hidden flex flex-col justify-between group"
+                    className="glass-surface rounded-3xl overflow-hidden flex flex-col justify-between group hover:border-[#E6C200]/60 dark:hover:border-[#F5D900]/55 transition-colors"
                   >
                     <div
                       onClick={() => setSelectedFolderId(folder.id)}
                       className="cursor-pointer"
                     >
-                      <div className="aspect-[4/3] relative overflow-hidden bg-slate-200 dark:bg-[#090a0c]">
+                      <div className="aspect-[4/3] relative overflow-hidden bg-[#F7F7F7] dark:bg-[#090909]">
                         <SafeCoverImage
                           src={folder.cover_url}
                           alt={folder.title}
                           fallbackIndex={index}
                         />
-                        <div className="absolute top-3 start-3 h-8 w-8 rounded-lg bg-black/65 backdrop-blur text-[#d1fe17] flex items-center justify-center">
+                        <div className="absolute top-3 start-3 h-9 w-9 rounded-xl bg-black/70 backdrop-blur text-[#F5D900] flex items-center justify-center">
                           <GripVertical className="h-4 w-4" />
                         </div>
                       </div>
                       <div className="p-4">
-                        <h3 className="text-base font-bold text-[#111315] dark:text-white group-hover:text-lime-700 dark:group-hover:text-[#d1fe17] transition-colors">
+                        <h3 className="text-base font-bold text-[#171717] dark:text-white group-hover:text-[#B89B00] dark:group-hover:text-[#F5D900] transition-colors">
                           {folder.title}
                         </h3>
-                        <p className="mt-1 text-xs font-mono text-slate-500 dark:text-zinc-400 tabular-nums">
+                        <p className="mt-1 text-xs font-mono text-[#777777] dark:text-[#A3A3A3] tabular-nums">
                           {count} {t.lessonsCount}
                         </p>
                       </div>
                     </div>
 
-                    <div className="px-4 pb-4 pt-2 border-t border-slate-200/70 dark:border-white/10 flex items-center justify-between gap-2">
+                    <div className="px-4 pb-3 pt-2 border-t border-black/10 dark:border-white/10 flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
                           disabled={index === 0}
                           onClick={() => reorderFolders(index, index - 1)}
-                          className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-slate-500 hover:text-lime-700 dark:hover:text-[#d1fe17] disabled:opacity-30"
+                          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-30 transition-colors"
                         >
                           <ArrowUp className="h-4 w-4" />
                         </button>
@@ -386,7 +388,7 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
                           type="button"
                           disabled={index === orderedFolders.length - 1}
                           onClick={() => reorderFolders(index, index + 1)}
-                          className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-slate-500 hover:text-lime-700 dark:hover:text-[#d1fe17] disabled:opacity-30"
+                          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-30 transition-colors"
                         >
                           <ArrowDown className="h-4 w-4" />
                         </button>
@@ -395,7 +397,7 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
                         <button
                           type="button"
                           onClick={() => openEditFolder(folder)}
-                          className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-slate-500 hover:text-lime-700 dark:hover:text-[#d1fe17]"
+                          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
                           aria-label={t.rename}
                         >
                           <Pencil className="h-4 w-4" />
@@ -403,7 +405,7 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleDeleteFolder(folder.id)}
-                          className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-slate-500 hover:text-rose-500"
+                          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-red-500 hover:bg-red-500/10 transition-colors"
                           aria-label={t.delete}
                         >
                           <Trash2 className="h-4 w-4" />
@@ -429,10 +431,10 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
                 <span>{t.backToFolders}</span>
               </button>
               <div>
-                <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                <h2 className="text-xl font-bold text-[#171717] dark:text-white">
                   {activeFolder.title}
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">{t.reorderHint}</p>
+                <p className="text-xs text-[#777777] dark:text-[#A3A3A3]">{t.reorderHint}</p>
               </div>
             </div>
             <button
@@ -461,7 +463,7 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
               }
             />
           ) : (
-            <div className="glass-surface rounded-3xl divide-y divide-slate-200 dark:divide-white/10">
+            <div className="glass-surface rounded-3xl divide-y divide-black/10 dark:divide-white/10">
               {folderLessons.map((lesson, idx) => (
                 <div
                   key={lesson.id}
@@ -474,19 +476,19 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
                     reorderLessons(fromIdx, idx);
                     setDragLessonId(null);
                   }}
-                  className="flex flex-wrap items-center justify-between gap-4 p-4 hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors"
+                  className="flex flex-wrap items-center justify-between gap-4 p-4 hover:bg-black/[0.025] dark:hover:bg-white/[0.03] transition-colors"
                 >
                   <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <GripVertical className="h-4 w-4 text-slate-400 cursor-grab shrink-0" />
-                    <span className="font-mono text-xs font-bold text-lime-700 dark:text-[#d1fe17] tabular-nums w-6 shrink-0">
+                    <GripVertical className="h-4 w-4 text-[#777777] dark:text-[#A3A3A3] cursor-grab shrink-0" />
+                    <span className="font-mono text-xs font-bold text-[#B89B00] dark:text-[#F5D900] tabular-nums w-6 shrink-0">
                       {String(idx + 1).padStart(2, '0')}
                     </span>
-                    <FileText className="h-5 w-5 text-lime-700 dark:text-[#d1fe17] shrink-0" />
+                    <FileText className="h-5 w-5 text-[#B89B00] dark:text-[#F5D900] shrink-0" />
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-[#111315] dark:text-white truncate">
+                      <p className="text-sm font-bold text-[#171717] dark:text-white truncate">
                         {lesson.title}
                       </p>
-                      <p className="text-xs text-slate-500 dark:text-zinc-400 font-mono tabular-nums">
+                      <p className="text-xs text-[#777777] dark:text-[#A3A3A3] font-mono tabular-nums">
                         {lesson.file_name || 'PDF'} · {formatBytes(lesson.file_size)} · {lesson.view_count} {t.viewsCount}
                       </p>
                     </div>
@@ -500,7 +502,7 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
                           onClick={() => setPreviewLesson(lesson)}
                           aria-label={t.previewView}
                           title={t.previewView}
-                          className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg text-slate-500 hover:text-lime-700 dark:hover:text-[#d1fe17]"
+                          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
                         >
                           <Eye className="h-4 w-4" />
                         </button>
@@ -510,7 +512,7 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
                           rel="noopener noreferrer"
                           aria-label={t.openInNewTab}
                           title={t.openInNewTab}
-                          className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg text-slate-500 hover:text-lime-700 dark:hover:text-[#d1fe17]"
+                          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
                         >
                           <ExternalLink className="h-4 w-4" />
                         </a>
@@ -520,7 +522,7 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
                       type="button"
                       disabled={idx === 0}
                       onClick={() => reorderLessons(idx, idx - 1)}
-                      className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg text-slate-500 hover:text-lime-700 dark:hover:text-[#d1fe17] disabled:opacity-30"
+                      className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-30 transition-colors"
                     >
                       <ArrowUp className="h-4 w-4" />
                     </button>
@@ -528,21 +530,23 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
                       type="button"
                       disabled={idx === folderLessons.length - 1}
                       onClick={() => reorderLessons(idx, idx + 1)}
-                      className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg text-slate-500 hover:text-lime-700 dark:hover:text-[#d1fe17] disabled:opacity-30"
+                      className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-30 transition-colors"
                     >
                       <ArrowDown className="h-4 w-4" />
                     </button>
                     <button
                       type="button"
                       onClick={() => openEditLesson(lesson)}
-                      className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg text-slate-500 hover:text-lime-700 dark:hover:text-[#d1fe17]"
+                      aria-label={t.rename}
+                      className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
                     >
                       <Pencil className="h-4 w-4" />
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDeleteLesson(lesson.id)}
-                      className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg text-slate-500 hover:text-rose-500"
+                      aria-label={t.delete}
+                      className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-red-500 hover:bg-red-500/10 transition-colors"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -559,23 +563,24 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
           <form
             onSubmit={handleSaveFolder}
-            className="liquid-glass-panel w-full max-w-md rounded-3xl p-6 space-y-4"
+            className="ds-popover w-full max-w-md rounded-3xl p-6 space-y-4"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-[#111315] dark:text-white">
+              <h3 className="text-lg font-bold text-[#171717] dark:text-white">
                 {editingFolder ? t.editFolder : t.createFolder}
               </h3>
               <button
                 type="button"
                 onClick={() => setFolderModalOpen(false)}
-                className="liquid-btn liquid-btn-glass min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl"
+                aria-label={t.close}
+                className="ds-icon-btn min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1.5">
+              <label className="block text-xs font-semibold text-[#171717] dark:text-white/80 mb-1.5">
                 {t.folderTitleLabel}
               </label>
               <input
@@ -583,43 +588,45 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
                 required
                 value={folderTitle}
                 onChange={(e) => setFolderTitle(e.target.value)}
-                className="w-full min-h-[44px] rounded-xl bg-white dark:bg-[#0b0d10] border border-slate-200 dark:border-white/10 px-4 text-sm text-[#111315] dark:text-white focus:border-[#d1fe17] focus:outline-none"
+                className="ds-input w-full min-h-[44px] rounded-xl px-4 text-base sm:text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1.5">
+              <label className="block text-xs font-semibold text-[#171717] dark:text-white/80 mb-1.5">
                 {t.folderDescLabel}
               </label>
               <textarea
                 rows={3}
                 value={folderDesc}
                 onChange={(e) => setFolderDesc(e.target.value)}
-                className="w-full rounded-xl bg-white dark:bg-[#0b0d10] border border-slate-200 dark:border-white/10 p-3 text-sm text-[#111315] dark:text-white focus:border-[#d1fe17] focus:outline-none"
+                className="ds-input w-full rounded-xl p-3 text-base sm:text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1.5">
+              <label className="block text-xs font-semibold text-[#171717] dark:text-white/80 mb-1.5">
                 {t.coverImageLabel}
               </label>
               <input
                 type="file"
                 accept="image/*"
                 onChange={(e) => setFolderCoverFile(e.target.files?.[0] || null)}
-                className="block w-full text-xs text-slate-500 file:me-3 file:rounded-lg file:border-0 file:bg-[#d1fe17]/20 file:px-3 file:py-2 file:text-xs file:font-bold file:text-lime-800 dark:file:text-[#d1fe17]"
+                className="block w-full text-xs text-[#777777] dark:text-[#A3A3A3] file:me-3 file:rounded-lg file:border-0 file:bg-[#E6C200]/20 dark:file:bg-[#F5D900]/16 file:px-3 file:py-2 file:min-h-[40px] file:text-xs file:font-bold file:text-[#171717] dark:file:text-[#F5D900]"
               />
             </div>
 
             {folderSaving && folderProgress > 0 && (
-              <div className="space-y-1">
-                <div className="h-2 rounded-full bg-slate-200 dark:bg-zinc-800 overflow-hidden">
+              <div className="space-y-1.5">
+                <div className="h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
                   <div
-                    className="h-full bg-[#d1fe17] transition-all"
+                    className="h-full bg-[#E6C200] dark:bg-[#F5D900] transition-all duration-150"
                     style={{width: `${folderProgress}%`}}
                   />
                 </div>
-                <p className="text-xs font-mono text-lime-700 dark:text-[#d1fe17] tabular-nums">{folderProgress}%</p>
+                <p className="text-xs font-mono font-bold text-[#B89B00] dark:text-[#F5D900] tabular-nums">
+                  {folderProgress}%
+                </p>
               </div>
             )}
 
@@ -649,23 +656,24 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
           <form
             onSubmit={handleSaveLesson}
-            className="liquid-glass-panel w-full max-w-md rounded-3xl p-6 space-y-4"
+            className="ds-popover w-full max-w-md rounded-3xl p-6 space-y-4"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-[#111315] dark:text-white">
+              <h3 className="text-lg font-bold text-[#171717] dark:text-white">
                 {editingLesson ? t.rename : t.uploadLessonPdf}
               </h3>
               <button
                 type="button"
                 onClick={() => setLessonModalOpen(false)}
-                className="liquid-btn liquid-btn-glass min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl"
+                aria-label={t.close}
+                className="ds-icon-btn min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1.5">
+              <label className="block text-xs font-semibold text-[#171717] dark:text-white/80 mb-1.5">
                 {t.lessonTitleLabel}
               </label>
               <input
@@ -673,24 +681,24 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
                 required
                 value={lessonTitle}
                 onChange={(e) => setLessonTitle(e.target.value)}
-                className="w-full min-h-[44px] rounded-xl bg-white dark:bg-[#0b0d10] border border-slate-200 dark:border-white/10 px-4 text-sm text-[#111315] dark:text-white focus:border-[#d1fe17] focus:outline-none"
+                className="ds-input w-full min-h-[44px] rounded-xl px-4 text-base sm:text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1.5">
+              <label className="block text-xs font-semibold text-[#171717] dark:text-white/80 mb-1.5">
                 {t.lessonDescLabel}
               </label>
               <textarea
                 rows={2}
                 value={lessonDesc}
                 onChange={(e) => setLessonDesc(e.target.value)}
-                className="w-full rounded-xl bg-white dark:bg-[#0b0d10] border border-slate-200 dark:border-white/10 p-3 text-sm text-[#111315] dark:text-white focus:border-[#d1fe17] focus:outline-none"
+                className="ds-input w-full rounded-xl p-3 text-base sm:text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1.5">
+              <label className="block text-xs font-semibold text-[#171717] dark:text-white/80 mb-1.5">
                 {t.selectPdfFile}
               </label>
               <input
@@ -698,19 +706,19 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
                 accept="application/pdf,.pdf"
                 required={!editingLesson}
                 onChange={(e) => setLessonPdfFile(e.target.files?.[0] || null)}
-                className="block w-full text-xs text-slate-500 file:me-3 file:rounded-lg file:border-0 file:bg-[#d1fe17]/20 file:px-3 file:py-2 file:text-xs file:font-bold file:text-lime-800 dark:file:text-[#d1fe17]"
+                className="block w-full text-xs text-[#777777] dark:text-[#A3A3A3] file:me-3 file:rounded-lg file:border-0 file:bg-[#E6C200]/20 dark:file:bg-[#F5D900]/16 file:px-3 file:py-2 file:min-h-[40px] file:text-xs file:font-bold file:text-[#171717] dark:file:text-[#F5D900]"
               />
             </div>
 
             {lessonSaving && (
               <div className="space-y-1.5">
-                <div className="h-2 rounded-full bg-slate-200 dark:bg-zinc-800 overflow-hidden">
+                <div className="h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
                   <div
-                    className="h-full bg-[#d1fe17] transition-all"
+                    className="h-full bg-[#E6C200] dark:bg-[#F5D900] transition-all duration-150"
                     style={{width: `${lessonProgress}%`}}
                   />
                 </div>
-                <p className="text-xs font-mono text-lime-700 dark:text-[#d1fe17] tabular-nums">
+                <p className="text-xs font-mono font-bold text-[#B89B00] dark:text-[#F5D900] tabular-nums">
                   {t.uploading} {lessonProgress}%
                 </p>
               </div>
@@ -745,21 +753,21 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="liquid-glass-panel w-full max-w-5xl rounded-3xl overflow-hidden flex flex-col"
+            className="ds-popover w-full max-w-5xl rounded-3xl overflow-hidden flex flex-col"
           >
-            <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-200 dark:border-white/10">
+            <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-black/10 dark:border-white/10">
               <div className="min-w-0">
-                <h3 className="text-base font-bold text-[#111315] dark:text-white truncate">
+                <h3 className="text-base font-bold text-[#171717] dark:text-white truncate">
                   {previewLesson.title}
                 </h3>
-                <p className="text-xs font-mono text-slate-500 dark:text-zinc-400 truncate">
+                <p className="text-xs font-mono text-[#777777] dark:text-[#A3A3A3] truncate">
                   {formatBytes(previewLesson.file_size)}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setPreviewLesson(null)}
-                className="liquid-btn liquid-btn-glass min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl shrink-0"
+                className="ds-icon-btn min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl shrink-0"
                 aria-label={t.close}
               >
                 <X className="h-4 w-4" />

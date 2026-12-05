@@ -16,6 +16,7 @@ import {
 import type {GradeCategory, GradeRecord, Profile} from '../../types';
 import type {TranslationDict} from '../../i18n/translations';
 import {supabase, uploadToStorageWithProgress} from '../../lib/supabase';
+import {dispatchServerPush} from '../../lib/pushClient';
 import {formatBytes, sanitizeHttpUrl, sanitizeText} from '../../lib/sanitize';
 import {EmptyState} from '../ui/EmptyState';
 
@@ -179,6 +180,7 @@ export const GradesManagerView: React.FC<GradesManagerViewProps> = ({
           created_by: currentUser.id,
         });
         if (error) throw error;
+        dispatchServerPush({type: 'grade'});
       }
 
       setModalOpen(false);
@@ -215,14 +217,14 @@ export const GradesManagerView: React.FC<GradesManagerViewProps> = ({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3.5">
-          <div className="h-11 w-11 rounded-2xl bg-[#d1fe17]/20 border border-[#d1fe17]/40 text-lime-700 dark:text-[#d1fe17] flex items-center justify-center shrink-0">
+          <div className="h-11 w-11 rounded-2xl bg-[#E6C200]/16 dark:bg-[#F5D900]/14 border border-[#E6C200]/40 dark:border-[#F5D900]/35 text-[#B89B00] dark:text-[#F5D900] flex items-center justify-center shrink-0">
             <Award className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-[#111315] dark:text-[#f7f7f8] tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-extrabold text-[#171717] dark:text-white tracking-tight">
               {t.tabGradesManager}
             </h1>
-            <p className="text-sm text-slate-600 dark:text-zinc-400 mt-0.5">
+            <p className="text-sm text-[#777777] dark:text-[#A3A3A3] mt-0.5">
               {t.gradesManagerSubtitle}
             </p>
           </div>
@@ -238,16 +240,16 @@ export const GradesManagerView: React.FC<GradesManagerViewProps> = ({
         </button>
       </div>
 
-      {/* Soft UI Filter & Search Toolbar */}
+      {/* Filter & Search Toolbar */}
       <div className="glass-surface rounded-3xl p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
-          <Search className="h-4 w-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
+          <Search className="h-4 w-4 text-[#777777] dark:text-[#A3A3A3] absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t.searchUsersPlaceholder}
-            className="w-full min-h-[42px] rounded-2xl bg-slate-100/80 dark:bg-[#0b0d10] border border-slate-200/80 dark:border-white/10 ps-10 pe-4 text-sm text-[#111315] dark:text-[#f7f7f8] placeholder:text-slate-400 focus:outline-none focus:border-[#d1fe17]"
+            className="ds-input w-full min-h-[42px] rounded-2xl ps-10 pe-4 text-base sm:text-sm"
           />
         </div>
 
@@ -259,10 +261,10 @@ export const GradesManagerView: React.FC<GradesManagerViewProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => setCategoryFilter(tab.id)}
-                className={`relative min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold transition-colors whitespace-nowrap ${
+                className={`relative min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-bold transition-colors whitespace-nowrap ${
                   active
-                    ? 'text-[#090a0d] dark:text-[#f7f7f8]'
-                    : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'text-[#171717] dark:text-white'
+                    : 'text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-white'
                 }`}
               >
                 {active && (
@@ -307,29 +309,29 @@ export const GradesManagerView: React.FC<GradesManagerViewProps> = ({
                 className="glass-surface rounded-3xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
               >
                 <div className="flex items-start gap-3.5 min-w-0">
-                  <div className="h-11 w-11 rounded-2xl bg-[#d1fe17]/15 border border-[#d1fe17]/30 text-lime-700 dark:text-[#d1fe17] flex items-center justify-center shrink-0">
+                  <div className="h-11 w-11 rounded-2xl bg-[#E6C200]/16 dark:bg-[#F5D900]/14 border border-[#E6C200]/35 dark:border-[#F5D900]/30 text-[#B89B00] dark:text-[#F5D900] flex items-center justify-center shrink-0">
                     <FileText className="h-5 w-5" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-base font-extrabold text-[#111315] dark:text-[#f7f7f8] truncate">
+                      <h3 className="text-base font-extrabold text-[#171717] dark:text-white truncate">
                         {grade.title}
                       </h3>
                       {grade.score_label && (
-                        <span className="font-mono text-xs font-extrabold text-lime-800 dark:text-[#d1fe17] tabular-nums">
-                          · {grade.score_label}
+                        <span className="inline-flex items-center rounded-full px-2.5 py-0.5 bg-[#E6C200]/18 dark:bg-[#F5D900]/16 font-mono text-xs font-extrabold text-[#171717] dark:text-[#F5D900] tabular-nums">
+                          {grade.score_label}
                         </span>
                       )}
                     </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-zinc-400">
-                      <span className="font-semibold text-lime-700 dark:text-[#d1fe17]">
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#777777] dark:text-[#A3A3A3]">
+                      <span className="font-semibold text-[#B89B00] dark:text-[#F5D900]">
                         {getCategoryLabel(grade.category)}
                       </span>
                       <span>·</span>
                       <span className="inline-flex items-center gap-1">
                         {targetStudent ? (
                           <>
-                            <Lock className="h-3 w-3 text-lime-700 dark:text-[#d1fe17]" />
+                            <Lock className="h-3 w-3 text-[#B89B00] dark:text-[#F5D900]" />
                             {targetStudent.display_name} (@{targetStudent.username})
                           </>
                         ) : (
@@ -345,7 +347,7 @@ export const GradesManagerView: React.FC<GradesManagerViewProps> = ({
                       <span className="font-mono tabular-nums">{dateStr}</span>
                     </div>
                     {grade.notes && (
-                      <p className="mt-1.5 text-xs text-slate-600 dark:text-zinc-400 line-clamp-1">
+                      <p className="mt-1.5 text-xs text-[#777777] dark:text-[#A3A3A3] line-clamp-1">
                         {grade.notes}
                       </p>
                     )}
@@ -404,17 +406,18 @@ export const GradesManagerView: React.FC<GradesManagerViewProps> = ({
               transition={{duration: 0.18}}
               onClick={(e) => e.stopPropagation()}
               onSubmit={handleSave}
-              className="liquid-glass-panel w-full max-w-lg rounded-3xl p-6 space-y-4 max-h-[90vh] overflow-y-auto"
+              className="ds-popover w-full max-w-lg rounded-3xl p-6 space-y-4 max-h-[90vh] overflow-y-auto"
             >
-              <div className="flex items-center justify-between border-b border-slate-200/70 dark:border-white/10 pb-3">
-                <h2 className="text-lg font-extrabold text-[#111315] dark:text-[#f7f7f8]">
+              <div className="flex items-center justify-between border-b border-black/10 dark:border-white/10 pb-3">
+                <h2 className="text-lg font-extrabold text-[#171717] dark:text-white">
                   {editingGrade ? t.editGradePdf : t.uploadGradePdf}
                 </h2>
                 <button
                   type="button"
                   disabled={saving}
                   onClick={() => setModalOpen(false)}
-                  className="liquid-btn liquid-btn-glass min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center"
+                  aria-label={t.close}
+                  className="ds-icon-btn min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -422,7 +425,7 @@ export const GradesManagerView: React.FC<GradesManagerViewProps> = ({
 
               <div className="space-y-3.5">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
+                  <label className="block text-xs font-bold text-[#171717] dark:text-white/80 mb-1.5">
                     {t.gradeTitleLabel}
                   </label>
                   <input
@@ -430,19 +433,19 @@ export const GradesManagerView: React.FC<GradesManagerViewProps> = ({
                     required
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    className="w-full min-h-[44px] rounded-2xl bg-slate-100/90 dark:bg-[#0b0d10] border border-slate-200 dark:border-white/10 px-4 text-sm text-[#111315] dark:text-white focus:outline-none focus:border-[#d1fe17]"
+                    className="ds-input w-full min-h-[44px] rounded-2xl px-4 text-base sm:text-sm"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
+                    <label className="block text-xs font-bold text-[#171717] dark:text-white/80 mb-1.5">
                       {t.gradeCategoryLabel}
                     </label>
                     <select
                       value={category}
                       onChange={(e) => setCategory(e.target.value as GradeCategory)}
-                      className="w-full min-h-[44px] rounded-2xl bg-slate-100/90 dark:bg-[#0b0d10] border border-slate-200 dark:border-white/10 px-3.5 text-sm text-[#111315] dark:text-white focus:outline-none focus:border-[#d1fe17]"
+                      className="ds-input w-full min-h-[44px] rounded-2xl px-3.5 text-base sm:text-sm"
                     >
                       <option value="exam">{t.gradeCategoryExam}</option>
                       <option value="quiz">{t.gradeCategoryQuiz}</option>
@@ -452,7 +455,7 @@ export const GradesManagerView: React.FC<GradesManagerViewProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
+                    <label className="block text-xs font-bold text-[#171717] dark:text-white/80 mb-1.5">
                       {t.gradeScoreLabel}
                     </label>
                     <input
@@ -460,19 +463,19 @@ export const GradesManagerView: React.FC<GradesManagerViewProps> = ({
                       value={scoreLabel}
                       onChange={(e) => setScoreLabel(e.target.value)}
                       placeholder="18.5 / 20"
-                      className="w-full min-h-[44px] rounded-2xl bg-slate-100/90 dark:bg-[#0b0d10] border border-slate-200 dark:border-white/10 px-4 text-sm font-mono text-[#111315] dark:text-white focus:outline-none focus:border-[#d1fe17]"
+                      className="ds-input w-full min-h-[44px] rounded-2xl px-4 text-base sm:text-sm font-mono"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
+                  <label className="block text-xs font-bold text-[#171717] dark:text-white/80 mb-1.5">
                     {t.gradeTargetLabel}
                   </label>
                   <select
                     value={targetStudentId}
                     onChange={(e) => setTargetStudentId(e.target.value)}
-                    className="w-full min-h-[44px] rounded-2xl bg-slate-100/90 dark:bg-[#0b0d10] border border-slate-200 dark:border-white/10 px-3.5 text-sm text-[#111315] dark:text-white focus:outline-none focus:border-[#d1fe17]"
+                    className="ds-input w-full min-h-[44px] rounded-2xl px-3.5 text-base sm:text-sm"
                   >
                     <option value="">{t.gradeTargetAll}</option>
                     {students.map((st) => (
@@ -484,24 +487,24 @@ export const GradesManagerView: React.FC<GradesManagerViewProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
+                  <label className="block text-xs font-bold text-[#171717] dark:text-white/80 mb-1.5">
                     {t.gradeNotesLabel}
                   </label>
                   <textarea
                     rows={2}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    className="w-full rounded-2xl bg-slate-100/90 dark:bg-[#0b0d10] border border-slate-200 dark:border-white/10 px-4 py-2.5 text-sm text-[#111315] dark:text-white focus:outline-none focus:border-[#d1fe17]"
+                    className="ds-input w-full rounded-2xl px-4 py-2.5 text-base sm:text-sm"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
+                  <label className="block text-xs font-bold text-[#171717] dark:text-white/80 mb-1.5">
                     {t.selectPdfFile} {editingGrade ? `(${editingGrade.file_name})` : '*'}
                   </label>
-                  <label className="flex items-center justify-center gap-2.5 min-h-[54px] rounded-2xl border-2 border-dashed border-slate-300 dark:border-white/15 hover:border-[#d1fe17] bg-slate-50/70 dark:bg-[#0b0d10] px-4 cursor-pointer transition-colors">
-                    <Upload className="h-4 w-4 text-lime-700 dark:text-[#d1fe17] shrink-0" />
-                    <span className="text-xs font-bold text-slate-700 dark:text-zinc-300 truncate">
+                  <label className="flex items-center justify-center gap-2.5 min-h-[54px] rounded-2xl border-2 border-dashed border-black/15 dark:border-white/15 hover:border-[#E6C200] dark:hover:border-[#F5D900] bg-[#F7F7F7] dark:bg-[#090909] px-4 cursor-pointer transition-colors">
+                    <Upload className="h-4 w-4 text-[#B89B00] dark:text-[#F5D900] shrink-0" />
+                    <span className="text-xs font-bold text-[#171717] dark:text-white/80 truncate">
                       {pdfFile ? `${pdfFile.name} (${formatBytes(pdfFile.size)})` : t.selectPdfFile}
                     </span>
                     <input
@@ -516,14 +519,14 @@ export const GradesManagerView: React.FC<GradesManagerViewProps> = ({
                 {saving && uploadProgress > 0 && (
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-xs font-mono">
-                      <span className="text-slate-500 dark:text-zinc-400">{t.uploading}</span>
-                      <span className="text-lime-700 dark:text-[#d1fe17] tabular-nums">
+                      <span className="text-[#777777] dark:text-[#A3A3A3]">{t.uploading}</span>
+                      <span className="text-[#B89B00] dark:text-[#F5D900] font-bold tabular-nums">
                         {uploadProgress}%
                       </span>
                     </div>
-                    <div className="h-2 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
+                    <div className="h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
                       <div
-                        className="h-full bg-[#d1fe17] transition-all duration-150"
+                        className="h-full bg-[#E6C200] dark:bg-[#F5D900] transition-all duration-150"
                         style={{width: `${uploadProgress}%`}}
                       />
                     </div>
@@ -568,9 +571,9 @@ export const GradesManagerView: React.FC<GradesManagerViewProps> = ({
               animate={{opacity: 1, scale: 1}}
               exit={{opacity: 0, scale: 0.97}}
               onClick={(e) => e.stopPropagation()}
-              className="liquid-glass-panel w-full max-w-sm rounded-3xl p-6 space-y-4"
+              className="ds-popover w-full max-w-sm rounded-3xl p-6 space-y-4"
             >
-              <p className="text-sm font-semibold text-[#111315] dark:text-[#f7f7f8] leading-relaxed">
+              <p className="text-sm font-semibold text-[#171717] dark:text-white leading-relaxed">
                 {t.confirmDelete}
               </p>
               <div className="flex items-center justify-end gap-2.5">

@@ -21,10 +21,10 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({toasts, onDismiss
                 : Info;
           const accentClass =
             toast.type === 'success'
-              ? 'text-emerald-600 dark:text-[#d1fe17] border-emerald-500/30 dark:border-[#d1fe17]/35'
+              ? 'text-green-700 dark:text-green-400 border-green-500/35'
               : toast.type === 'error'
-                ? 'text-rose-600 dark:text-rose-400 border-rose-500/30'
-                : 'text-lime-700 dark:text-[#d1fe17] border-lime-500/35';
+                ? 'text-red-600 dark:text-red-400 border-red-500/35'
+                : 'text-[#171717] dark:text-[#F5D900] border-[#E6C200]/45 dark:border-[#F5D900]/40';
 
           return (
             <motion.div
@@ -33,15 +33,15 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({toasts, onDismiss
               animate={{opacity: 1, y: 0, scale: 1}}
               exit={{opacity: 0, y: 10, scale: 0.96}}
               transition={{duration: 0.18}}
-              className={`pointer-events-auto liquid-glass-panel flex items-center gap-3 rounded-2xl px-4 py-3 text-sm ${accentClass}`}
+              className={`pointer-events-auto ds-popover flex items-center gap-3 rounded-2xl px-4 py-3 text-sm ${accentClass}`}
               role="status"
             >
               <Icon className="h-4 w-4 shrink-0" />
-              <p className="flex-1 text-slate-800 dark:text-slate-100 leading-snug">{toast.message}</p>
+              <p className="flex-1 text-[#171717] dark:text-[#FFFFFF] leading-snug">{toast.message}</p>
               <button
                 type="button"
                 onClick={() => onDismiss(toast.id)}
-                className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors"
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[#777777] hover:text-[#171717] dark:text-[#A3A3A3] dark:hover:text-[#FFFFFF] transition-colors cursor-pointer"
                 aria-label="Dismiss"
               >
                 <X className="h-4 w-4" />

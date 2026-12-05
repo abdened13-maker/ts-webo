@@ -54,7 +54,7 @@ export const TiltCard: React.FC<TiltCardProps> = ({
         className="pointer-events-none absolute inset-0 transition-opacity duration-200"
         style={{
           opacity: glare.opacity,
-          background: `radial-gradient(circle at ${glare.x}% ${glare.y}%, rgba(209, 254, 23, 0.24), transparent 60%)`,
+          background: `radial-gradient(circle at ${glare.x}% ${glare.y}%, rgba(245, 217, 0, 0.2), transparent 60%)`,
         }}
       />
       {children}

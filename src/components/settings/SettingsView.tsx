@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {motion} from 'motion/react';
+import {motion, useReducedMotion} from 'motion/react';
 import {
   Save,
   KeyRound,
@@ -11,13 +11,24 @@ import {
   Lock,
   AtSign,
   ShieldCheck,
+  Award,
 } from 'lucide-react';
-import type {Language, Profile, SiteSettings, ThemeMode} from '../../types';
+import type {
+  AppTabId,
+  Language,
+  NotificationPreferences,
+  Profile,
+  PushConfigStatus,
+  SiteSettings,
+  ThemeMode,
+} from '../../types';
 import type {TranslationDict} from '../../i18n/translations';
+import type {BrowserPushState} from '../../lib/pushClient';
 import {supabase, uploadToStorageWithProgress} from '../../lib/supabase';
 import {sanitizeText} from '../../lib/sanitize';
 import {PWAInstallButton} from '../ui/PWAInstallButton';
 import {LanguageCycleButton} from '../ui/LanguageCycleButton';
+import {NotificationSettingsSection} from '../notifications/NotificationSettingsSection';
 import {
   AvatarCameraStudioIcon,
   CoverUploadStudioIcon,
@@ -31,22 +42,30 @@ import {
 interface SettingsViewProps {
   profile: Profile;
   siteSettings: SiteSettings;
+  notifPrefs: NotificationPreferences;
+  onChangeNotifPrefs: (next: NotificationPreferences) => void;
+  pushConfig: PushConfigStatus;
+  browserPush: BrowserPushState;
+  onRefreshPushState: () => Promise<void>;
+  scrollToNotifSettings?: boolean;
+  onResetScrollToNotifSettings?: () => void;
   onProfileUpdated: (updated: Profile) => void;
   onSiteSettingsUpdated: (updated: SiteSettings) => void;
   onLanguageChange: (lang: Language) => void;
   onThemeChange: (theme: ThemeMode) => void;
   onLogout: () => Promise<void>;
+  onOpenTab?: (tab: AppTabId) => void;
   t: TranslationDict;
   onNotify: (type: 'success' | 'error' | 'info', msg: string) => void;
 }
 
 const FLOATING_SNIPPETS = [
-  {text: '<div>', left: '7%', top: '22%', delay: '0s'},
-  {text: 'const', left: '24%', top: '62%', delay: '1.1s'},
-  {text: '{ }', left: '48%', top: '20%', delay: '2.2s'},
-  {text: '=>', left: '68%', top: '64%', delay: '0.7s'},
-  {text: '</>', left: '84%', top: '28%', delay: '1.7s'},
-  {text: 'async', left: '37%', top: '76%', delay: '2.8s'},
+  {text: '<div>', start: '7%', top: '22%', delay: '0s'},
+  {text: 'const', start: '24%', top: '62%', delay: '1.1s'},
+  {text: '{ }', start: '48%', top: '20%', delay: '2.2s'},
+  {text: '=>', start: '68%', top: '64%', delay: '0.7s'},
+  {text: '</>', start: '84%', top: '28%', delay: '1.7s'},
+  {text: 'async', start: '37%', top: '76%', delay: '2.8s'},
 ];
 
 interface SpotlightCardProps {
@@ -88,14 +107,23 @@ const SpotlightCard: React.FC<SpotlightCardProps> = ({children, className = ''})
 export const SettingsView: React.FC<SettingsViewProps> = ({
   profile,
   siteSettings,
+  notifPrefs,
+  onChangeNotifPrefs,
+  pushConfig,
+  browserPush,
+  onRefreshPushState,
+  scrollToNotifSettings,
+  onResetScrollToNotifSettings,
   onProfileUpdated,
   onSiteSettingsUpdated,
   onLanguageChange,
   onThemeChange,
   onLogout,
+  onOpenTab,
   t,
   onNotify,
 }) => {
+  const prefersReducedMotion = useReducedMotion();
   const [displayName, setDisplayName] = useState(profile.display_name);
   const [savingProfile, setSavingProfile] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -137,6 +165,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setWelcomeMessage(siteSettings.welcome_message);
     setAllowChatImages(siteSettings.allow_student_chat_images);
   }, [siteSettings]);
+
+  useEffect(() => {
+    if (!scrollToNotifSettings) return;
+    const timer = setTimeout(() => {
+      document.getElementById('notification-settings-section')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+      onResetScrollToNotifSettings?.();
+    }, 140);
+    return () => clearTimeout(timer);
+  }, [scrollToNotifSettings, onResetScrollToNotifSettings]);
 
   const applyParallaxTransform = () => {
     const layer = coverLayerRef.current;
@@ -435,7 +475,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   return (
     <motion.div
-      initial={{opacity: 0, y: 12}}
+      initial={prefersReducedMotion ? false : {opacity: 0, y: 12}}
       animate={{opacity: 1, y: 0}}
       transition={{duration: 0.28, ease: [0.16, 1, 0.3, 1]}}
       className="max-w-4xl mx-auto space-y-6 pb-8"
@@ -459,24 +499,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* Page Header */}
       <div className="flex flex-wrap items-end justify-between gap-4 px-1">
         <div>
-          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white text-balance">
+          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-[#171717] dark:text-white text-balance">
             {t.settingsTitle}
           </h1>
-          <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1.5 text-sm text-[#777777] dark:text-[#A3A3A3]">
             {t.settingsSubtitle}
           </p>
         </div>
         <PWAInstallButton t={t} />
       </div>
 
-      {/* 1. PROFILE HEADER CARD (Cover Banner + Parallax + Floating Code + Glowing Avatar) */}
+      {/* 1. PROFILE HEADER CARD (Cover Banner + Parallax + Floating Code + Avatar) */}
       <SpotlightCard>
         <div
           onMouseMove={handleCoverPointerMove}
           onMouseLeave={handleCoverPointerLeave}
-          className="relative h-44 sm:h-52 md:h-60 w-full overflow-hidden bg-gradient-to-br from-sky-100 via-indigo-50 to-slate-100 dark:from-[#090D16] dark:via-[#0F172A] dark:to-[#131C31]"
+          className="relative h-44 sm:h-52 md:h-60 w-full overflow-hidden bg-[#F7F7F7] dark:bg-[#090909]"
         >
-          {/* Parallax Cover Image or Highfield Atmospheric Mesh */}
+          {/* Parallax Cover Image or Studio Mesh */}
           <div
             ref={coverLayerRef}
             className="absolute inset-0 will-change-transform transition-transform duration-300 ease-out scale-[1.08]"
@@ -492,19 +532,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <>
                 <div
                   aria-hidden="true"
-                  className="absolute -top-16 start-8 h-64 w-64 rounded-full bg-sky-400/25 dark:bg-[#38BDF8]/18 blur-3xl"
+                  className="absolute -top-16 start-8 h-64 w-64 rounded-full bg-[#E6C200]/18 dark:bg-[#F5D900]/14 blur-3xl"
                 />
                 <div
                   aria-hidden="true"
-                  className="absolute -bottom-20 end-10 h-72 w-72 rounded-full bg-indigo-400/25 dark:bg-[#818CF8]/20 blur-3xl"
+                  className="absolute -bottom-20 end-10 h-72 w-72 rounded-full bg-[#E6C200]/12 dark:bg-[#F5D900]/10 blur-3xl"
                 />
                 {/* Subtle studio grid */}
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 opacity-[0.35] dark:opacity-[0.22]"
+                  className="absolute inset-0 opacity-[0.4] dark:opacity-[0.22]"
                   style={{
                     backgroundImage:
-                      'linear-gradient(to right, rgba(129, 140, 248, 0.14) 1px, transparent 1px), linear-gradient(to bottom, rgba(56, 189, 248, 0.14) 1px, transparent 1px)',
+                      'linear-gradient(to right, rgba(230, 194, 0, 0.14) 1px, transparent 1px), linear-gradient(to bottom, rgba(230, 194, 0, 0.14) 1px, transparent 1px)',
                     backgroundSize: '36px 36px',
                   }}
                 />
@@ -512,17 +552,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             )}
           </div>
 
-          {/* Floating Code Snippets drifting subtly */}
+          {/* Floating Code Snippets */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
             {FLOATING_SNIPPETS.map((snippet) => (
               <span
-                key={snippet.text + snippet.left}
+                key={snippet.text + snippet.start}
                 style={{
-                  left: snippet.left,
+                  insetInlineStart: snippet.start,
                   top: snippet.top,
                   animationDelay: snippet.delay,
                 }}
-                className="highfield-code-drift absolute font-mono text-xs sm:text-sm font-semibold text-sky-700/35 dark:text-[#38BDF8]/30 select-none"
+                className="highfield-code-drift absolute font-mono text-xs sm:text-sm font-semibold text-[#B89B00]/45 dark:text-[#F5D900]/30 select-none"
               >
                 {snippet.text}
               </span>
@@ -534,8 +574,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             aria-hidden="true"
             className={`absolute inset-0 ${
               activeCoverSrc
-                ? 'bg-gradient-to-t from-[#090D16]/85 via-[#090D16]/30 to-[#090D16]/15'
-                : 'bg-gradient-to-t from-slate-900/20 via-transparent to-transparent dark:from-[#090D16]/85 dark:via-transparent'
+                ? 'bg-gradient-to-t from-black/80 via-black/30 to-black/15'
+                : 'bg-gradient-to-t from-black/10 via-transparent to-transparent dark:from-black/75 dark:via-transparent'
             }`}
           />
 
@@ -545,12 +585,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             disabled={uploadingCover}
             onClick={() => coverInputRef.current?.click()}
             aria-label={t.changeCover}
-            className="group/cover absolute top-3.5 end-3.5 sm:top-4 sm:end-4 z-20 min-h-[44px] sm:min-h-[40px] inline-flex items-center gap-2 rounded-2xl px-3.5 py-2 text-xs font-bold bg-white/85 dark:bg-[#090D16]/75 backdrop-blur-xl text-slate-900 dark:text-white border border-slate-900/10 dark:border-white/15 shadow-lg hover:border-[#38BDF8]/65 hover:shadow-[0_10px_24px_-6px_rgba(56,189,248,0.35)] active:scale-95 transition-all cursor-pointer disabled:opacity-60"
+            className="group/cover absolute top-3.5 end-3.5 sm:top-4 sm:end-4 z-20 min-h-[44px] sm:min-h-[40px] inline-flex items-center gap-2 rounded-2xl px-3.5 py-2 text-xs font-bold bg-[#FFFFFF]/90 dark:bg-[#171717]/88 backdrop-blur-xl text-[#171717] dark:text-white border border-black/10 dark:border-white/15 shadow-lg hover:border-[#E6C200] dark:hover:border-[#F5D900] active:scale-95 transition-all cursor-pointer disabled:opacity-60"
           >
             {uploadingCover ? (
-              <Loader2 className="h-4 w-4 animate-spin text-sky-600 dark:text-[#38BDF8]" />
+              <Loader2 className="h-4 w-4 animate-spin text-[#B89B00] dark:text-[#F5D900]" />
             ) : (
-              <CoverUploadStudioIcon className="h-4 w-4 text-slate-700 dark:text-slate-200 transition-transform duration-200 group-hover/cover:scale-110" />
+              <CoverUploadStudioIcon className="h-4 w-4 text-[#171717] dark:text-white transition-transform duration-200 group-hover/cover:scale-110" />
             )}
             <span className="whitespace-nowrap">
               {uploadingCover ? t.uploadingCover : t.changeCover}
@@ -561,14 +601,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         {/* Overlapping Circular Profile Avatar + Identity Details */}
         <div className="px-5 sm:px-8 pb-7">
           <div className="relative -mt-14 sm:-mt-16 flex flex-col items-center text-center">
-            {/* Avatar with Animated Glow Ring */}
+            {/* Avatar with Crisp Brand Yellow Ring */}
             <div className="relative group/avatar">
               <div
                 aria-hidden="true"
-                className="highfield-avatar-ring absolute -inset-1 rounded-full blur-[2px] opacity-85 group-hover/avatar:opacity-100 transition-opacity duration-300"
+                className="highfield-avatar-ring absolute -inset-1 rounded-full blur-[2px] opacity-80 group-hover/avatar:opacity-100 transition-opacity duration-300"
               />
-              <div className="relative h-28 w-28 sm:h-32 sm:w-32 rounded-full p-[3px] bg-[#090D16] dark:bg-[#090D16] shadow-2xl">
-                <div className="relative h-full w-full rounded-full overflow-hidden bg-slate-100 dark:bg-[#0F172A] flex items-center justify-center">
+              <div className="relative h-28 w-28 sm:h-32 sm:w-32 rounded-full p-[3px] bg-[#171717] dark:bg-[#090909] shadow-2xl">
+                <div className="relative h-full w-full rounded-full overflow-hidden bg-[#F7F7F7] dark:bg-[#171717] flex items-center justify-center">
                   {activeAvatarSrc ? (
                     <img
                       src={activeAvatarSrc}
@@ -577,7 +617,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <span className="text-2xl sm:text-3xl font-extrabold tracking-tight bg-gradient-to-br from-sky-600 to-indigo-600 dark:from-[#38BDF8] dark:to-[#818CF8] bg-clip-text text-transparent">
+                    <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#B89B00] dark:text-[#F5D900]">
                       {profile.display_name.slice(0, 2).toUpperCase()}
                     </span>
                   )}
@@ -588,10 +628,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     disabled={uploadingAvatar}
                     onClick={() => avatarInputRef.current?.click()}
                     aria-label={t.changeAvatar}
-                    className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-[#090D16]/65 text-white opacity-0 group-hover/avatar:opacity-100 focus-visible:opacity-100 transition-opacity duration-200 cursor-pointer"
+                    className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/70 text-white opacity-0 group-hover/avatar:opacity-100 focus-visible:opacity-100 transition-opacity duration-200 cursor-pointer"
                   >
                     {uploadingAvatar ? (
-                      <Loader2 className="h-6 w-6 animate-spin text-[#38BDF8]" />
+                      <Loader2 className="h-6 w-6 animate-spin text-[#F5D900]" />
                     ) : (
                       <>
                         <AvatarCameraStudioIcon className="h-6 w-6 text-white" />
@@ -611,10 +651,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 onClick={() => avatarInputRef.current?.click()}
                 aria-label={t.uploadPhoto}
                 title={t.uploadPhoto}
-                className="absolute bottom-0.5 end-0.5 h-10 w-10 rounded-full bg-white dark:bg-[#0F172A] text-slate-900 dark:text-white border border-slate-200 dark:border-[#38BDF8]/40 shadow-lg flex items-center justify-center hover:scale-105 hover:border-[#38BDF8] active:scale-95 transition-all cursor-pointer"
+                className="ds-icon-btn absolute bottom-0.5 end-0.5 h-10 w-10 rounded-full border border-[#E6C200]/60 dark:border-[#F5D900]/55 shadow-lg"
               >
                 {uploadingAvatar ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-sky-600 dark:text-[#38BDF8]" />
+                  <Loader2 className="h-4 w-4 animate-spin text-[#B89B00] dark:text-[#F5D900]" />
                 ) : (
                   <DevicePhotoStudioIcon className="h-4 w-4" />
                 )}
@@ -622,23 +662,23 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
 
             {/* Name, @username, Role & Section */}
-            <h2 className="mt-4 text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+            <h2 className="mt-4 text-xl sm:text-2xl font-extrabold tracking-tight text-[#171717] dark:text-white">
               {profile.display_name}
             </h2>
 
-            <div className="mt-1.5 flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-              <span className="font-mono text-sky-700 dark:text-[#38BDF8] font-semibold">
+            <div className="mt-1.5 flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm text-[#777777] dark:text-[#A3A3A3]">
+              <span dir="ltr" className="font-mono text-[#B89B00] dark:text-[#F5D900] font-semibold">
                 @{profile.username}
               </span>
               <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1.5 font-semibold text-indigo-700 dark:text-[#818CF8]">
-                <ShieldCheck className="h-3.5 w-3.5" />
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[#171717] dark:text-white">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#B89B00] dark:text-[#F5D900]" />
                 {profile.role === 'teacher' ? t.roleTeacher : t.roleStudent}
               </span>
               {profile.section ? (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span className="font-medium text-slate-700 dark:text-slate-300">
+                  <span className="font-medium text-[#777777] dark:text-[#A3A3A3]">
                     {profile.section}
                   </span>
                 </>
@@ -651,7 +691,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 type="button"
                 disabled={uploadingAvatar}
                 onClick={() => avatarInputRef.current?.click()}
-                className="min-h-[42px] inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold bg-slate-100/90 dark:bg-[#090D16]/75 text-slate-800 dark:text-slate-100 border border-slate-200/90 dark:border-white/10 hover:border-[#38BDF8]/55 hover:text-sky-700 dark:hover:text-[#38BDF8] active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+                className="liquid-btn liquid-btn-glass min-h-[42px] inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold cursor-pointer disabled:opacity-50"
               >
                 <DevicePhotoStudioIcon className="h-4 w-4 shrink-0" />
                 <span>{t.uploadPhoto}</span>
@@ -660,7 +700,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 type="button"
                 disabled={uploadingAvatar}
                 onClick={openCamera}
-                className="min-h-[42px] inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold bg-sky-50/90 dark:bg-[#38BDF8]/10 text-sky-800 dark:text-[#38BDF8] border border-sky-200 dark:border-[#38BDF8]/30 hover:border-[#38BDF8]/70 hover:bg-sky-100/80 dark:hover:bg-[#38BDF8]/15 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+                className="liquid-btn liquid-btn-tint min-h-[42px] inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold cursor-pointer disabled:opacity-50"
               >
                 <AvatarCameraStudioIcon className="h-4 w-4 shrink-0" />
                 <span>{t.takePhoto}</span>
@@ -674,14 +714,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <SpotlightCard className="p-6 sm:p-7">
         <form onSubmit={handleSaveProfile} className="space-y-5">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-2xl bg-sky-50 dark:bg-[#090D16]/90 border border-sky-200/80 dark:border-[#38BDF8]/25 flex items-center justify-center text-slate-800 dark:text-white shrink-0">
+            <div className="h-10 w-10 rounded-2xl bg-[#E6C200]/16 dark:bg-[#F5D900]/16 border border-[#E6C200]/40 dark:border-[#F5D900]/35 flex items-center justify-center text-[#171717] dark:text-white shrink-0">
               <ProfileIdentityStudioIcon className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
+              <h2 className="text-base font-extrabold text-[#171717] dark:text-white">
                 {t.profileSection}
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[#777777] dark:text-[#A3A3A3]">
                 {t.readonlyAccountHint}
               </p>
             </div>
@@ -689,7 +729,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="md:col-span-2">
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label className="block text-xs font-bold text-[#171717] dark:text-[#E5E5E5] mb-1.5">
                 {t.displayName}
               </label>
               <div className="flex flex-col sm:flex-row gap-3">
@@ -698,12 +738,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   required
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  className="flex-1 min-h-[46px] rounded-xl bg-white dark:bg-[#090D16]/90 border border-slate-200 dark:border-slate-700/70 px-4 text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-sky-500 dark:focus:border-[#38BDF8] focus:ring-2 focus:ring-[#38BDF8]/20 focus:outline-none transition"
+                  className="ds-input flex-1 min-h-[46px] rounded-xl px-4 text-base sm:text-sm font-medium"
                 />
                 <button
                   type="submit"
                   disabled={savingProfile}
-                  className="min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl px-6 text-xs font-extrabold bg-gradient-to-r from-sky-500 to-indigo-600 dark:from-[#38BDF8] dark:to-[#818CF8] text-white dark:text-[#090D16] shadow-[0_12px_26px_-8px_rgba(56,189,248,0.45)] hover:brightness-110 active:scale-95 transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                  className="liquid-btn liquid-btn-primary min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl px-6 text-xs font-extrabold cursor-pointer disabled:opacity-50 whitespace-nowrap"
                 >
                   {savingProfile ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -716,29 +756,29 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
 
             {/* Read-only RLS-protected identity fields */}
-            <div className="rounded-2xl bg-slate-50/90 dark:bg-[#090D16]/65 border border-slate-200/80 dark:border-white/10 px-4 py-3 flex items-center justify-between gap-3">
+            <div className="rounded-2xl bg-[#FFFFFF] dark:bg-[#090909] border border-black/10 dark:border-white/10 px-4 py-3 flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                <p className="text-[11px] font-semibold text-[#777777] dark:text-[#A3A3A3]">
                   {t.username}
                 </p>
-                <p dir="ltr" className="mt-0.5 font-mono text-sm font-bold text-slate-900 dark:text-white truncate">
+                <p dir="ltr" className="mt-0.5 font-mono text-sm font-bold text-[#171717] dark:text-white truncate">
                   @{profile.username}
                 </p>
               </div>
-              <AtSign className="h-4 w-4 text-sky-600 dark:text-[#38BDF8] shrink-0" />
+              <AtSign className="h-4 w-4 text-[#B89B00] dark:text-[#F5D900] shrink-0" />
             </div>
 
-            <div className="rounded-2xl bg-slate-50/90 dark:bg-[#090D16]/65 border border-slate-200/80 dark:border-white/10 px-4 py-3 flex items-center justify-between gap-3">
+            <div className="rounded-2xl bg-[#FFFFFF] dark:bg-[#090909] border border-black/10 dark:border-white/10 px-4 py-3 flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                <p className="text-[11px] font-semibold text-[#777777] dark:text-[#A3A3A3]">
                   {t.accountRole}
                 </p>
-                <p className="mt-0.5 text-sm font-bold text-slate-900 dark:text-white truncate">
+                <p className="mt-0.5 text-sm font-bold text-[#171717] dark:text-white truncate">
                   {profile.role === 'teacher' ? t.roleTeacher : t.roleStudent}
                   {profile.section ? ` · ${profile.section}` : ''}
                 </p>
               </div>
-              <Lock className="h-4 w-4 text-indigo-600 dark:text-[#818CF8] shrink-0" />
+              <Lock className="h-4 w-4 text-[#B89B00] dark:text-[#F5D900] shrink-0" />
             </div>
           </div>
         </form>
@@ -748,20 +788,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <SpotlightCard className="p-6 sm:p-7">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
           <div className="space-y-1.5">
-            <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
+            <h2 className="text-base font-extrabold text-[#171717] dark:text-white">
               {t.preferencesSection}
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[#777777] dark:text-[#A3A3A3]">
               {t.languageLabel}:{' '}
-              <span className="font-bold text-sky-700 dark:text-[#38BDF8]">
+              <span className="font-bold text-[#B89B00] dark:text-[#F5D900]">
                 {activeLanguageLabel}
               </span>{' '}
               · {t.themeLabel}:{' '}
-              <span className="font-bold text-indigo-700 dark:text-[#818CF8]">
+              <span className="font-bold text-[#171717] dark:text-white">
                 {profile.theme === 'dark' ? t.darkMode : t.lightMode}
               </span>
             </p>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="text-[11px] text-[#777777] dark:text-[#A3A3A3]">
               {t.languageCycleHint}
             </p>
           </div>
@@ -786,16 +826,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   aria-hidden="true"
                   className={`absolute inset-0 rounded-full blur-md transition-all duration-500 ${
                     profile.theme === 'dark'
-                      ? 'bg-[#38BDF8]/35 scale-110 group-hover:scale-125'
-                      : 'bg-amber-400/35 scale-100 group-hover:scale-125'
+                      ? 'bg-[#F5D900]/30 scale-110 group-hover:scale-125'
+                      : 'bg-[#E6C200]/35 scale-100 group-hover:scale-125'
                   }`}
                 />
                 <svg
                   viewBox="0 0 24 24"
                   className={`relative h-7 w-7 transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
                     profile.theme === 'dark'
-                      ? 'rotate-0 text-[#38BDF8] group-hover:-rotate-12'
-                      : 'rotate-90 text-amber-500 group-hover:rotate-[135deg]'
+                      ? 'rotate-0 text-[#F5D900] group-hover:-rotate-12'
+                      : 'rotate-90 text-[#B89B00] group-hover:rotate-[135deg]'
                   }`}
                   fill="none"
                   aria-hidden="true"
@@ -811,14 +851,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         cx="17.5"
                         cy="6.5"
                         r="1.15"
-                        fill="#818CF8"
+                        fill="#FFFFFF"
                         className="transition-transform duration-500 group-hover:scale-125"
                       />
                       <circle
                         cx="20.5"
                         cy="9.5"
                         r="0.8"
-                        fill="#38BDF8"
+                        fill="#F5D900"
                         className="transition-transform duration-700 group-hover:scale-125"
                       />
                     </>
@@ -849,75 +889,118 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <SpotlightCard className="p-6 sm:p-7">
           <form onSubmit={handleSaveSiteSettings} className="space-y-5">
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-2xl bg-indigo-50 dark:bg-[#090D16]/90 border border-indigo-200/80 dark:border-[#818CF8]/25 flex items-center justify-center text-slate-800 dark:text-white shrink-0">
+              <div className="h-10 w-10 rounded-2xl bg-[#E6C200]/16 dark:bg-[#F5D900]/16 border border-[#E6C200]/40 dark:border-[#F5D900]/35 flex items-center justify-center text-[#171717] dark:text-white shrink-0">
                 <PlatformConsoleStudioIcon className="h-5 w-5" />
               </div>
-              <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
+              <h2 className="text-base font-extrabold text-[#171717] dark:text-white">
                 {t.siteSettingsSection}
               </h2>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-bold text-[#171717] dark:text-[#E5E5E5] mb-1.5">
                   {t.platformNameLabel}
                 </label>
                 <input
                   type="text"
                   value={platformName}
                   onChange={(e) => setPlatformName(e.target.value)}
-                  className="w-full min-h-[46px] rounded-xl bg-white dark:bg-[#090D16]/90 border border-slate-200 dark:border-slate-700/70 px-4 text-sm text-slate-900 dark:text-white focus:border-sky-500 dark:focus:border-[#38BDF8] focus:ring-2 focus:ring-[#38BDF8]/20 focus:outline-none transition"
+                  className="ds-input w-full min-h-[46px] rounded-xl px-4 text-base sm:text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-bold text-[#171717] dark:text-[#E5E5E5] mb-1.5">
                   {t.welcomeMessageLabel}
                 </label>
                 <input
                   type="text"
                   value={welcomeMessage}
                   onChange={(e) => setWelcomeMessage(e.target.value)}
-                  className="w-full min-h-[46px] rounded-xl bg-white dark:bg-[#090D16]/90 border border-slate-200 dark:border-slate-700/70 px-4 text-sm text-slate-900 dark:text-white focus:border-sky-500 dark:focus:border-[#38BDF8] focus:ring-2 focus:ring-[#38BDF8]/20 focus:outline-none transition"
+                  className="ds-input w-full min-h-[46px] rounded-xl px-4 text-base sm:text-sm"
                 />
               </div>
             </div>
 
-            <label className="flex items-center gap-3 cursor-pointer pt-1">
-              <input
-                type="checkbox"
-                checked={allowChatImages}
-                onChange={(e) => setAllowChatImages(e.target.checked)}
-                className="h-4 w-4 accent-[#38BDF8] rounded"
-              />
-              <span className="text-sm text-slate-700 dark:text-slate-300">
+            <div className="flex items-center gap-3 pt-1">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={allowChatImages}
+                aria-label={t.allowChatImagesLabel}
+                onClick={() => setAllowChatImages((v) => !v)}
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors cursor-pointer ${
+                  allowChatImages
+                    ? 'bg-[#E6C200] dark:bg-[#F5D900]'
+                    : 'bg-black/20 dark:bg-white/20'
+                }`}
+              >
+                <span
+                  className={`h-5 w-5 rounded-full bg-white dark:bg-[#090909] shadow-xs transition-transform ${
+                    allowChatImages ? 'translate-x-5 rtl:-translate-x-5' : 'translate-x-0'
+                  }`}
+                />
+              </button>
+              <span
+                onClick={() => setAllowChatImages((v) => !v)}
+                className="text-sm text-[#171717] dark:text-[#E5E5E5] cursor-pointer"
+              >
                 {t.allowChatImagesLabel}
               </span>
-            </label>
+            </div>
 
             <button
               type="submit"
               disabled={savingSite}
-              className="min-h-[44px] inline-flex items-center gap-2 rounded-xl px-5 py-2 text-xs font-extrabold bg-gradient-to-r from-sky-500 to-indigo-600 dark:from-[#38BDF8] dark:to-[#818CF8] text-white dark:text-[#090D16] shadow-[0_10px_22px_-8px_rgba(56,189,248,0.4)] hover:brightness-110 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+              className="liquid-btn liquid-btn-primary min-h-[44px] inline-flex items-center gap-2 rounded-xl px-5 py-2 text-xs font-extrabold cursor-pointer disabled:opacity-50"
             >
               {savingSite ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               <span>{t.saveChanges}</span>
             </button>
           </form>
+
+          {onOpenTab && (
+            <div className="mt-5 pt-4 border-t border-black/10 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
+              <span className="text-xs font-bold text-[#777777] dark:text-[#A3A3A3]">
+                {t.teacherQuickTools}
+              </span>
+              <button
+                type="button"
+                onClick={() => onOpenTab('grades_manager')}
+                className="liquid-btn liquid-btn-tint min-h-[42px] inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"
+              >
+                <Award className="h-4 w-4" />
+                <span>{t.tabGradesManager}</span>
+              </button>
+            </div>
+          )}
         </SpotlightCard>
       )}
+
+      {/* 4.5 NOTIFICATIONS, AUDIO ENGINE & SUPPORT REQUEST */}
+      <NotificationSettingsSection
+        profile={profile}
+        prefs={notifPrefs}
+        onChangePrefs={onChangeNotifPrefs}
+        pushConfig={pushConfig}
+        browserPush={browserPush}
+        onRefreshPushState={onRefreshPushState}
+        t={t}
+        onNotify={onNotify}
+      />
 
       {/* 5. SECURITY & SESSION (Dedicated Bottom Section: Change Password + Sign Out) */}
       <SpotlightCard className="p-6 sm:p-7">
         <div className="space-y-6">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-2xl bg-sky-50 dark:bg-[#090D16]/90 border border-sky-200/80 dark:border-[#38BDF8]/25 flex items-center justify-center text-slate-800 dark:text-white shrink-0">
+            <div className="h-10 w-10 rounded-2xl bg-[#E6C200]/16 dark:bg-[#F5D900]/16 border border-[#E6C200]/40 dark:border-[#F5D900]/35 flex items-center justify-center text-[#171717] dark:text-white shrink-0">
               <SecurityShieldStudioIcon className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
+              <h2 className="text-base font-extrabold text-[#171717] dark:text-white">
                 {t.securitySessionTitle}
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[#777777] dark:text-[#A3A3A3]">
                 {t.securitySessionSubtitle}
               </p>
             </div>
@@ -926,7 +1009,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <form onSubmit={handleUpdatePassword} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-bold text-[#171717] dark:text-[#E5E5E5] mb-1.5">
                   {t.newPassword}
                 </label>
                 <div className="relative">
@@ -937,13 +1020,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     minLength={6}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    className="w-full min-h-[46px] rounded-xl bg-white dark:bg-[#090D16]/90 border border-slate-200 dark:border-slate-700/70 ps-4 pe-11 text-sm text-slate-900 dark:text-white focus:border-sky-500 dark:focus:border-[#38BDF8] focus:ring-2 focus:ring-[#38BDF8]/20 focus:outline-none transition"
+                    className="ds-input w-full min-h-[46px] rounded-xl ps-4 pe-12 text-base sm:text-sm"
                   />
                   <button
                     type="button"
                     onClick={() => setShowNewPassword((v) => !v)}
                     aria-label={showNewPassword ? t.hidePassword : t.showPassword}
-                    className="absolute top-1/2 -translate-y-1/2 end-2 h-8 w-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-sky-600 dark:text-slate-400 dark:hover:text-[#38BDF8] transition-colors cursor-pointer"
+                    className="absolute top-1/2 -translate-y-1/2 end-1.5 min-h-[40px] min-w-[40px] rounded-lg flex items-center justify-center text-[#777777] hover:text-[#B89B00] dark:text-[#A3A3A3] dark:hover:text-[#F5D900] transition-colors cursor-pointer"
                   >
                     {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -951,7 +1034,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-bold text-[#171717] dark:text-[#E5E5E5] mb-1.5">
                   {t.confirmPassword}
                 </label>
                 <div className="relative">
@@ -962,13 +1045,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     minLength={6}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full min-h-[46px] rounded-xl bg-white dark:bg-[#090D16]/90 border border-slate-200 dark:border-slate-700/70 ps-4 pe-11 text-sm text-slate-900 dark:text-white focus:border-sky-500 dark:focus:border-[#38BDF8] focus:ring-2 focus:ring-[#38BDF8]/20 focus:outline-none transition"
+                    className="ds-input w-full min-h-[46px] rounded-xl ps-4 pe-12 text-base sm:text-sm"
                   />
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword((v) => !v)}
                     aria-label={showConfirmPassword ? t.hidePassword : t.showPassword}
-                    className="absolute top-1/2 -translate-y-1/2 end-2 h-8 w-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-sky-600 dark:text-slate-400 dark:hover:text-[#38BDF8] transition-colors cursor-pointer"
+                    className="absolute top-1/2 -translate-y-1/2 end-1.5 min-h-[40px] min-w-[40px] rounded-lg flex items-center justify-center text-[#777777] hover:text-[#B89B00] dark:text-[#A3A3A3] dark:hover:text-[#F5D900] transition-colors cursor-pointer"
                   >
                     {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -979,7 +1062,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <button
               type="submit"
               disabled={savingPassword}
-              className="min-h-[44px] inline-flex items-center gap-2 rounded-xl px-5 py-2 text-xs font-bold bg-indigo-50 dark:bg-[#818CF8]/15 text-indigo-700 dark:text-[#818CF8] border border-indigo-200 dark:border-[#818CF8]/35 hover:border-indigo-400 dark:hover:border-[#818CF8]/70 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+              className="liquid-btn liquid-btn-tint min-h-[44px] inline-flex items-center gap-2 rounded-xl px-5 py-2 text-xs font-bold cursor-pointer disabled:opacity-50"
             >
               {savingPassword ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
               <span>{t.updatePassword}</span>
@@ -987,12 +1070,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </form>
 
           {/* Hairline Divider + Sign Out Action Row */}
-          <div className="pt-5 border-t border-slate-200/85 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="pt-5 border-t border-black/10 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              <h3 className="text-sm font-bold text-[#171717] dark:text-white">
                 {t.logout}
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-[#777777] dark:text-[#A3A3A3] mt-0.5">
                 {t.signOutSubtitle}
               </p>
             </div>
@@ -1000,7 +1083,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               type="button"
               disabled={loggingOut}
               onClick={handleLogoutClick}
-              className="group/logout min-h-[46px] inline-flex items-center justify-center gap-2.5 rounded-2xl px-6 py-2.5 text-xs font-extrabold bg-rose-50 dark:bg-rose-500/12 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/30 hover:bg-rose-100 dark:hover:bg-rose-500/20 hover:border-rose-400 dark:hover:border-rose-400/65 hover:shadow-[0_12px_26px_-8px_rgba(244,63,94,0.35)] active:scale-95 transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap"
+              className="liquid-btn liquid-btn-danger group/logout min-h-[46px] inline-flex items-center justify-center gap-2.5 rounded-2xl px-6 py-2.5 text-xs font-extrabold cursor-pointer disabled:opacity-50 whitespace-nowrap"
             >
               {loggingOut ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -1016,13 +1099,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* Camera Snapshot Modal */}
       {cameraOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-          <div className="highfield-card w-full max-w-md rounded-3xl p-5 space-y-4">
+          <div className="ds-popover w-full max-w-md rounded-3xl p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">{t.takePhoto}</h3>
+              <h3 className="text-base font-bold text-[#171717] dark:text-white">{t.takePhoto}</h3>
               <button
                 type="button"
                 onClick={closeCamera}
-                className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-white hover:bg-slate-200 dark:hover:bg-white/20 transition cursor-pointer"
+                aria-label={t.close}
+                className="ds-icon-btn min-h-[40px] min-w-[40px] rounded-xl"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -1040,14 +1124,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <button
                 type="button"
                 onClick={closeCamera}
-                className="flex-1 min-h-[44px] rounded-xl text-sm font-semibold bg-slate-100 dark:bg-white/10 text-slate-800 dark:text-white hover:bg-slate-200 dark:hover:bg-white/20 transition cursor-pointer"
+                className="liquid-btn liquid-btn-glass flex-1 min-h-[44px] rounded-xl text-sm font-semibold cursor-pointer"
               >
                 {t.cancel}
               </button>
               <button
                 type="button"
                 onClick={handleCaptureSnapshot}
-                className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl text-sm font-extrabold bg-gradient-to-r from-sky-500 to-indigo-600 dark:from-[#38BDF8] dark:to-[#818CF8] text-white dark:text-[#090D16] hover:brightness-110 transition cursor-pointer"
+                className="liquid-btn liquid-btn-primary flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl text-sm font-extrabold cursor-pointer"
               >
                 <Check className="h-4 w-4" />
                 <span>{t.capturePhoto}</span>

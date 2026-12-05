@@ -337,10 +337,10 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white">
+          <h1 className="text-2xl md:text-3xl font-bold text-[#171717] dark:text-white">
             {t.accountsTitle}
           </h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-sm text-[#777777] dark:text-[#A3A3A3]">
             {t.accountsSubtitle}
           </p>
         </div>
@@ -358,51 +358,57 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="glass-surface rounded-3xl p-5 flex items-center justify-between">
           <div>
-            <p className="text-xs font-semibold text-slate-500 dark:text-zinc-400">
+            <p className="text-xs font-semibold text-[#777777] dark:text-[#A3A3A3]">
               {t.totalStudents}
             </p>
-            <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-[#111315] dark:text-white">
+            <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-[#171717] dark:text-white">
               {stats.studentCount}
             </p>
           </div>
-          <Users className="h-7 w-7 text-lime-700 dark:text-[#d1fe17] opacity-90" />
+          <div className="h-11 w-11 rounded-2xl bg-[#E6C200]/16 dark:bg-[#F5D900]/14 text-[#B89B00] dark:text-[#F5D900] flex items-center justify-center shrink-0">
+            <Users className="h-5 w-5" />
+          </div>
         </div>
 
         <div className="glass-surface rounded-3xl p-5 flex items-center justify-between">
           <div>
-            <p className="text-xs font-semibold text-slate-500 dark:text-zinc-400">
+            <p className="text-xs font-semibold text-[#777777] dark:text-[#A3A3A3]">
               {t.activeToday}
             </p>
-            <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-[#111315] dark:text-white">
+            <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-[#171717] dark:text-white">
               {stats.activeToday}
             </p>
           </div>
-          <Activity className="h-7 w-7 text-emerald-500 dark:text-emerald-400 opacity-90" />
+          <div className="h-11 w-11 rounded-2xl bg-green-500/15 text-green-600 dark:text-green-400 flex items-center justify-center shrink-0">
+            <Activity className="h-5 w-5" />
+          </div>
         </div>
 
         <div className="glass-surface rounded-3xl p-5 flex items-center justify-between">
           <div>
-            <p className="text-xs font-semibold text-slate-500 dark:text-zinc-400">
+            <p className="text-xs font-semibold text-[#777777] dark:text-[#A3A3A3]">
               {t.totalLessonsStat}
             </p>
-            <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-[#111315] dark:text-white">
+            <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-[#171717] dark:text-white">
               {stats.totalLessons}
             </p>
           </div>
-          <BookOpen className="h-7 w-7 text-lime-700 dark:text-[#d1fe17] opacity-90" />
+          <div className="h-11 w-11 rounded-2xl bg-[#E6C200]/16 dark:bg-[#F5D900]/14 text-[#B89B00] dark:text-[#F5D900] flex items-center justify-center shrink-0">
+            <BookOpen className="h-5 w-5" />
+          </div>
         </div>
       </div>
 
       {/* Search & Filters */}
-      <div className="liquid-glass-panel rounded-3xl p-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="glass-surface rounded-3xl p-3 flex flex-wrap items-center justify-between gap-3">
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="pointer-events-none absolute top-1/2 -translate-y-1/2 start-3.5 h-4 w-4 text-slate-400" />
+          <Search className="pointer-events-none absolute top-1/2 -translate-y-1/2 start-3.5 h-4 w-4 text-[#777777] dark:text-[#A3A3A3]" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t.searchUsersPlaceholder}
-            className="w-full min-h-[42px] rounded-xl bg-white dark:bg-[#0b0d10] border border-slate-200 dark:border-white/10 ps-10 pe-4 text-sm text-[#111315] dark:text-white focus:border-[#d1fe17] focus:outline-none"
+            className="ds-input w-full min-h-[42px] rounded-xl ps-10 pe-4 text-base sm:text-sm"
           />
         </div>
 
@@ -410,7 +416,7 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
           value={sectionFilter}
           onChange={(e) => setSectionFilter(e.target.value)}
           aria-label={t.classSection}
-          className="min-h-[42px] rounded-xl bg-white dark:bg-[#0b0d10] border border-slate-200 dark:border-white/10 px-3 text-xs font-semibold text-[#111315] dark:text-white focus:border-[#d1fe17] focus:outline-none"
+          className="ds-input min-h-[42px] rounded-xl px-3 text-xs font-semibold"
         >
           <option value="all">{t.allSectionsFilter}</option>
           {sectionOptions.map((sec) => (
@@ -426,10 +432,10 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
               key={f}
               type="button"
               onClick={() => setStatusFilter(f)}
-              className={`min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 statusFilter === f
                   ? 'liquid-btn liquid-btn-primary'
-                  : 'text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white'
+                  : 'text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-white'
               }`}
             >
               {f === 'all' ? t.filterAll : f === 'active' ? t.filterActive : t.filterInactive}
@@ -438,12 +444,124 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
         </div>
       </div>
 
-      {/* Users Table */}
-      <div className="glass-surface rounded-3xl overflow-hidden">
+      {/* Mobile Cards (< md) */}
+      <div className="md:hidden space-y-3">
+        {filteredProfiles.map((user) => {
+          const isOnline = onlineUserIds.has(user.id);
+          const isSelf = user.id === currentUser.id;
+          return (
+            <div key={user.id} className="glass-surface rounded-2xl p-4 space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  {user.avatar_url ? (
+                    <img
+                      src={user.avatar_url}
+                      alt={user.display_name}
+                      referrerPolicy="no-referrer"
+                      className="h-10 w-10 rounded-full object-cover border border-black/10 dark:border-white/15 shrink-0"
+                    />
+                  ) : (
+                    <div className="h-10 w-10 rounded-full bg-[#E6C200]/18 dark:bg-[#F5D900]/16 text-[#171717] dark:text-[#F5D900] border border-[#E6C200]/45 dark:border-[#F5D900]/40 flex items-center justify-center text-xs font-bold shrink-0">
+                      {user.display_name.slice(0, 2).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="font-semibold text-sm text-[#171717] dark:text-white truncate">
+                      {user.display_name}
+                    </p>
+                    <p className="text-xs font-mono text-[#777777] dark:text-[#A3A3A3] truncate">
+                      @{user.username}
+                    </p>
+                  </div>
+                </div>
+
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold shrink-0 ${
+                    user.is_active
+                      ? 'bg-green-500/15 text-green-700 dark:text-green-400'
+                      : 'bg-red-500/15 text-red-600 dark:text-red-400'
+                  }`}
+                >
+                  {user.is_active ? t.statusActive : t.statusDisabled}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-2 border-t border-black/8 dark:border-white/10">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-semibold ${
+                      user.role === 'teacher'
+                        ? 'bg-[#E6C200]/18 dark:bg-[#F5D900]/16 text-[#171717] dark:text-[#F5D900]'
+                        : 'bg-black/5 dark:bg-white/10 text-[#777777] dark:text-[#A3A3A3]'
+                    }`}
+                  >
+                    {user.role === 'teacher' ? t.roleTeacher : t.roleStudent}
+                  </span>
+                  {user.section && (
+                    <span className="text-[#777777] dark:text-[#A3A3A3] font-medium">
+                      {user.section}
+                    </span>
+                  )}
+                  {isOnline && (
+                    <span className="inline-flex items-center gap-1 text-green-600 dark:text-green-400 font-semibold">
+                      <span className="h-2 w-2 rounded-full bg-green-500" />
+                      {t.onlineNow}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetTarget(user);
+                      setResetPasswordVal('');
+                    }}
+                    title={t.resetPassword}
+                    aria-label={t.resetPassword}
+                    className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+                  >
+                    <KeyRound className="h-4 w-4" />
+                  </button>
+                  {!isSelf && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleStatus(user)}
+                        title={user.is_active ? t.disableAccount : t.enableAccount}
+                        aria-label={user.is_active ? t.disableAccount : t.enableAccount}
+                        className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-amber-500 hover:bg-amber-500/10 transition-colors"
+                      >
+                        {user.is_active ? (
+                          <Ban className="h-4 w-4" />
+                        ) : (
+                          <CheckCircle2 className="h-4 w-4 text-green-500" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteUser(user)}
+                        title={t.deleteAccount}
+                        aria-label={t.deleteAccount}
+                        className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-red-500 hover:bg-red-500/10 transition-colors"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Desktop Users Table (>= md) */}
+      <div className="hidden md:block glass-surface rounded-3xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-start border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <tr className="border-b border-black/10 dark:border-white/10 text-xs font-semibold text-[#777777] dark:text-[#A3A3A3]">
                 <th className="py-3.5 px-4 text-start">{t.displayName}</th>
                 <th className="py-3.5 px-4 text-start">{t.classSection}</th>
                 <th className="py-3.5 px-4 text-start">{t.accountRole}</th>
@@ -451,14 +569,14 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
                 <th className="py-3.5 px-4 text-end">{t.actions}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200/70 dark:divide-white/10 text-sm">
+            <tbody className="divide-y divide-black/8 dark:divide-white/10 text-sm">
               {filteredProfiles.map((user) => {
                 const isOnline = onlineUserIds.has(user.id);
                 const isSelf = user.id === currentUser.id;
                 return (
                   <tr
                     key={user.id}
-                    className="hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors"
+                    className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors"
                   >
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-3">
@@ -467,58 +585,59 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
                             src={user.avatar_url}
                             alt={user.display_name}
                             referrerPolicy="no-referrer"
-                            className="h-9 w-9 rounded-full object-cover border border-white/15 shrink-0"
+                            className="h-9 w-9 rounded-full object-cover border border-black/10 dark:border-white/15 shrink-0"
                           />
                         ) : (
-                          <div className="h-9 w-9 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-[#d1fe17] border border-emerald-500/35 flex items-center justify-center text-xs font-bold shrink-0">
+                          <div className="h-9 w-9 rounded-full bg-[#E6C200]/18 dark:bg-[#F5D900]/16 text-[#171717] dark:text-[#F5D900] border border-[#E6C200]/45 dark:border-[#F5D900]/40 flex items-center justify-center text-xs font-bold shrink-0">
                             {user.display_name.slice(0, 2).toUpperCase()}
                           </div>
                         )}
                         <div className="min-w-0">
-                          <p className="font-semibold text-[#111315] dark:text-white truncate">
+                          <p className="font-semibold text-[#171717] dark:text-white truncate">
                             {user.display_name}
                           </p>
-                          <p className="text-xs font-mono text-slate-500 dark:text-zinc-400">
+                          <p className="text-xs font-mono text-[#777777] dark:text-[#A3A3A3]">
                             @{user.username}
                           </p>
                         </div>
                       </div>
                     </td>
 
-                    <td className="py-3 px-4 text-xs font-medium text-slate-700 dark:text-zinc-300">
+                    <td className="py-3 px-4 text-xs font-medium text-[#171717] dark:text-[#A3A3A3]">
                       {user.section || '—'}
                     </td>
 
                     <td className="py-3 px-4 text-xs font-semibold whitespace-nowrap">
-                      <span
-                        className={
-                          user.role === 'teacher'
-                            ? 'text-lime-700 dark:text-[#d1fe17]'
-                            : 'text-slate-600 dark:text-zinc-300'
-                        }
-                      >
-                        {user.role === 'teacher' ? t.roleTeacher : t.roleStudent}
-                      </span>
-                      <span className="mx-1.5 text-slate-400">·</span>
-                      <span
-                        className={
-                          user.is_active
-                            ? 'text-emerald-600 dark:text-emerald-400'
-                            : 'text-rose-500'
-                        }
-                      >
-                        {user.is_active ? t.statusActive : t.statusDisabled}
-                      </span>
+                      <div className="inline-flex items-center gap-1.5">
+                        <span
+                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 ${
+                            user.role === 'teacher'
+                              ? 'bg-[#E6C200]/18 dark:bg-[#F5D900]/16 text-[#171717] dark:text-[#F5D900]'
+                              : 'bg-black/5 dark:bg-white/10 text-[#777777] dark:text-[#A3A3A3]'
+                          }`}
+                        >
+                          {user.role === 'teacher' ? t.roleTeacher : t.roleStudent}
+                        </span>
+                        <span
+                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 ${
+                            user.is_active
+                              ? 'bg-green-500/15 text-green-700 dark:text-green-400'
+                              : 'bg-red-500/15 text-red-600 dark:text-red-400'
+                          }`}
+                        >
+                          {user.is_active ? t.statusActive : t.statusDisabled}
+                        </span>
+                      </div>
                     </td>
 
                     <td className="py-3 px-4 text-xs font-mono tabular-nums whitespace-nowrap">
                       {isOnline ? (
-                        <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold">
-                          <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                        <span className="inline-flex items-center gap-1.5 text-green-600 dark:text-green-400 font-semibold">
+                          <span className="h-2 w-2 rounded-full bg-green-500" />
                           {t.onlineNow}
                         </span>
                       ) : (
-                        <span className="text-slate-500 dark:text-zinc-400">
+                        <span className="text-[#777777] dark:text-[#A3A3A3]">
                           {new Date(user.last_seen).toLocaleString()}
                         </span>
                       )}
@@ -533,7 +652,8 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
                             setResetPasswordVal('');
                           }}
                           title={t.resetPassword}
-                          className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-slate-500 hover:text-lime-700 dark:hover:text-[#d1fe17]"
+                          aria-label={t.resetPassword}
+                          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
                         >
                           <KeyRound className="h-4 w-4" />
                         </button>
@@ -543,19 +663,21 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
                               type="button"
                               onClick={() => handleToggleStatus(user)}
                               title={user.is_active ? t.disableAccount : t.enableAccount}
-                              className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-slate-500 hover:text-amber-500"
+                              aria-label={user.is_active ? t.disableAccount : t.enableAccount}
+                              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-amber-500 hover:bg-amber-500/10 transition-colors"
                             >
                               {user.is_active ? (
                                 <Ban className="h-4 w-4" />
                               ) : (
-                                <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                                <CheckCircle2 className="h-4 w-4 text-green-500" />
                               )}
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDeleteUser(user)}
                               title={t.deleteAccount}
-                              className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-slate-500 hover:text-rose-500"
+                              aria-label={t.deleteAccount}
+                              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-red-500 hover:bg-red-500/10 transition-colors"
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -576,21 +698,22 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
           <form
             onSubmit={handleCreateAccount}
-            className="liquid-glass-panel w-full max-w-md rounded-3xl p-6 space-y-4 max-h-[92vh] overflow-y-auto"
+            className="ds-popover w-full max-w-md rounded-3xl p-6 space-y-4 max-h-[92vh] overflow-y-auto"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-[#111315] dark:text-white">{t.addAccount}</h3>
+              <h3 className="text-lg font-bold text-[#171717] dark:text-white">{t.addAccount}</h3>
               <button
                 type="button"
                 onClick={() => setCreateOpen(false)}
-                className="liquid-btn liquid-btn-glass min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl"
+                aria-label={t.close}
+                className="ds-icon-btn min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1">
+              <label className="block text-xs font-semibold text-[#171717] dark:text-white/80 mb-1">
                 {t.displayName}
               </label>
               <input
@@ -599,12 +722,12 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
                 value={newDisplayName}
                 onChange={(e) => setNewDisplayName(e.target.value)}
                 placeholder={t.fullNamePlaceholder}
-                className="w-full min-h-[42px] rounded-xl bg-white dark:bg-[#0b0d10] border border-slate-200 dark:border-white/10 px-3.5 text-sm text-[#111315] dark:text-white focus:border-[#d1fe17] focus:outline-none"
+                className="ds-input w-full min-h-[42px] rounded-xl px-3.5 text-base sm:text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1">
+              <label className="block text-xs font-semibold text-[#171717] dark:text-white/80 mb-1">
                 {t.username}
               </label>
               <input
@@ -614,12 +737,12 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
                 value={newUsername}
                 onChange={(e) => setNewUsername(e.target.value)}
                 placeholder="student.ali"
-                className="w-full min-h-[42px] rounded-xl bg-white dark:bg-[#0b0d10] border border-slate-200 dark:border-white/10 px-3.5 text-sm font-mono text-[#111315] dark:text-white focus:border-[#d1fe17] focus:outline-none"
+                className="ds-input w-full min-h-[42px] rounded-xl px-3.5 text-base sm:text-sm font-mono"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1">
+              <label className="block text-xs font-semibold text-[#171717] dark:text-white/80 mb-1">
                 {t.password}
               </label>
               <div className="relative">
@@ -630,13 +753,13 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
                   minLength={6}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full min-h-[42px] rounded-xl bg-white dark:bg-[#0b0d10] border border-slate-200 dark:border-white/10 ps-3.5 pe-11 text-sm text-[#111315] dark:text-white focus:border-[#d1fe17] focus:outline-none"
+                  className="ds-input w-full min-h-[42px] rounded-xl ps-3.5 pe-12 text-base sm:text-sm"
                 />
                 <button
                   type="button"
                   onClick={() => setShowNewPassword((v) => !v)}
                   aria-label={showNewPassword ? t.hidePassword : t.showPassword}
-                  className="absolute top-1/2 -translate-y-1/2 end-2 min-h-[32px] min-w-[32px] flex items-center justify-center rounded-lg text-slate-400 hover:text-emerald-500"
+                  className="absolute top-1/2 -translate-y-1/2 end-1 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900]"
                 >
                   {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -644,14 +767,14 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1">
+              <label className="block text-xs font-semibold text-[#171717] dark:text-white/80 mb-1">
                 {t.classSection}
               </label>
               <select
                 value={selectedSection}
                 onChange={(e) => setSelectedSection(e.target.value)}
                 required={newRole === 'student'}
-                className="w-full min-h-[42px] rounded-xl bg-white dark:bg-[#0b0d10] border border-slate-200 dark:border-white/10 px-3.5 text-sm text-[#111315] dark:text-white focus:border-[#d1fe17] focus:outline-none"
+                className="ds-input w-full min-h-[42px] rounded-xl px-3.5 text-base sm:text-sm"
               >
                 {sectionOptions.length === 0 && (
                   <option value="">{t.selectSectionPlaceholder}</option>
@@ -669,7 +792,7 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
 
             {selectedSection === '__custom__' && isFullScopeTeacher && (
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1">
+                <label className="block text-xs font-semibold text-[#171717] dark:text-white/80 mb-1">
                   {t.customSectionLabel}
                 </label>
                 <input
@@ -678,20 +801,20 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
                   value={customSection}
                   onChange={(e) => setCustomSection(e.target.value)}
                   placeholder={t.customSectionPlaceholder}
-                  className="w-full min-h-[42px] rounded-xl bg-white dark:bg-[#0b0d10] border border-slate-200 dark:border-white/10 px-3.5 text-sm text-[#111315] dark:text-white focus:border-[#d1fe17] focus:outline-none"
+                  className="ds-input w-full min-h-[42px] rounded-xl px-3.5 text-base sm:text-sm"
                 />
               </div>
             )}
 
             {isFullScopeTeacher && (
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1">
+                <label className="block text-xs font-semibold text-[#171717] dark:text-white/80 mb-1">
                   {t.accountRole}
                 </label>
                 <select
                   value={newRole}
                   onChange={(e) => setNewRole(e.target.value as UserRole)}
-                  className="w-full min-h-[42px] rounded-xl bg-white dark:bg-[#0b0d10] border border-slate-200 dark:border-white/10 px-3.5 text-sm text-[#111315] dark:text-white focus:border-[#d1fe17] focus:outline-none"
+                  className="ds-input w-full min-h-[42px] rounded-xl px-3.5 text-base sm:text-sm"
                 >
                   <option value="student">{t.roleStudent}</option>
                   <option value="teacher">{t.roleTeacher}</option>
@@ -725,16 +848,17 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
           <form
             onSubmit={handleResetPassword}
-            className="liquid-glass-panel w-full max-w-sm rounded-3xl p-6 space-y-4"
+            className="ds-popover w-full max-w-sm rounded-3xl p-6 space-y-4"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-[#111315] dark:text-white">
+              <h3 className="text-base font-bold text-[#171717] dark:text-white">
                 {t.resetPassword} · @{resetTarget.username}
               </h3>
               <button
                 type="button"
                 onClick={() => setResetTarget(null)}
-                className="liquid-btn liquid-btn-glass min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl"
+                aria-label={t.close}
+                className="ds-icon-btn min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -748,7 +872,7 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
               value={resetPasswordVal}
               onChange={(e) => setResetPasswordVal(e.target.value)}
               placeholder={t.newPassword}
-              className="w-full min-h-[44px] rounded-xl bg-white dark:bg-[#0b0d10] border border-slate-200 dark:border-white/10 px-4 text-sm text-[#111315] dark:text-white focus:border-[#d1fe17] focus:outline-none"
+              className="ds-input w-full min-h-[44px] rounded-xl px-4 text-base sm:text-sm"
             />
 
             <div className="flex items-center justify-end gap-2">

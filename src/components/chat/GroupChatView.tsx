@@ -3,21 +3,17 @@ import {AnimatePresence, motion} from 'motion/react';
 import {
   Send,
   ImagePlus,
-  Reply,
   Trash2,
   X,
   Loader2,
   MessageSquare,
   Code2,
-  Pencil,
   Pin,
   PinOff,
-  Check,
   ChevronDown,
-  ShieldCheck,
-  GraduationCap,
+  ChevronUp,
   Users,
-  SmilePlus,
+  Mic,
 } from 'lucide-react';
 import type {
   ChatAuthor,
@@ -28,9 +24,11 @@ import type {
 } from '../../types';
 import type {TranslationDict} from '../../i18n/translations';
 import {supabase, uploadToStorageWithProgress} from '../../lib/supabase';
-import {sanitizeHttpUrl, sanitizeText} from '../../lib/sanitize';
-import {MessageContentRenderer} from './ChatCodeBlock';
+import {dispatchServerPush} from '../../lib/pushClient';
+import {sanitizeText} from '../../lib/sanitize';
 import {ChatProfilePopover} from './ChatProfilePopover';
+import {ChatMessageItem, getMessagePreviewText} from './ChatMessageItem';
+import {formatAudioSeconds} from './VoiceMessagePlayer';
 
 interface GroupChatViewProps {
   currentUser: Profile;
@@ -42,8 +40,28 @@ interface GroupChatViewProps {
   onMessagesSeen: () => void;
 }
 
-const QUICK_EMOJIS = ['👍', '❤️', '🔥', '💡', '👏'] as const;
 const CODE_LANGUAGES = ['html', 'css', 'javascript', 'sql'] as const;
+const CHAT_PAGE_SIZE = 30;
+const RECORDING_WAVE_DELAYS = [0, 0.14, 0.28, 0.08, 0.22, 0.34, 0.16];
+
+function pickSupportedAudioFormat(): {mimeType: string; contentType: string; ext: string} {
+  if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
+    return {mimeType: '', contentType: 'audio/webm', ext: 'webm'};
+  }
+  const candidates = [
+    {mimeType: 'audio/webm;codecs=opus', contentType: 'audio/webm', ext: 'webm'},
+    {mimeType: 'audio/webm', contentType: 'audio/webm', ext: 'webm'},
+    {mimeType: 'audio/mp4', contentType: 'audio/mp4', ext: 'mp4'},
+    {mimeType: 'audio/aac', contentType: 'audio/aac', ext: 'aac'},
+    {mimeType: 'audio/ogg;codecs=opus', contentType: 'audio/ogg', ext: 'ogg'},
+  ];
+  for (const item of candidates) {
+    if (MediaRecorder.isTypeSupported(item.mimeType)) {
+      return item;
+    }
+  }
+  return {mimeType: '', contentType: 'audio/webm', ext: 'webm'};
+}
 
 interface TypingPresencePayload {
   user_id?: string;
@@ -62,12 +80,19 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
 }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [hasMoreOlder, setHasMoreOlder] = useState(false);
   const [text, setText] = useState('');
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [sending, setSending] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [pendingImageUrl, setPendingImageUrl] = useState<string | null>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+
+  // Voice recording state
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const [uploadingVoice, setUploadingVoice] = useState(false);
 
   // Edit message state
   const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
@@ -102,6 +127,21 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
   const isTypingActiveRef = useRef(false);
   const isNearBottomRef = useRef(true);
   const dragDepthRef = useRef(0);
+
+  // Voice recorder refs
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const recordingStartMsRef = useRef<number>(0);
+  const cancelledRecordingRef = useRef(false);
+  const recordingFormatRef = useRef<{mimeType: string; contentType: string; ext: string}>({
+    mimeType: '',
+    contentType: 'audio/webm',
+    ext: 'webm',
+  });
+  const replyToIdRef = useRef<string | null>(null);
+  replyToIdRef.current = replyTo?.id || null;
 
   const authorMap = useMemo(() => {
     const map = new Map<string, ChatAuthor>();
@@ -162,7 +202,7 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
     }, 1800);
   }, []);
 
-  // Load messages + subscribe to INSERT / UPDATE / DELETE + Realtime Typing Presence
+  // Load latest 30 messages + subscribe to INSERT / UPDATE / DELETE + Realtime Typing Presence
   useEffect(() => {
     let active = true;
 
@@ -171,14 +211,16 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
       const {data, error} = await supabase
         .from('messages')
         .select('*')
-        .order('created_at', {ascending: true})
-        .limit(180);
+        .order('created_at', {ascending: false})
+        .limit(CHAT_PAGE_SIZE);
 
       if (!active) return;
       if (error) {
         onNotify('error', error.message);
       } else {
-        setMessages((data || []) as ChatMessage[]);
+        const list = ((data || []) as ChatMessage[]).slice().reverse();
+        setMessages(list);
+        setHasMoreOlder((data || []).length === CHAT_PAGE_SIZE);
         setTimeout(() => scrollToBottom('auto'), 60);
       }
       setLoading(false);
@@ -257,10 +299,64 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
     return () => {
       active = false;
       if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+      if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        cancelledRecordingRef.current = true;
+        try {
+          mediaRecorderRef.current.stop();
+        } catch {
+          // ignore
+        }
+      }
+      if (mediaStreamRef.current) {
+        mediaStreamRef.current.getTracks().forEach((tr) => tr.stop());
+        mediaStreamRef.current = null;
+      }
       chatChannelRef.current = null;
       supabase.removeChannel(channel);
     };
   }, [currentUser.display_name, currentUser.id, onNotify, scrollToBottom]);
+
+  const handleLoadOlderMessages = useCallback(async () => {
+    if (loadingOlder || !hasMoreOlder || messages.length === 0) return;
+    const oldestCreatedAt = messages[0].created_at;
+    const feedEl = feedRef.current;
+    const prevScrollHeight = feedEl?.scrollHeight || 0;
+    const prevScrollTop = feedEl?.scrollTop || 0;
+
+    setLoadingOlder(true);
+    try {
+      const {data, error} = await supabase
+        .from('messages')
+        .select('*')
+        .lt('created_at', oldestCreatedAt)
+        .order('created_at', {ascending: false})
+        .limit(CHAT_PAGE_SIZE);
+
+      if (error) throw error;
+      const olderBatch = ((data || []) as ChatMessage[]).slice().reverse();
+      setHasMoreOlder((data || []).length === CHAT_PAGE_SIZE);
+
+      if (olderBatch.length > 0) {
+        setMessages((prev) => {
+          const existingIds = new Set(prev.map((m) => m.id));
+          const uniqueOlder = olderBatch.filter((m) => !existingIds.has(m.id));
+          return [...uniqueOlder, ...prev];
+        });
+
+        requestAnimationFrame(() => {
+          if (feedEl) {
+            const delta = feedEl.scrollHeight - prevScrollHeight;
+            feedEl.scrollTop = prevScrollTop + delta;
+          }
+        });
+      }
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Failed to load older messages');
+    } finally {
+      setLoadingOlder(false);
+    }
+  }, [hasMoreOlder, loadingOlder, messages, onNotify]);
 
   const broadcastTyping = useCallback(
     (typing: boolean) => {
@@ -386,9 +482,14 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
     }
   };
 
-  const submitMessageContent = async (rawContent: string, imageUrl = '') => {
+  const submitMessageContent = async (
+    rawContent: string,
+    imageUrl = '',
+    audioUrl = '',
+    audioDuration = 0,
+  ) => {
     const cleanText = sanitizeText(rawContent, 4000);
-    if (!cleanText && !imageUrl) return false;
+    if (!cleanText && !imageUrl && !audioUrl) return false;
 
     setSending(true);
     broadcastTyping(false);
@@ -401,7 +502,9 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
           user_id: currentUser.id,
           content: cleanText,
           image_url: imageUrl,
-          reply_to_id: replyTo?.id || null,
+          audio_url: audioUrl,
+          audio_duration: audioDuration,
+          reply_to_id: replyToIdRef.current,
         })
         .select('*')
         .single();
@@ -412,6 +515,7 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
           prev.some((m) => m.id === data.id) ? prev : [...prev, data as ChatMessage],
         );
         setTimeout(() => scrollToBottom('smooth'), 40);
+        dispatchServerPush({type: 'message', targetId: String(data.id)});
       }
       return true;
     } catch (err) {
@@ -419,6 +523,176 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
       return false;
     } finally {
       setSending(false);
+    }
+  };
+
+  const cleanupRecordingTracks = () => {
+    if (recordingTimerRef.current) {
+      clearInterval(recordingTimerRef.current);
+      recordingTimerRef.current = null;
+    }
+    if (mediaStreamRef.current) {
+      mediaStreamRef.current.getTracks().forEach((tr) => tr.stop());
+      mediaStreamRef.current = null;
+    }
+    mediaRecorderRef.current = null;
+  };
+
+  const handleStartRecording = async () => {
+    if (isRecording || uploadingVoice || sending) return;
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === 'undefined'
+    ) {
+      onNotify('error', t.micUnsupported);
+      return;
+    }
+
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
+    } catch (err) {
+      const errName = err instanceof DOMException ? err.name : '';
+      if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
+        onNotify('error', t.micPermissionDenied);
+      } else {
+        onNotify('error', err instanceof Error ? err.message : t.micPermissionDenied);
+      }
+      return;
+    }
+
+    const format = pickSupportedAudioFormat();
+    recordingFormatRef.current = format;
+    mediaStreamRef.current = stream;
+    audioChunksRef.current = [];
+    cancelledRecordingRef.current = false;
+
+    let recorder: MediaRecorder;
+    try {
+      recorder = format.mimeType
+        ? new MediaRecorder(stream, {
+            mimeType: format.mimeType,
+            audioBitsPerSecond: 32000,
+          })
+        : new MediaRecorder(stream, {audioBitsPerSecond: 32000});
+    } catch {
+      recorder = new MediaRecorder(stream);
+    }
+
+    mediaRecorderRef.current = recorder;
+    recordingStartMsRef.current = Date.now();
+    setRecordingSeconds(0);
+    setIsRecording(true);
+
+    recorder.ondataavailable = (event) => {
+      if (event.data && event.data.size > 0) {
+        audioChunksRef.current.push(event.data);
+      }
+    };
+
+    recorder.onstop = async () => {
+      const wasCancelled = cancelledRecordingRef.current;
+      const chunks = audioChunksRef.current.slice();
+      const elapsedSec = Math.max(
+        1,
+        Math.round((Date.now() - recordingStartMsRef.current) / 1000),
+      );
+      cleanupRecordingTracks();
+      audioChunksRef.current = [];
+      setIsRecording(false);
+      setRecordingSeconds(0);
+
+      if (wasCancelled || chunks.length === 0) return;
+
+      const chosen = recordingFormatRef.current;
+      const rawType = recorder.mimeType || chosen.contentType || 'audio/webm';
+      const baseType = rawType.split(';')[0].trim() || chosen.contentType;
+      const ext = baseType.includes('mp4')
+        ? 'mp4'
+        : baseType.includes('aac')
+          ? 'aac'
+          : baseType.includes('ogg')
+            ? 'ogg'
+            : chosen.ext;
+
+      const audioBlob = new Blob(chunks, {type: baseType});
+      const audioFile = new File([audioBlob], `voice_${Date.now()}.${ext}`, {
+        type: baseType,
+      });
+
+      setUploadingVoice(true);
+      try {
+        const publicUrl = await uploadToStorageWithProgress({
+          bucket: 'voice-messages',
+          folderPrefix: currentUser.id,
+          file: audioFile,
+          fallbackExt: ext,
+        });
+
+        const {data, error} = await supabase
+          .from('messages')
+          .insert({
+            user_id: currentUser.id,
+            content: '',
+            image_url: '',
+            audio_url: publicUrl,
+            audio_duration: elapsedSec,
+            reply_to_id: replyToIdRef.current,
+          })
+          .select('*')
+          .single();
+
+        if (error) throw error;
+        if (data) {
+          setMessages((prev) =>
+            prev.some((m) => m.id === data.id) ? prev : [...prev, data as ChatMessage],
+          );
+          setReplyTo(null);
+          setTimeout(() => scrollToBottom('smooth'), 40);
+          dispatchServerPush({type: 'message', targetId: String(data.id)});
+        }
+      } catch (err) {
+        onNotify('error', err instanceof Error ? err.message : 'Failed to upload voice message.');
+      } finally {
+        setUploadingVoice(false);
+      }
+    };
+
+    recordingTimerRef.current = setInterval(() => {
+      setRecordingSeconds(Math.floor((Date.now() - recordingStartMsRef.current) / 1000));
+    }, 300);
+
+    try {
+      recorder.start(250);
+    } catch {
+      recorder.start();
+    }
+  };
+
+  const handleCancelRecording = () => {
+    cancelledRecordingRef.current = true;
+    const rec = mediaRecorderRef.current;
+    if (rec && rec.state !== 'inactive') {
+      rec.stop();
+    } else {
+      cleanupRecordingTracks();
+      setIsRecording(false);
+      setRecordingSeconds(0);
+    }
+  };
+
+  const handleSendRecording = () => {
+    cancelledRecordingRef.current = false;
+    const rec = mediaRecorderRef.current;
+    if (rec && rec.state !== 'inactive') {
+      rec.stop();
     }
   };
 
@@ -448,132 +722,159 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
     }
   };
 
-  const handleToggleReaction = async (msg: ChatMessage, emoji: string) => {
-    const currentReactions: ChatReactionsMap = {...(msg.reactions || {})};
-    const existingList = Array.isArray(currentReactions[emoji]) ? currentReactions[emoji] : [];
-    const hasReacted = existingList.includes(currentUser.id);
+  const handleToggleReaction = useCallback(
+    async (msg: ChatMessage, emoji: string) => {
+      const currentReactions: ChatReactionsMap = {...(msg.reactions || {})};
+      const existingList = Array.isArray(currentReactions[emoji]) ? currentReactions[emoji] : [];
+      const hasReacted = existingList.includes(currentUser.id);
 
-    const updatedList = hasReacted
-      ? existingList.filter((uid) => uid !== currentUser.id)
-      : [...existingList, currentUser.id];
+      const updatedList = hasReacted
+        ? existingList.filter((uid) => uid !== currentUser.id)
+        : [...existingList, currentUser.id];
 
-    if (updatedList.length === 0) {
-      delete currentReactions[emoji];
-    } else {
-      currentReactions[emoji] = updatedList;
-    }
+      if (updatedList.length === 0) {
+        delete currentReactions[emoji];
+      } else {
+        currentReactions[emoji] = updatedList;
+      }
 
-    // Optimistic UI update
-    const previousReactions = msg.reactions;
-    setMessages((prev) =>
-      prev.map((m) => (m.id === msg.id ? {...m, reactions: currentReactions} : m)),
-    );
-    setActiveActionMsgId(null);
+      const previousReactions = msg.reactions;
+      setMessages((prev) =>
+        prev.map((m) => (m.id === msg.id ? {...m, reactions: currentReactions} : m)),
+      );
+      setActiveActionMsgId(null);
 
-    try {
-      const {data: rpcData, error: rpcErr} = await supabase.rpc('toggle_message_reaction', {
-        msg_id: msg.id,
-        emoji_key: emoji,
-      });
+      try {
+        const {data: rpcData, error: rpcErr} = await supabase.rpc('toggle_message_reaction', {
+          msg_id: msg.id,
+          emoji_key: emoji,
+        });
 
-      if (rpcErr) {
-        // Fallback if RPC hasn't been executed in SQL editor yet
-        const {error: updErr} = await supabase
-          .from('messages')
-          .update({reactions: currentReactions})
-          .eq('id', msg.id);
-        if (updErr) throw updErr;
-      } else if (rpcData && typeof rpcData === 'object') {
+        if (rpcErr) {
+          const {error: updErr} = await supabase
+            .from('messages')
+            .update({reactions: currentReactions})
+            .eq('id', msg.id);
+          if (updErr) throw updErr;
+        } else if (rpcData && typeof rpcData === 'object') {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === msg.id ? {...m, reactions: rpcData as ChatReactionsMap} : m,
+            ),
+          );
+        }
+      } catch (err) {
         setMessages((prev) =>
-          prev.map((m) =>
-            m.id === msg.id ? {...m, reactions: rpcData as ChatReactionsMap} : m,
-          ),
+          prev.map((m) => (m.id === msg.id ? {...m, reactions: previousReactions} : m)),
+        );
+        onNotify(
+          'error',
+          err instanceof Error ? err.message : 'Run updated schema.sql to enable reactions',
         );
       }
-    } catch (err) {
-      // Rollback optimistic update on failure
-      setMessages((prev) =>
-        prev.map((m) => (m.id === msg.id ? {...m, reactions: previousReactions} : m)),
-      );
-      onNotify(
-        'error',
-        err instanceof Error ? err.message : 'Run updated schema.sql to enable reactions',
-      );
-    }
-  };
+    },
+    [currentUser.id, onNotify],
+  );
 
-  const handleStartEdit = (msg: ChatMessage) => {
+  const handleReplyMessage = useCallback((msg: ChatMessage) => {
+    setReplyTo(msg);
+    setActiveActionMsgId(null);
+    inputRef.current?.focus();
+  }, []);
+
+  const handleStartEdit = useCallback((msg: ChatMessage) => {
     setEditingMsgId(msg.id);
     setEditingText(msg.content);
     setActiveActionMsgId(null);
-  };
+  }, []);
 
-  const handleSaveEdit = async (msg: ChatMessage) => {
-    const clean = sanitizeText(editingText, 4000);
-    if (!clean) return;
-    if (clean === msg.content) {
-      setEditingMsgId(null);
-      return;
-    }
+  const handleCancelEdit = useCallback(() => {
+    setEditingMsgId(null);
+  }, []);
 
-    setSavingEdit(true);
-    try {
-      const nowIso = new Date().toISOString();
-      const {data, error} = await supabase
-        .from('messages')
-        .update({content: clean, edited_at: nowIso})
-        .eq('id', msg.id)
-        .select('*')
-        .single();
+  const handleSaveEdit = useCallback(
+    async (msg: ChatMessage) => {
+      const clean = sanitizeText(editingText, 4000);
+      if (!clean) return;
+      if (clean === msg.content) {
+        setEditingMsgId(null);
+        return;
+      }
 
-      if (error) throw error;
+      setSavingEdit(true);
+      try {
+        const nowIso = new Date().toISOString();
+        const {data, error} = await supabase
+          .from('messages')
+          .update({content: clean, edited_at: nowIso})
+          .eq('id', msg.id)
+          .select('*')
+          .single();
+
+        if (error) throw error;
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === msg.id
+              ? {...m, ...(data as ChatMessage), content: clean, edited_at: nowIso}
+              : m,
+          ),
+        );
+        setEditingMsgId(null);
+      } catch (err) {
+        onNotify('error', err instanceof Error ? err.message : 'Failed to edit message');
+      } finally {
+        setSavingEdit(false);
+      }
+    },
+    [editingText, onNotify],
+  );
+
+  const handleTogglePin = useCallback(
+    async (msg: ChatMessage) => {
+      if (currentUser.role !== 'teacher') return;
+      const nextPinned = !msg.is_pinned;
       setMessages((prev) =>
-        prev.map((m) =>
-          m.id === msg.id
-            ? {...m, ...(data as ChatMessage), content: clean, edited_at: nowIso}
-            : m,
-        ),
+        prev.map((m) => (m.id === msg.id ? {...m, is_pinned: nextPinned} : m)),
       );
-      setEditingMsgId(null);
-    } catch (err) {
-      onNotify('error', err instanceof Error ? err.message : 'Failed to edit message');
-    } finally {
-      setSavingEdit(false);
-    }
-  };
+      setActiveActionMsgId(null);
 
-  const handleTogglePin = async (msg: ChatMessage) => {
-    if (currentUser.role !== 'teacher') return;
-    const nextPinned = !msg.is_pinned;
-    setMessages((prev) =>
-      prev.map((m) => (m.id === msg.id ? {...m, is_pinned: nextPinned} : m)),
-    );
-    setActiveActionMsgId(null);
+      try {
+        const {error} = await supabase
+          .from('messages')
+          .update({is_pinned: nextPinned})
+          .eq('id', msg.id);
+        if (error) throw error;
+      } catch (err) {
+        setMessages((prev) =>
+          prev.map((m) => (m.id === msg.id ? {...m, is_pinned: !nextPinned} : m)),
+        );
+        onNotify('error', err instanceof Error ? err.message : 'Failed to pin message');
+      }
+    },
+    [currentUser.role, onNotify],
+  );
 
-    try {
-      const {error} = await supabase
-        .from('messages')
-        .update({is_pinned: nextPinned})
-        .eq('id', msg.id);
-      if (error) throw error;
-    } catch (err) {
-      setMessages((prev) =>
-        prev.map((m) => (m.id === msg.id ? {...m, is_pinned: !nextPinned} : m)),
-      );
-      onNotify('error', err instanceof Error ? err.message : 'Failed to pin message');
-    }
-  };
+  const handleDeleteMessage = useCallback(
+    async (msgId: string) => {
+      setActiveActionMsgId(null);
+      try {
+        const {error} = await supabase.from('messages').delete().eq('id', msgId);
+        if (error) throw error;
+        setMessages((prev) => prev.filter((m) => m.id !== msgId));
+      } catch (err) {
+        onNotify('error', err instanceof Error ? err.message : 'Failed to delete message');
+      }
+    },
+    [onNotify],
+  );
 
-  const handleDeleteMessage = async (msgId: string) => {
-    setActiveActionMsgId(null);
-    try {
-      const {error} = await supabase.from('messages').delete().eq('id', msgId);
-      if (error) throw error;
-      setMessages((prev) => prev.filter((m) => m.id !== msgId));
-    } catch (err) {
-      onNotify('error', err instanceof Error ? err.message : 'Failed to delete message');
-    }
-  };
+  const registerMessageRef = useCallback((id: string, el: HTMLDivElement | null) => {
+    messageRefs.current[id] = el;
+  }, []);
+
+  const handleToggleActionToolbar = useCallback((id: string) => {
+    setActiveActionMsgId((cur) => (cur === id ? null : id));
+  }, []);
 
   const messageMap = useMemo(() => {
     const map = new Map<string, ChatMessage>();
@@ -587,7 +888,7 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
       onDragLeave={handleDragLeave}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
-      className="relative flex flex-col h-[calc(100vh-11.25rem)] md:h-[calc(100vh-7.5rem)] rounded-3xl overflow-hidden bg-white/90 dark:bg-[#090D16]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-white/10 shadow-[0_24px_60px_-16px_rgba(15,23,42,0.16)] dark:shadow-[0_28px_70px_-16px_rgba(0,0,0,0.92)]"
+      className="relative flex flex-col h-[calc(100vh-11.25rem)] md:h-[calc(100vh-7.5rem)] rounded-3xl overflow-hidden bg-[#FFFFFF] dark:bg-[#090909] border border-black/10 dark:border-white/10 shadow-[0_24px_60px_-16px_rgba(23,23,23,0.12)] dark:shadow-[0_28px_70px_-16px_rgba(0,0,0,0.92)]"
     >
       {/* Drag-and-Drop Upload Overlay */}
       <AnimatePresence>
@@ -596,13 +897,13 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
             initial={{opacity: 0}}
             animate={{opacity: 1}}
             exit={{opacity: 0}}
-            className="absolute inset-0 z-40 flex items-center justify-center bg-sky-50/90 dark:bg-[#090D16]/88 backdrop-blur-md border-2 border-dashed border-sky-500 dark:border-[#38BDF8] rounded-3xl p-6"
+            className="absolute inset-0 z-40 flex items-center justify-center bg-[#F7F7F7]/92 dark:bg-[#090909]/92 backdrop-blur-md border-2 border-dashed border-[#E6C200] dark:border-[#F5D900] rounded-3xl p-6"
           >
             <div className="text-center space-y-3">
-              <div className="mx-auto h-16 w-16 rounded-2xl bg-[#38BDF8]/15 border border-[#38BDF8]/40 flex items-center justify-center text-sky-600 dark:text-[#38BDF8]">
+              <div className="mx-auto h-16 w-16 rounded-2xl bg-[#E6C200]/16 dark:bg-[#F5D900]/16 border border-[#E6C200]/45 dark:border-[#F5D900]/45 flex items-center justify-center text-[#B89B00] dark:text-[#F5D900]">
                 <ImagePlus className="h-8 w-8" />
               </div>
-              <p className="text-base font-extrabold text-slate-900 dark:text-white">
+              <p className="text-base font-extrabold text-[#171717] dark:text-white">
                 {t.dropImageHint}
               </p>
             </div>
@@ -611,16 +912,16 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
       </AnimatePresence>
 
       {/* Studio Highfield Chat Header */}
-      <div className="relative z-20 px-4 sm:px-6 py-3.5 border-b border-slate-200/80 dark:border-white/10 bg-slate-50/75 dark:bg-[#0F172A]/80 backdrop-blur-xl flex items-center justify-between gap-3">
+      <div className="relative z-20 px-4 sm:px-6 py-3.5 border-b border-black/10 dark:border-white/10 bg-[#F7F7F7]/95 dark:bg-[#171717]/95 backdrop-blur-xl flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="h-10 w-10 rounded-2xl bg-gradient-to-br from-[#38BDF8]/18 to-[#818CF8]/20 border border-[#38BDF8]/35 flex items-center justify-center text-sky-600 dark:text-[#38BDF8] shadow-[0_0_20px_-6px_rgba(56,189,248,0.45)] shrink-0">
+          <div className="h-10 w-10 rounded-2xl bg-[#E6C200]/16 dark:bg-[#F5D900]/16 border border-[#E6C200]/45 dark:border-[#F5D900]/40 flex items-center justify-center text-[#B89B00] dark:text-[#F5D900] shrink-0">
             <MessageSquare className="h-5 w-5" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-base md:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
+            <h1 className="text-base md:text-lg font-extrabold tracking-tight text-[#171717] dark:text-white truncate">
               {t.chatTitle}
             </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400 hidden sm:block truncate">
+            <p className="text-xs text-[#777777] dark:text-[#A3A3A3] hidden sm:block truncate">
               {t.chatSubtitle}
             </p>
           </div>
@@ -643,10 +944,10 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
                       src={participant.avatar_url}
                       alt={participant.display_name}
                       referrerPolicy="no-referrer"
-                      className="h-7 w-7 rounded-full object-cover ring-2 ring-white dark:ring-[#0F172A]"
+                      className="h-7 w-7 rounded-full object-cover ring-2 ring-[#F7F7F7] dark:ring-[#171717]"
                     />
                   ) : (
-                    <div className="h-7 w-7 rounded-full bg-[#38BDF8]/20 text-sky-700 dark:text-[#38BDF8] ring-2 ring-white dark:ring-[#0F172A] flex items-center justify-center text-[10px] font-bold">
+                    <div className="h-7 w-7 rounded-full bg-[#E6C200]/22 dark:bg-[#F5D900]/20 text-[#171717] dark:text-[#F5D900] ring-2 ring-[#F7F7F7] dark:ring-[#171717] flex items-center justify-center text-[10px] font-bold">
                       {participant.display_name.slice(0, 2).toUpperCase()}
                     </div>
                   )}
@@ -658,9 +959,9 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
           <button
             type="button"
             onClick={() => setOnlineDrawerOpen((v) => !v)}
-            className="inline-flex items-center gap-2 rounded-2xl px-3 py-1.5 min-h-[38px] text-xs font-mono font-bold bg-emerald-500/10 hover:bg-emerald-500/18 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 hover:border-emerald-400/60 transition-all cursor-pointer tabular-nums"
+            className="inline-flex items-center gap-2 rounded-2xl px-3 py-1.5 min-h-[40px] text-xs font-mono font-bold bg-green-500/10 hover:bg-green-500/18 text-green-700 dark:text-green-400 border border-green-500/30 hover:border-green-500/55 transition-all cursor-pointer tabular-nums"
           >
-            <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.95)]" />
+            <span className="h-2 w-2 rounded-full bg-green-500" />
             <span>
               {onlineUserIds.size} {t.onlineNow}
             </span>
@@ -674,20 +975,21 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
                 animate={{opacity: 1, y: 0, scale: 1}}
                 exit={{opacity: 0, y: 6, scale: 0.96}}
                 transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
-                className="absolute top-full end-0 mt-2.5 w-72 max-w-[calc(100vw-2rem)] rounded-2xl bg-white/95 dark:bg-[#0F172A]/95 backdrop-blur-2xl border border-slate-200 dark:border-white/15 shadow-2xl p-3 z-50"
+                className="ds-popover absolute top-full end-0 mt-2.5 w-72 max-w-[calc(100vw-2rem)] p-3 z-50"
               >
-                <div className="flex items-center justify-between px-2 pb-2 mb-2 border-b border-slate-200/80 dark:border-white/10">
-                  <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900 dark:text-white">
-                    <Users className="h-3.5 w-3.5 text-[#38BDF8]" />
+                <div className="flex items-center justify-between px-2 pb-2 mb-2 border-b border-black/10 dark:border-white/10">
+                  <div className="flex items-center gap-2 text-xs font-extrabold text-[#171717] dark:text-white">
+                    <Users className="h-3.5 w-3.5 text-[#B89B00] dark:text-[#F5D900]" />
                     <span>{t.onlineUsersTitle}</span>
-                    <span className="font-mono text-emerald-600 dark:text-emerald-400 tabular-nums">
+                    <span className="font-mono text-green-600 dark:text-green-400 tabular-nums">
                       ({onlineParticipants.length})
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setOnlineDrawerOpen(false)}
-                    className="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                    aria-label={t.close}
+                    className="ds-icon-btn h-10 w-10 rounded-xl"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -702,7 +1004,7 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
                         setOnlineDrawerOpen(false);
                         setSelectedAuthor(member);
                       }}
-                      className="w-full flex items-center justify-between gap-2.5 rounded-xl px-2.5 py-2 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors text-start cursor-pointer"
+                      className="w-full min-h-[44px] flex items-center justify-between gap-2.5 rounded-xl px-2.5 py-2 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors text-start cursor-pointer"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div className="relative h-8 w-8 shrink-0">
@@ -714,18 +1016,18 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
                               className="h-8 w-8 rounded-full object-cover"
                             />
                           ) : (
-                            <div className="h-8 w-8 rounded-full bg-[#38BDF8]/15 text-sky-700 dark:text-[#38BDF8] flex items-center justify-center text-xs font-bold">
+                            <div className="h-8 w-8 rounded-full bg-[#E6C200]/18 dark:bg-[#F5D900]/18 text-[#171717] dark:text-[#F5D900] flex items-center justify-center text-xs font-bold">
                               {member.display_name.slice(0, 2).toUpperCase()}
                             </div>
                           )}
-                          <span className="absolute bottom-0 end-0 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-white dark:ring-[#0F172A]" />
+                          <span className="absolute bottom-0 end-0 h-2.5 w-2.5 rounded-full bg-green-500 ring-2 ring-[#FFFFFF] dark:ring-[#171717]" />
                         </div>
                         <div className="min-w-0">
-                          <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                          <p className="text-xs font-bold text-[#171717] dark:text-white truncate">
                             {member.display_name}
                           </p>
                           {member.username && (
-                            <p dir="ltr" className="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate">
+                            <p dir="ltr" className="text-[10px] font-mono text-[#777777] dark:text-[#A3A3A3] truncate">
                               @{member.username}
                             </p>
                           )}
@@ -734,8 +1036,8 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
                       <span
                         className={`text-[10px] font-bold shrink-0 ${
                           member.role === 'teacher'
-                            ? 'text-sky-600 dark:text-[#38BDF8]'
-                            : 'text-slate-500 dark:text-slate-400'
+                            ? 'text-[#B89B00] dark:text-[#F5D900]'
+                            : 'text-[#777777] dark:text-[#A3A3A3]'
                         }`}
                       >
                         {member.role === 'teacher' ? t.roleTeacher : t.roleStudent}
@@ -756,29 +1058,29 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
             initial={{height: 0, opacity: 0}}
             animate={{height: 'auto', opacity: 1}}
             exit={{height: 0, opacity: 0}}
-            className="overflow-hidden border-b border-[#38BDF8]/25 bg-sky-50/80 dark:bg-[#0F172A]/90 backdrop-blur-md"
+            className="overflow-hidden border-b border-[#E6C200]/30 dark:border-[#F5D900]/25 bg-[#E6C200]/10 dark:bg-[#F5D900]/10 backdrop-blur-md"
           >
             {pinnedMessages.slice(-2).map((pinned) => {
               const pinnedAuthor = authorMap.get(pinned.user_id);
               return (
                 <div
                   key={pinned.id}
-                  className="px-4 sm:px-6 py-2 flex items-center justify-between gap-3 border-b last:border-b-0 border-slate-200/60 dark:border-white/5"
+                  className="px-4 sm:px-6 py-2 flex items-center justify-between gap-3 border-b last:border-b-0 border-black/8 dark:border-white/8"
                 >
                   <button
                     type="button"
                     onClick={() => jumpToMessage(pinned.id)}
-                    className="flex-1 min-w-0 flex items-center gap-2.5 text-start group cursor-pointer"
+                    className="flex-1 min-w-0 min-h-[36px] flex items-center gap-2.5 text-start group cursor-pointer"
                   >
-                    <span className="h-6 w-6 rounded-lg bg-[#38BDF8]/15 text-sky-600 dark:text-[#38BDF8] flex items-center justify-center shrink-0">
+                    <span className="h-7 w-7 rounded-lg bg-[#E6C200]/20 dark:bg-[#F5D900]/20 text-[#B89B00] dark:text-[#F5D900] flex items-center justify-center shrink-0">
                       <Pin className="h-3.5 w-3.5" />
                     </span>
                     <div className="min-w-0">
-                      <span className="text-[11px] font-extrabold text-sky-700 dark:text-[#38BDF8]">
+                      <span className="text-[11px] font-extrabold text-[#B89B00] dark:text-[#F5D900]">
                         {t.pinnedMessagesLabel} · {pinnedAuthor?.display_name || 'Member'}
                       </span>
-                      <p className="text-xs text-slate-700 dark:text-slate-300 truncate group-hover:text-sky-600 dark:group-hover:text-[#38BDF8] transition-colors">
-                        {pinned.content.replace(/```[\s\S]*?```/g, '[Code]') || '[Image]'}
+                      <p className="text-xs text-[#171717] dark:text-[#E5E5E5] truncate group-hover:text-[#B89B00] dark:group-hover:text-[#F5D900] transition-colors">
+                        {getMessagePreviewText(pinned, t)}
                       </p>
                     </div>
                   </button>
@@ -787,9 +1089,9 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
                       type="button"
                       onClick={() => handleTogglePin(pinned)}
                       title={t.unpinMessage}
-                      className="h-7 w-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition cursor-pointer shrink-0"
+                      className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-[#777777] hover:text-red-600 dark:hover:text-red-400 hover:bg-red-500/10 transition cursor-pointer shrink-0"
                     >
-                      <PinOff className="h-3.5 w-3.5" />
+                      <PinOff className="h-4 w-4" />
                     </button>
                   )}
                 </div>
@@ -804,14 +1106,32 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
         <div
           ref={feedRef}
           onScroll={handleFeedScroll}
-          className="h-full overflow-y-auto px-3.5 py-5 sm:px-6 space-y-1.5"
+          className="h-full overflow-y-auto overscroll-contain px-3.5 py-5 sm:px-6 space-y-1.5"
         >
+          {!loading && hasMoreOlder && messages.length > 0 && (
+            <div className="flex justify-center pb-3">
+              <button
+                type="button"
+                disabled={loadingOlder}
+                onClick={handleLoadOlderMessages}
+                className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 min-h-[40px] text-xs font-bold bg-[#F7F7F7] dark:bg-[#171717] text-[#171717] dark:text-white border border-black/10 dark:border-white/10 hover:border-[#E6C200] dark:hover:border-[#F5D900] hover:text-[#B89B00] dark:hover:text-[#F5D900] transition-all cursor-pointer disabled:opacity-60"
+              >
+                {loadingOlder ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#B89B00] dark:text-[#F5D900]" />
+                ) : (
+                  <ChevronUp className="h-3.5 w-3.5 text-[#B89B00] dark:text-[#F5D900]" />
+                )}
+                <span>{loadingOlder ? t.loadingOlderMessages : t.loadOlderMessages}</span>
+              </button>
+            </div>
+          )}
+
           {loading ? (
             <div className="space-y-4 animate-pulse">
               {[1, 2, 3, 4].map((i) => (
                 <div
                   key={i}
-                  className={`h-16 w-2/3 rounded-2xl bg-slate-200/80 dark:bg-[#0F172A] ${
+                  className={`h-16 w-2/3 rounded-2xl bg-[#F7F7F7] dark:bg-[#171717] ${
                     i % 2 === 0 ? 'ms-auto' : ''
                   }`}
                 />
@@ -819,13 +1139,13 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
             </div>
           ) : messages.length === 0 ? (
             <div className="h-full min-h-[260px] flex flex-col items-center justify-center text-center px-4">
-              <div className="h-14 w-14 rounded-2xl bg-[#38BDF8]/12 border border-[#38BDF8]/30 flex items-center justify-center text-sky-600 dark:text-[#38BDF8] mb-4 shadow-[0_0_24px_-6px_rgba(56,189,248,0.45)]">
+              <div className="h-14 w-14 rounded-2xl bg-[#E6C200]/16 dark:bg-[#F5D900]/14 border border-[#E6C200]/40 dark:border-[#F5D900]/35 flex items-center justify-center text-[#B89B00] dark:text-[#F5D900] mb-4">
                 <MessageSquare className="h-6 w-6" />
               </div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+              <h2 className="text-base font-bold text-[#171717] dark:text-white">
                 {t.noMessagesTitle}
               </h2>
-              <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400 max-w-sm leading-relaxed">
+              <p className="mt-1.5 text-sm text-[#777777] dark:text-[#A3A3A3] max-w-sm leading-relaxed">
                 {t.noMessagesDesc}
               </p>
             </div>
@@ -837,19 +1157,8 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
                 role: 'student' as const,
                 avatar_url: '',
               };
-              const isOwn = msg.user_id === currentUser.id;
-              const isTeacherSender = sender.role === 'teacher';
-              const isOnline = onlineUserIds.has(msg.user_id);
-              const canDelete = currentUser.role === 'teacher' || isOwn;
-              const canEdit = isOwn && Boolean(msg.content);
-              const canPin = currentUser.role === 'teacher';
-              const parentMsg = msg.reply_to_id ? messageMap.get(msg.reply_to_id) : null;
-              const parentSender = parentMsg ? authorMap.get(parentMsg.user_id) : null;
-              const safeImgUrl = msg.image_url ? sanitizeHttpUrl(msg.image_url) : null;
-              const reactionsEntries = Object.entries(msg.reactions || {}).filter(
-                ([, users]) => Array.isArray(users) && users.length > 0,
-              );
-
+              const parentMsg = msg.reply_to_id ? messageMap.get(msg.reply_to_id) || null : null;
+              const parentSender = parentMsg ? authorMap.get(parentMsg.user_id) || null : null;
               const prevMsg = idx > 0 ? messages[idx - 1] : null;
               const msgDate = new Date(msg.created_at);
               const prevDate = prevMsg ? new Date(prevMsg.created_at) : null;
@@ -859,365 +1168,40 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
                 !isNewDay &&
                 prevMsg?.user_id === msg.user_id &&
                 msgDate.getTime() - new Date(prevMsg.created_at).getTime() < 3 * 60 * 1000;
-
-              const isHighlighted = highlightedMsgId === msg.id;
-              const showActionToolbar = activeActionMsgId === msg.id;
+              const isEditing = editingMsgId === msg.id;
 
               return (
-                <React.Fragment key={msg.id}>
-                  {isNewDay && (
-                    <div className="flex items-center gap-3 py-3">
-                      <div className="flex-1 h-px bg-slate-200/80 dark:bg-white/10" />
-                      <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500 tabular-nums">
-                        {msgDate.toLocaleDateString()}
-                      </span>
-                      <div className="flex-1 h-px bg-slate-200/80 dark:bg-white/10" />
-                    </div>
-                  )}
-
-                  <motion.div
-                    ref={(el) => {
-                      messageRefs.current[msg.id] = el;
-                    }}
-                    initial={{opacity: 0, y: 8}}
-                    animate={{opacity: 1, y: 0}}
-                    transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
-                    className={`group relative flex items-end gap-2.5 ${
-                      isOwn ? 'flex-row-reverse' : 'flex-row'
-                    } ${isGrouped ? 'mt-0.5' : 'mt-3.5'}`}
-                  >
-                    {/* Clickable Avatar */}
-                    <div className="relative h-9 w-9 shrink-0">
-                      {!isGrouped && (
-                        <button
-                          type="button"
-                          onClick={() => setSelectedAuthor(sender)}
-                          className="relative h-9 w-9 rounded-full cursor-pointer transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
-                        >
-                          {sender.avatar_url ? (
-                            <img
-                              src={sender.avatar_url}
-                              alt={sender.display_name}
-                              referrerPolicy="no-referrer"
-                              className={`h-9 w-9 rounded-full object-cover border ${
-                                isTeacherSender
-                                  ? 'border-[#38BDF8]/70 shadow-[0_0_12px_-2px_rgba(56,189,248,0.55)]'
-                                  : 'border-slate-200 dark:border-white/15'
-                              }`}
-                            />
-                          ) : (
-                            <div
-                              className={`h-9 w-9 rounded-full flex items-center justify-center text-xs font-extrabold border ${
-                                isTeacherSender
-                                  ? 'bg-[#38BDF8]/18 border-[#38BDF8]/50 text-sky-700 dark:text-[#38BDF8]'
-                                  : 'bg-indigo-500/12 border-indigo-400/30 text-indigo-700 dark:text-[#818CF8]'
-                              }`}
-                            >
-                              {(sender.display_name || 'U').slice(0, 2).toUpperCase()}
-                            </div>
-                          )}
-                          {isOnline && (
-                            <span
-                              title={t.onlineNow}
-                              className="absolute bottom-0 end-0 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-white dark:ring-[#090D16]"
-                            />
-                          )}
-                        </button>
-                      )}
-                    </div>
-
-                    {/* Message Bubble + Hover Action Dock */}
-                    <div
-                      className={`relative max-w-[84%] md:max-w-[68%] flex flex-col ${
-                        isOwn ? 'items-end' : 'items-start'
-                      }`}
-                    >
-                      {/* Floating Glass Action Bar (Hover on Desktop / Tap Trigger on Mobile) */}
-                      <div
-                        className={`mb-1 flex items-center gap-0.5 rounded-2xl px-1.5 py-1 bg-white/95 dark:bg-[#0F172A]/95 backdrop-blur-xl border border-slate-200/90 dark:border-white/15 shadow-lg transition-all duration-150 ${
-                          showActionToolbar
-                            ? 'opacity-100 pointer-events-auto translate-y-0'
-                            : 'opacity-0 pointer-events-none translate-y-1 md:group-hover:opacity-100 md:group-hover:pointer-events-auto md:group-hover:translate-y-0'
-                        }`}
-                      >
-                        {QUICK_EMOJIS.map((emoji) => {
-                          const reacted = (msg.reactions?.[emoji] || []).includes(currentUser.id);
-                          return (
-                            <button
-                              key={emoji}
-                              type="button"
-                              onClick={() => handleToggleReaction(msg, emoji)}
-                              className={`h-7 w-7 rounded-xl text-sm flex items-center justify-center transition-transform hover:scale-125 cursor-pointer ${
-                                reacted ? 'bg-[#38BDF8]/20' : 'hover:bg-slate-100 dark:hover:bg-white/10'
-                              }`}
-                            >
-                              {emoji}
-                            </button>
-                          );
-                        })}
-
-                        <span aria-hidden="true" className="mx-1 h-4 w-px bg-slate-200 dark:bg-white/15" />
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setReplyTo(msg);
-                            setActiveActionMsgId(null);
-                            inputRef.current?.focus();
-                          }}
-                          title={t.replyTo}
-                          className="h-7 px-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-[#38BDF8] hover:bg-slate-100 dark:hover:bg-white/10 flex items-center gap-1 text-[11px] font-semibold cursor-pointer"
-                        >
-                          <Reply className="h-3.5 w-3.5" />
-                        </button>
-
-                        {canEdit && (
-                          <button
-                            type="button"
-                            onClick={() => handleStartEdit(msg)}
-                            title={t.editMessage}
-                            className="h-7 px-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-[#818CF8] hover:bg-slate-100 dark:hover:bg-white/10 flex items-center gap-1 text-[11px] font-semibold cursor-pointer"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                        )}
-
-                        {canPin && (
-                          <button
-                            type="button"
-                            onClick={() => handleTogglePin(msg)}
-                            title={msg.is_pinned ? t.unpinMessage : t.pinMessage}
-                            className={`h-7 px-2 rounded-xl flex items-center gap-1 text-[11px] font-semibold cursor-pointer ${
-                              msg.is_pinned
-                                ? 'text-[#38BDF8] bg-[#38BDF8]/15'
-                                : 'text-slate-600 dark:text-slate-300 hover:text-[#38BDF8] hover:bg-slate-100 dark:hover:bg-white/10'
-                            }`}
-                          >
-                            {msg.is_pinned ? (
-                              <PinOff className="h-3.5 w-3.5" />
-                            ) : (
-                              <Pin className="h-3.5 w-3.5" />
-                            )}
-                          </button>
-                        )}
-
-                        {canDelete && (
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteMessage(msg.id)}
-                            title={t.deleteMessage}
-                            className="h-7 px-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-rose-500 hover:bg-rose-500/10 flex items-center gap-1 text-[11px] font-semibold cursor-pointer"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        )}
-                      </div>
-
-                      {/* Message Bubble Body */}
-                      <div
-                        onClick={() => {
-                          if (window.innerWidth < 768) {
-                            setActiveActionMsgId((cur) => (cur === msg.id ? null : msg.id));
-                          }
-                        }}
-                        className={`w-full rounded-2xl px-4 py-2.5 space-y-1.5 backdrop-blur-xl transition-all duration-200 ${
-                          isOwn
-                            ? 'bg-gradient-to-br from-sky-50 to-indigo-50/80 dark:from-[#38BDF8]/14 dark:to-[#818CF8]/14 border border-sky-200/90 dark:border-[#38BDF8]/30 text-slate-900 dark:text-white shadow-sm'
-                            : 'bg-slate-50/90 dark:bg-[#0F172A]/85 border border-slate-200/90 dark:border-white/10 text-slate-900 dark:text-slate-100 shadow-xs hover:border-slate-300 dark:hover:border-white/20'
-                        } ${
-                          isHighlighted
-                            ? 'ring-2 ring-[#38BDF8] shadow-[0_0_28px_-4px_rgba(56,189,248,0.65)]'
-                            : ''
-                        }`}
-                      >
-                        {!isGrouped && (
-                          <div className="flex items-center justify-between gap-4 text-[11px]">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setSelectedAuthor(sender);
-                              }}
-                              className="flex items-center gap-1.5 min-w-0 hover:underline cursor-pointer"
-                            >
-                              <span className="font-extrabold text-slate-900 dark:text-white truncate">
-                                {sender.display_name}
-                              </span>
-                              {isTeacherSender ? (
-                                <span className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-extrabold bg-gradient-to-r from-[#38BDF8]/20 to-[#818CF8]/25 text-sky-700 dark:text-[#38BDF8] border border-[#38BDF8]/35 shadow-[0_0_12px_-3px_rgba(56,189,248,0.5)] shrink-0">
-                                  <ShieldCheck className="h-2.5 w-2.5" />
-                                  <span>{t.roleTeacher}</span>
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-indigo-600 dark:text-[#818CF8] shrink-0">
-                                  <GraduationCap className="h-2.5 w-2.5" />
-                                  <span>{t.roleStudent}</span>
-                                </span>
-                              )}
-                            </button>
-
-                            <div className="flex items-center gap-1.5 font-mono text-[10px] text-slate-400 dark:text-slate-500 tabular-nums shrink-0">
-                              {msg.is_pinned && (
-                                <Pin className="h-3 w-3 text-[#38BDF8]" />
-                              )}
-                              <span>
-                                {msgDate.toLocaleTimeString([], {
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                })}
-                              </span>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Clickable Quoted Reply Preview */}
-                        {msg.reply_to_id && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (parentMsg) jumpToMessage(parentMsg.id);
-                            }}
-                            className="w-full text-start rounded-xl bg-black/[0.04] dark:bg-white/[0.05] hover:bg-black/[0.07] dark:hover:bg-white/[0.08] px-3 py-1.5 text-xs text-slate-600 dark:text-slate-300 border-s-2 border-[#38BDF8] transition-colors cursor-pointer"
-                          >
-                            <span className="font-bold text-sky-700 dark:text-[#38BDF8]">
-                              {parentSender?.display_name || 'Member'}:{' '}
-                            </span>
-                            <span className="line-clamp-1">
-                              {parentMsg
-                                ? parentMsg.content.replace(/```[\s\S]*?```/g, '[Code]') || '[Image]'
-                                : t.quotedMessageMissing}
-                            </span>
-                          </button>
-                        )}
-
-                        {/* Attached Image */}
-                        {safeImgUrl && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setLightboxUrl(safeImgUrl);
-                            }}
-                            className="block rounded-xl overflow-hidden border border-slate-200 dark:border-white/10 hover:opacity-95 transition-opacity cursor-zoom-in"
-                          >
-                            <img
-                              src={safeImgUrl}
-                              alt="Chat attachment"
-                              referrerPolicy="no-referrer"
-                              className="max-h-64 object-cover"
-                            />
-                          </button>
-                        )}
-
-                        {/* Message Content OR Inline Editor */}
-                        {editingMsgId === msg.id ? (
-                          <div
-                            onClick={(e) => e.stopPropagation()}
-                            className="space-y-2 pt-1"
-                          >
-                            <textarea
-                              rows={3}
-                              value={editingText}
-                              onChange={(e) => setEditingText(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Escape') setEditingMsgId(null);
-                                if (e.key === 'Enter' && !e.shiftKey) {
-                                  e.preventDefault();
-                                  handleSaveEdit(msg);
-                                }
-                              }}
-                              className="w-full rounded-xl bg-white dark:bg-[#090D16] border border-[#38BDF8]/50 px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none"
-                            />
-                            <div className="flex items-center justify-end gap-2">
-                              <button
-                                type="button"
-                                onClick={() => setEditingMsgId(null)}
-                                className="rounded-lg px-3 py-1 text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer"
-                              >
-                                {t.cancel}
-                              </button>
-                              <button
-                                type="button"
-                                disabled={savingEdit}
-                                onClick={() => handleSaveEdit(msg)}
-                                className="inline-flex items-center gap-1 rounded-lg px-3 py-1 text-xs font-bold bg-[#38BDF8] text-[#090D16] hover:brightness-110 cursor-pointer disabled:opacity-50"
-                              >
-                                {savingEdit ? (
-                                  <Loader2 className="h-3 w-3 animate-spin" />
-                                ) : (
-                                  <Check className="h-3 w-3" />
-                                )}
-                                <span>{t.save}</span>
-                              </button>
-                            </div>
-                          </div>
-                        ) : (
-                          msg.content && (
-                            <MessageContentRenderer
-                              content={msg.content}
-                              copyLabel={t.copyCode}
-                              copiedLabel={t.copiedCode}
-                            />
-                          )
-                        )}
-
-                        {/* Footer row: Quick Mobile Action Toggle + Edited tag + Grouped Timestamp */}
-                        <div className="flex items-center justify-between gap-3 pt-0.5 text-[10px] text-slate-400 dark:text-slate-500">
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setActiveActionMsgId((cur) => (cur === msg.id ? null : msg.id));
-                              }}
-                              aria-label={t.reactWithEmoji}
-                              className="md:hidden inline-flex items-center gap-1 hover:text-[#38BDF8] transition-colors cursor-pointer"
-                            >
-                              <SmilePlus className="h-3.5 w-3.5" />
-                            </button>
-                            {msg.edited_at && (
-                              <span className="italic opacity-80">({t.editedTag})</span>
-                            )}
-                          </div>
-
-                          {isGrouped && (
-                            <span className="font-mono tabular-nums">
-                              {msgDate.toLocaleTimeString([], {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Emoji Reaction Pills */}
-                      {reactionsEntries.length > 0 && (
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5 px-1">
-                          {reactionsEntries.map(([emoji, users]) => {
-                            const hasReacted = users.includes(currentUser.id);
-                            return (
-                              <button
-                                key={emoji}
-                                type="button"
-                                onClick={() => handleToggleReaction(msg, emoji)}
-                                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-mono font-bold border transition-all cursor-pointer tabular-nums ${
-                                  hasReacted
-                                    ? 'bg-[#38BDF8]/18 border-[#38BDF8]/55 text-sky-700 dark:text-[#38BDF8] shadow-[0_0_12px_-3px_rgba(56,189,248,0.45)]'
-                                    : 'bg-white/90 dark:bg-[#0F172A]/90 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-[#38BDF8]/40'
-                                }`}
-                              >
-                                <span>{emoji}</span>
-                                <span className="text-[11px]">{users.length}</span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  </motion.div>
-                </React.Fragment>
+                <ChatMessageItem
+                  key={msg.id}
+                  msg={msg}
+                  sender={sender}
+                  parentMsg={parentMsg}
+                  parentSender={parentSender}
+                  currentUserId={currentUser.id}
+                  currentUserRole={currentUser.role}
+                  isOnline={onlineUserIds.has(msg.user_id)}
+                  isNewDay={isNewDay}
+                  isGrouped={isGrouped}
+                  isHighlighted={highlightedMsgId === msg.id}
+                  showActionToolbar={activeActionMsgId === msg.id}
+                  isEditing={isEditing}
+                  editingText={isEditing ? editingText : ''}
+                  savingEdit={isEditing ? savingEdit : false}
+                  t={t}
+                  registerRef={registerMessageRef}
+                  onSelectAuthor={setSelectedAuthor}
+                  onJumpToMessage={jumpToMessage}
+                  onToggleReaction={handleToggleReaction}
+                  onReply={handleReplyMessage}
+                  onStartEdit={handleStartEdit}
+                  onEditingTextChange={setEditingText}
+                  onCancelEdit={handleCancelEdit}
+                  onSaveEdit={handleSaveEdit}
+                  onTogglePin={handleTogglePin}
+                  onDelete={handleDeleteMessage}
+                  onToggleActionToolbar={handleToggleActionToolbar}
+                  onOpenLightbox={setLightboxUrl}
+                />
               );
             })
           )}
@@ -1235,11 +1219,11 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
               transition={{duration: 0.18}}
               onClick={() => scrollToBottom('smooth')}
               aria-label={t.scrollToBottom}
-              className="absolute bottom-4 end-4 z-20 inline-flex items-center gap-2 rounded-full h-10 px-3.5 bg-white/95 dark:bg-[#0F172A]/95 backdrop-blur-xl border border-[#38BDF8]/45 text-slate-900 dark:text-white shadow-[0_12px_28px_-6px_rgba(56,189,248,0.4)] hover:scale-105 active:scale-95 transition-transform cursor-pointer"
+              className="ds-popover absolute bottom-4 end-4 z-20 inline-flex items-center gap-2 rounded-full min-h-[40px] min-w-[40px] px-3.5 border border-[#E6C200]/55 dark:border-[#F5D900]/55 text-[#171717] dark:text-white hover:scale-105 active:scale-95 transition-transform cursor-pointer"
             >
-              <ChevronDown className="h-4 w-4 text-[#38BDF8]" />
+              <ChevronDown className="h-4 w-4 text-[#B89B00] dark:text-[#F5D900]" />
               {unreadWhileScrolled > 0 && (
-                <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-gradient-to-r from-[#38BDF8] to-[#818CF8] text-[#090D16] font-mono text-[11px] font-extrabold flex items-center justify-center tabular-nums">
+                <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-[#E6C200] dark:bg-[#F5D900] text-[#171717] dark:text-[#090909] font-mono text-[11px] font-extrabold flex items-center justify-center tabular-nums">
                   {unreadWhileScrolled}
                 </span>
               )}
@@ -1255,12 +1239,12 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
             initial={{height: 0, opacity: 0}}
             animate={{height: 'auto', opacity: 1}}
             exit={{height: 0, opacity: 0}}
-            className="overflow-hidden px-5 py-1.5 bg-slate-50/75 dark:bg-[#0F172A]/75 border-t border-slate-200/60 dark:border-white/5 flex items-center gap-2 text-xs text-sky-700 dark:text-[#38BDF8]"
+            className="overflow-hidden px-5 py-1.5 bg-[#F7F7F7] dark:bg-[#171717] border-t border-black/10 dark:border-white/10 flex items-center gap-2 text-xs text-[#B89B00] dark:text-[#F5D900]"
           >
             <span className="flex items-center gap-1" aria-hidden="true">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#38BDF8] animate-bounce [animation-delay:-0.25s]" />
-              <span className="h-1.5 w-1.5 rounded-full bg-[#38BDF8] animate-bounce [animation-delay:-0.12s]" />
-              <span className="h-1.5 w-1.5 rounded-full bg-[#818CF8] animate-bounce" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#E6C200] dark:bg-[#F5D900] animate-bounce [animation-delay:-0.25s]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#E6C200] dark:bg-[#F5D900] animate-bounce [animation-delay:-0.12s]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#E6C200] dark:bg-[#F5D900] animate-bounce" />
             </span>
             <span className="font-semibold truncate">
               {typingUsers.length === 1
@@ -1274,24 +1258,24 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
       {/* Composer */}
       <form
         onSubmit={handleSend}
-        className="p-3 md:p-4 border-t border-slate-200/80 dark:border-white/10 space-y-2.5 bg-slate-50/90 dark:bg-[#0F172A]/90 backdrop-blur-xl"
+        className="p-3 md:p-4 border-t border-black/10 dark:border-white/10 space-y-2.5 bg-[#F7F7F7]/95 dark:bg-[#171717]/95 backdrop-blur-xl"
       >
         {replyTo && (
-          <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#38BDF8]/10 border border-[#38BDF8]/35 px-3.5 py-2 text-xs">
-            <div className="min-w-0 flex items-center gap-2 border-s-2 border-[#38BDF8] ps-2.5">
-              <span className="truncate text-slate-700 dark:text-slate-200">
+          <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#E6C200]/12 dark:bg-[#F5D900]/12 border border-[#E6C200]/40 dark:border-[#F5D900]/35 px-3.5 py-2 text-xs">
+            <div className="min-w-0 flex items-center gap-2 border-s-2 border-[#E6C200] dark:border-[#F5D900] ps-2.5">
+              <span className="truncate text-[#171717] dark:text-[#E5E5E5]">
                 {t.replyTo}{' '}
-                <strong className="text-sky-700 dark:text-[#38BDF8]">
+                <strong className="text-[#B89B00] dark:text-[#F5D900]">
                   {authorMap.get(replyTo.user_id)?.display_name || 'Member'}
                 </strong>
-                : {replyTo.content.replace(/```[\s\S]*?```/g, '[Code]') || '[Image]'}
+                : {getMessagePreviewText(replyTo, t)}
               </span>
             </div>
             <button
               type="button"
               onClick={() => setReplyTo(null)}
               aria-label={t.cancelReply}
-              className="text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+              className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-[#777777] hover:text-[#171717] dark:text-[#A3A3A3] dark:hover:text-white cursor-pointer shrink-0"
             >
               <X className="h-4 w-4" />
             </button>
@@ -1304,79 +1288,154 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
               src={pendingImageUrl}
               alt="Upload preview"
               referrerPolicy="no-referrer"
-              className="h-20 w-20 rounded-xl object-cover border border-[#38BDF8]/60 shadow-md"
+              className="h-20 w-20 rounded-xl object-cover border border-[#E6C200] dark:border-[#F5D900] shadow-md"
             />
             <button
               type="button"
               onClick={() => setPendingImageUrl(null)}
-              className="absolute -top-2 -end-2 h-6 w-6 rounded-full bg-rose-500 text-white flex items-center justify-center shadow cursor-pointer"
+              aria-label={t.close}
+              className="absolute -top-2 -end-2 h-7 w-7 rounded-full bg-red-600 text-white flex items-center justify-center shadow cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
         )}
 
-        <div className="flex items-center gap-2">
-          {canUploadImages && (
-            <>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleImagePick}
-                className="hidden"
-              />
+        {isRecording ? (
+          <div className="flex items-center gap-2.5 min-h-[44px] rounded-2xl bg-[#FFFFFF] dark:bg-[#090909] border border-red-500/45 px-2.5 py-1">
+            <button
+              type="button"
+              onClick={handleCancelRecording}
+              aria-label={t.cancelRecording}
+              title={t.cancelRecording}
+              className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-red-600 dark:text-red-400 hover:bg-red-500/12 transition-colors cursor-pointer shrink-0"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+
+            <div className="flex-1 min-w-0 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="h-2.5 w-2.5 rounded-full bg-red-500 animate-pulse shrink-0" />
+                <span className="font-mono text-sm font-extrabold text-[#171717] dark:text-white tabular-nums shrink-0">
+                  {formatAudioSeconds(recordingSeconds)}
+                </span>
+                <span className="hidden sm:inline text-xs font-semibold text-[#777777] dark:text-[#A3A3A3] truncate">
+                  {t.recordingLabel}
+                </span>
+              </div>
+
+              {/* Lightweight GPU-only animated audio wave bars */}
+              <div aria-hidden="true" className="flex items-center gap-1 h-6 pe-1">
+                {RECORDING_WAVE_DELAYS.map((delay, idx) => (
+                  <motion.span
+                    key={idx}
+                    animate={{scaleY: [0.35, 1, 0.45, 0.85, 0.35]}}
+                    transition={{
+                      duration: 0.9,
+                      repeat: Infinity,
+                      ease: 'easeInOut',
+                      delay,
+                    }}
+                    className="w-1 h-5 rounded-full bg-[#E6C200] dark:bg-[#F5D900] origin-center"
+                  />
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleSendRecording}
+              aria-label={t.sendVoice}
+              title={t.sendVoice}
+              className="liquid-btn liquid-btn-primary min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-4 font-extrabold text-xs sm:text-sm cursor-pointer shrink-0"
+            >
+              <Send className="h-4 w-4 rtl:rotate-180" />
+              <span className="hidden sm:inline">{t.sendVoice}</span>
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            {canUploadImages && (
+              <>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImagePick}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploadingImage || uploadingVoice}
+                  aria-label={t.uploadImage}
+                  title={t.uploadImage}
+                  className="ds-icon-btn min-h-[44px] min-w-[44px] rounded-2xl disabled:opacity-50"
+                >
+                  {uploadingImage ? (
+                    <Loader2 className="h-5 w-5 animate-spin text-[#B89B00] dark:text-[#F5D900]" />
+                  ) : (
+                    <ImagePlus className="h-5 w-5" />
+                  )}
+                </button>
+              </>
+            )}
+
+            {/* Code Snippet Sharing Button </> */}
+            <button
+              type="button"
+              onClick={() => setCodeModalOpen(true)}
+              disabled={uploadingVoice}
+              aria-label={t.shareCodeSnippet}
+              title={t.shareCodeSnippet}
+              className="ds-icon-btn min-h-[44px] min-w-[44px] rounded-2xl text-[#B89B00] dark:text-[#F5D900] disabled:opacity-50"
+            >
+              <Code2 className="h-5 w-5" />
+            </button>
+
+            <input
+              ref={inputRef}
+              type="text"
+              value={text}
+              disabled={uploadingVoice}
+              onChange={(e) => handleComposerTextChange(e.target.value)}
+              onPaste={handlePaste}
+              placeholder={uploadingVoice ? t.uploadingVoice : t.messagePlaceholder}
+              className="ds-input flex-1 min-h-[44px] rounded-2xl px-4 text-base sm:text-sm disabled:opacity-70"
+            />
+
+            {text.trim() || pendingImageUrl ? (
+              <button
+                type="submit"
+                disabled={sending || uploadingVoice}
+                aria-label={t.send}
+                className="liquid-btn liquid-btn-primary min-h-[44px] inline-flex items-center gap-2 rounded-2xl px-4 md:px-5 font-extrabold text-sm disabled:opacity-50 cursor-pointer shrink-0"
+              >
+                {sending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Send className="h-4 w-4 rtl:rotate-180" />
+                )}
+                <span className="hidden sm:inline">{t.send}</span>
+              </button>
+            ) : (
               <button
                 type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploadingImage}
-                aria-label={t.uploadImage}
-                title={t.uploadImage}
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-2xl bg-white dark:bg-[#090D16] border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200 hover:border-[#38BDF8]/60 hover:text-sky-600 dark:hover:text-[#38BDF8] transition-all cursor-pointer shrink-0"
+                onClick={handleStartRecording}
+                disabled={uploadingVoice || sending}
+                aria-label={t.recordVoice}
+                title={t.recordVoice}
+                className="liquid-btn liquid-btn-primary min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-2 rounded-2xl px-3.5 md:px-4 font-extrabold text-sm disabled:opacity-60 cursor-pointer shrink-0"
               >
-                {uploadingImage ? (
-                  <Loader2 className="h-5 w-5 animate-spin text-[#38BDF8]" />
+                {uploadingVoice ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <ImagePlus className="h-5 w-5" />
+                  <Mic className="h-5 w-5" />
                 )}
               </button>
-            </>
-          )}
-
-          {/* Code Snippet Sharing Button </> */}
-          <button
-            type="button"
-            onClick={() => setCodeModalOpen(true)}
-            aria-label={t.shareCodeSnippet}
-            title={t.shareCodeSnippet}
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-2xl bg-white dark:bg-[#090D16] border border-slate-200 dark:border-white/10 text-indigo-600 dark:text-[#818CF8] hover:border-[#818CF8]/70 hover:bg-indigo-50/70 dark:hover:bg-[#818CF8]/12 transition-all cursor-pointer shrink-0"
-          >
-            <Code2 className="h-5 w-5" />
-          </button>
-
-          <input
-            ref={inputRef}
-            type="text"
-            value={text}
-            onChange={(e) => handleComposerTextChange(e.target.value)}
-            onPaste={handlePaste}
-            placeholder={t.messagePlaceholder}
-            className="flex-1 min-h-[44px] rounded-2xl bg-white dark:bg-[#090D16] border border-slate-200 dark:border-white/10 px-4 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-sky-500 dark:focus:border-[#38BDF8] focus:ring-2 focus:ring-[#38BDF8]/20 focus:outline-none transition-all"
-          />
-
-          <button
-            type="submit"
-            disabled={sending || (!text.trim() && !pendingImageUrl)}
-            className="min-h-[44px] inline-flex items-center gap-2 rounded-2xl px-4 md:px-5 font-extrabold text-sm bg-gradient-to-r from-sky-500 to-indigo-600 dark:from-[#38BDF8] dark:to-[#818CF8] text-white dark:text-[#090D16] shadow-[0_10px_24px_-6px_rgba(56,189,248,0.45)] hover:brightness-110 active:scale-95 transition-all disabled:opacity-50 cursor-pointer shrink-0"
-          >
-            {sending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Send className="h-4 w-4 rtl:rotate-180" />
             )}
-            <span className="hidden sm:inline">{t.send}</span>
-          </button>
-        </div>
+          </div>
+        )}
       </form>
 
       {/* Code Snippet Composer Modal */}
@@ -1386,47 +1445,48 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
             initial={{opacity: 0}}
             animate={{opacity: 1}}
             exit={{opacity: 0}}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#090D16]/75 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
           >
             <motion.form
               initial={{opacity: 0, y: 14, scale: 0.96}}
               animate={{opacity: 1, y: 0, scale: 1}}
               exit={{opacity: 0, y: 10, scale: 0.96}}
               onSubmit={handleSendCodeSnippet}
-              className="w-full max-w-lg rounded-3xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-white/15 shadow-2xl p-6 space-y-4"
+              className="ds-popover w-full max-w-lg rounded-3xl p-6 space-y-4"
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="h-9 w-9 rounded-xl bg-[#818CF8]/15 border border-[#818CF8]/35 flex items-center justify-center text-indigo-600 dark:text-[#818CF8]">
+                  <div className="h-9 w-9 rounded-xl bg-[#E6C200]/16 dark:bg-[#F5D900]/14 border border-[#E6C200]/40 dark:border-[#F5D900]/35 flex items-center justify-center text-[#B89B00] dark:text-[#F5D900]">
                     <Code2 className="h-5 w-5" />
                   </div>
-                  <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
+                  <h2 className="text-base font-extrabold text-[#171717] dark:text-white">
                     {t.shareCodeSnippet}
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => setCodeModalOpen(false)}
-                  className="h-8 w-8 rounded-xl bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer"
+                  aria-label={t.close}
+                  className="ds-icon-btn h-10 w-10 rounded-xl"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-bold text-[#171717] dark:text-[#E5E5E5] mb-1.5">
                   {t.codeLanguageLabel}
                 </label>
-                <div className="flex items-center gap-2 p-1 rounded-xl bg-slate-100 dark:bg-[#090D16] border border-slate-200 dark:border-white/10">
+                <div className="flex items-center gap-2 p-1 rounded-xl bg-[#F7F7F7] dark:bg-[#090909] border border-black/10 dark:border-white/10">
                   {CODE_LANGUAGES.map((lang) => (
                     <button
                       key={lang}
                       type="button"
                       onClick={() => setCodeLang(lang)}
-                      className={`flex-1 py-1.5 rounded-lg font-mono text-xs font-bold uppercase transition-all cursor-pointer ${
+                      className={`flex-1 min-h-[36px] py-1.5 rounded-lg font-mono text-xs font-bold uppercase transition-all cursor-pointer ${
                         codeLang === lang
-                          ? 'bg-gradient-to-r from-[#38BDF8] to-[#818CF8] text-[#090D16] shadow'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                          ? 'bg-[#E6C200] dark:bg-[#F5D900] text-[#171717] dark:text-[#090909] shadow-xs'
+                          : 'text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-white'
                       }`}
                     >
                       {lang === 'javascript' ? 'JS' : lang}
@@ -1440,7 +1500,7 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
                 value={codeCaption}
                 onChange={(e) => setCodeCaption(e.target.value)}
                 placeholder={t.codeCaptionPlaceholder}
-                className="w-full min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#090D16] border border-slate-200 dark:border-white/10 px-3.5 text-sm text-slate-900 dark:text-white focus:border-[#38BDF8] focus:outline-none"
+                className="ds-input w-full min-h-[44px] rounded-xl px-3.5 text-base sm:text-sm"
               />
 
               <textarea
@@ -1450,21 +1510,21 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
                 value={codeBody}
                 onChange={(e) => setCodeBody(e.target.value)}
                 placeholder={t.codeContentPlaceholder}
-                className="w-full rounded-2xl bg-[#090D16] border border-slate-700/70 p-3.5 font-mono text-xs text-slate-100 placeholder:text-slate-500 focus:border-[#38BDF8] focus:outline-none leading-relaxed"
+                className="w-full rounded-2xl bg-[#090909] border border-white/15 p-3.5 font-mono text-xs text-white placeholder:text-[#777777] focus:border-[#F5D900] focus:outline-none leading-relaxed"
               />
 
               <div className="flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setCodeModalOpen(false)}
-                  className="min-h-[42px] rounded-xl px-4 text-xs font-bold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-white cursor-pointer"
+                  className="liquid-btn liquid-btn-glass min-h-[42px] rounded-xl px-4 text-xs font-bold cursor-pointer"
                 >
                   {t.cancel}
                 </button>
                 <button
                   type="submit"
                   disabled={sending || !codeBody.trim()}
-                  className="min-h-[42px] inline-flex items-center gap-2 rounded-xl px-5 text-xs font-extrabold bg-gradient-to-r from-[#38BDF8] to-[#818CF8] text-[#090D16] hover:brightness-110 disabled:opacity-50 cursor-pointer"
+                  className="liquid-btn liquid-btn-primary min-h-[42px] inline-flex items-center gap-2 rounded-xl px-5 text-xs font-extrabold disabled:opacity-50 cursor-pointer"
                 >
                   {sending ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -1495,13 +1555,13 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
             animate={{opacity: 1}}
             exit={{opacity: 0}}
             onClick={() => setLightboxUrl(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#090D16]/90 backdrop-blur-md p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-4"
           >
             <button
               type="button"
               onClick={() => setLightboxUrl(null)}
               aria-label={t.close}
-              className="fixed top-4 end-4 min-h-[42px] min-w-[42px] flex items-center justify-center rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 text-white cursor-pointer"
+              className="fixed top-4 end-4 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 text-white cursor-pointer"
             >
               <X className="h-5 w-5" />
             </button>

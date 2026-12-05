@@ -143,10 +143,10 @@ export const PdfLessonViewer: React.FC<PdfLessonViewerProps> = ({
   return (
     <div className="flex flex-col">
       {/* Top Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 sm:px-5 py-3 border-b border-slate-200 dark:border-white/10 bg-white/60 dark:bg-white/[0.02]">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 sm:px-5 py-3 border-b border-black/10 dark:border-white/10 bg-[#F7F7F7] dark:bg-[#171717]">
         <div className="flex items-center gap-2 min-w-0">
-          <FileText className="h-4 w-4 text-lime-700 dark:text-[#d1fe17] shrink-0" />
-          <span className="text-xs font-mono text-slate-600 dark:text-zinc-300 truncate max-w-[220px] sm:max-w-xs">
+          <FileText className="h-4 w-4 text-[#B89B00] dark:text-[#F5D900] shrink-0" />
+          <span className="text-xs font-mono text-[#777777] dark:text-[#A3A3A3] truncate max-w-[220px] sm:max-w-xs">
             {fileName || title}
           </span>
         </div>
@@ -156,17 +156,17 @@ export const PdfLessonViewer: React.FC<PdfLessonViewerProps> = ({
             <button
               type="button"
               onClick={() => setViewerMode((m) => (m === 'blob' ? 'google' : 'blob'))}
-              className="liquid-btn liquid-btn-glass min-h-[38px] inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap"
+              className="liquid-btn liquid-btn-glass min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap"
               title={viewerMode === 'blob' ? t.googleViewerMode : t.directPdfMode}
             >
               {viewerMode === 'blob' ? (
                 <>
-                  <Globe className="h-3.5 w-3.5 text-sky-500 dark:text-sky-400" />
+                  <Globe className="h-3.5 w-3.5 text-[#B89B00] dark:text-[#F5D900]" />
                   <span>{t.googleViewerMode}</span>
                 </>
               ) : (
                 <>
-                  <RefreshCw className="h-3.5 w-3.5 text-lime-700 dark:text-[#d1fe17]" />
+                  <RefreshCw className="h-3.5 w-3.5 text-[#B89B00] dark:text-[#F5D900]" />
                   <span>{t.directPdfMode}</span>
                 </>
               )}
@@ -177,7 +177,7 @@ export const PdfLessonViewer: React.FC<PdfLessonViewerProps> = ({
             href={safePdfUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="liquid-btn liquid-btn-glass min-h-[38px] inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap"
+            className="liquid-btn liquid-btn-glass min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap"
           >
             <ExternalLink className="h-3.5 w-3.5" />
             <span>{t.openInNewTab}</span>
@@ -187,7 +187,7 @@ export const PdfLessonViewer: React.FC<PdfLessonViewerProps> = ({
             type="button"
             onClick={() => void handleDownload()}
             disabled={downloading}
-            className="liquid-btn liquid-btn-primary min-h-[38px] inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-bold disabled:opacity-60 whitespace-nowrap"
+            className="liquid-btn liquid-btn-primary min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-bold disabled:opacity-60 whitespace-nowrap"
           >
             {downloading ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -202,11 +202,11 @@ export const PdfLessonViewer: React.FC<PdfLessonViewerProps> = ({
       </div>
 
       {/* Sandboxed-free Iframe PDF Viewport (Blob primary, Google Docs Viewer fallback) */}
-      <div className={`relative bg-slate-100 dark:bg-[#090a0c] w-full ${heightClassName}`}>
+      <div className={`relative bg-[#F7F7F7] dark:bg-[#090909] w-full ${heightClassName}`}>
         {loadingBlob && viewerMode === 'blob' ? (
           <div className="h-full w-full flex flex-col items-center justify-center gap-3 p-6 text-center">
-            <Loader2 className="h-8 w-8 animate-spin text-lime-700 dark:text-[#d1fe17]" />
-            <p className="text-xs font-semibold text-slate-600 dark:text-zinc-300">
+            <Loader2 className="h-8 w-8 animate-spin text-[#E6C200] dark:text-[#F5D900]" />
+            <p className="text-xs font-semibold text-[#777777] dark:text-[#A3A3A3]">
               {t.loadingPdf}
             </p>
           </div>
@@ -215,12 +215,12 @@ export const PdfLessonViewer: React.FC<PdfLessonViewerProps> = ({
             key={`${viewerMode}-${activeIframeSrc}`}
             title={title}
             src={activeIframeSrc}
-            className="w-full h-full border-0 bg-white dark:bg-[#090a0c] block"
+            className="w-full h-full border-0 bg-[#FFFFFF] dark:bg-[#090909] block"
           />
         ) : (
           <div className="h-full w-full flex flex-col items-center justify-center gap-3 p-6 text-center">
-            <FileText className="h-10 w-10 text-lime-700 dark:text-[#d1fe17]" />
-            <p className="text-sm font-semibold text-slate-700 dark:text-zinc-200">
+            <FileText className="h-10 w-10 text-[#E6C200] dark:text-[#F5D900]" />
+            <p className="text-sm font-semibold text-[#171717] dark:text-white">
               {fileName || title}
             </p>
           </div>
@@ -228,8 +228,8 @@ export const PdfLessonViewer: React.FC<PdfLessonViewerProps> = ({
       </div>
 
       {/* Persistent Bottom Quick-Action Bar (Essential for Mobile & Blocked Embeds) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-3 border-t border-slate-200 dark:border-white/10 bg-slate-50/90 dark:bg-[#0b0d10]">
-        <span className="text-xs text-slate-500 dark:text-zinc-400">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-3 border-t border-black/10 dark:border-white/10 bg-[#F7F7F7] dark:bg-[#171717]">
+        <span className="text-xs text-[#777777] dark:text-[#A3A3A3]">
           {viewerMode === 'google' ? t.googleViewerHint : t.pdfFallbackHint}
         </span>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -237,7 +237,7 @@ export const PdfLessonViewer: React.FC<PdfLessonViewerProps> = ({
             href={safePdfUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="liquid-btn liquid-btn-glass min-h-[38px] inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap"
+            className="liquid-btn liquid-btn-glass min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap"
           >
             <ExternalLink className="h-3.5 w-3.5" />
             <span>{t.openInNewTab}</span>
@@ -246,7 +246,7 @@ export const PdfLessonViewer: React.FC<PdfLessonViewerProps> = ({
             type="button"
             onClick={() => void handleDownload()}
             disabled={downloading}
-            className="liquid-btn liquid-btn-primary min-h-[38px] inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-bold disabled:opacity-60 whitespace-nowrap"
+            className="liquid-btn liquid-btn-primary min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-bold disabled:opacity-60 whitespace-nowrap"
           >
             <Download className="h-3.5 w-3.5" />
             <span>{t.downloadPdf}</span>

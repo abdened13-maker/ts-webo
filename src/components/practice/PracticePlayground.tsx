@@ -52,10 +52,9 @@ body {
   padding: 1.5rem;
   display: grid;
   place-items: center;
-  background: radial-gradient(circle at top right, rgba(56, 189, 248, 0.16), transparent 48%),
-    radial-gradient(circle at bottom left, rgba(129, 140, 248, 0.16), transparent 48%),
-    #090d16;
-  color: #f8fafc;
+  background: radial-gradient(circle at top right, rgba(245, 217, 0, 0.14), transparent 48%),
+    #090909;
+  color: #ffffff;
   font-family: system-ui, -apple-system, sans-serif;
 }
 
@@ -63,9 +62,8 @@ body {
   width: min(100%, 420px);
   padding: 2rem;
   border-radius: 1.5rem;
-  border: 1px solid rgba(56, 189, 248, 0.28);
-  background: rgba(15, 23, 42, 0.84);
-  backdrop-filter: blur(16px);
+  border: 1px solid rgba(245, 217, 0, 0.35);
+  background: #171717;
   box-shadow: 0 24px 48px -18px rgba(0, 0, 0, 0.6);
   text-align: center;
 }
@@ -77,9 +75,9 @@ body {
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: #38bdf8;
-  background: rgba(56, 189, 248, 0.12);
-  border: 1px solid rgba(56, 189, 248, 0.3);
+  color: #f5d900;
+  background: rgba(245, 217, 0, 0.14);
+  border: 1px solid rgba(245, 217, 0, 0.35);
 }
 
 h1 {
@@ -89,7 +87,7 @@ h1 {
 
 p {
   margin: 0;
-  color: #94a3b8;
+  color: #a3a3a3;
   font-size: 0.92rem;
   line-height: 1.6;
 }
@@ -99,8 +97,8 @@ button {
   padding: 0.75rem 1.4rem;
   border: 0;
   border-radius: 0.875rem;
-  background: linear-gradient(135deg, #38bdf8, #818cf8);
-  color: #090d16;
+  background: #f5d900;
+  color: #090909;
   font-weight: 700;
   cursor: pointer;
   transition: transform 150ms ease, box-shadow 150ms ease;
@@ -108,7 +106,7 @@ button {
 
 button:hover {
   transform: translateY(-1px);
-  box-shadow: 0 10px 24px -8px rgba(56, 189, 248, 0.65);
+  box-shadow: 0 10px 24px -8px rgba(245, 217, 0, 0.45);
 }`;
 
 const DEFAULT_JS = `let count = 0;
@@ -152,23 +150,22 @@ body {
   padding: 1.5rem;
   display: grid;
   place-items: center;
-  background: #090d16;
-  color: #f8fafc;
+  background: #090909;
+  color: #ffffff;
   font-family: system-ui, sans-serif;
 }
 .profile-glass {
   width: min(100%, 360px);
   padding: 1.75rem;
   border-radius: 1.5rem;
-  background: rgba(15, 23, 42, 0.85);
-  border: 1px solid rgba(56, 189, 248, 0.25);
-  backdrop-filter: blur(16px);
+  background: #171717;
+  border: 1px solid rgba(255, 255, 255, 0.12);
   text-align: center;
   transition: box-shadow 220ms ease, border-color 220ms ease;
 }
 .profile-glass.glow {
-  border-color: rgba(129, 140, 248, 0.75);
-  box-shadow: 0 0 36px -6px rgba(56, 189, 248, 0.45);
+  border-color: rgba(245, 217, 0, 0.75);
+  box-shadow: 0 0 36px -6px rgba(245, 217, 0, 0.4);
 }
 .avatar {
   width: 60px;
@@ -178,10 +175,10 @@ body {
   display: grid;
   place-items: center;
   font-weight: 800;
-  background: linear-gradient(135deg, #38bdf8, #818cf8);
-  color: #090d16;
+  background: #f5d900;
+  color: #090909;
 }
-.role { color: #94a3b8; font-size: 0.875rem; margin-top: 0.25rem; }
+.role { color: #a3a3a3; font-size: 0.875rem; margin-top: 0.25rem; }
 .stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -191,15 +188,15 @@ body {
   border-radius: 1rem;
   background: rgba(255, 255, 255, 0.04);
 }
-.stats strong { display: block; color: #38bdf8; }
-.stats span { font-size: 0.75rem; color: #94a3b8; }
+.stats strong { display: block; color: #f5d900; }
+.stats span { font-size: 0.75rem; color: #a3a3a3; }
 button {
   width: 100%;
   padding: 0.75rem 1rem;
   border: 0;
   border-radius: 0.875rem;
-  background: #38bdf8;
-  color: #090d16;
+  background: #f5d900;
+  color: #090909;
   font-weight: 700;
   cursor: pointer;
 }`,
@@ -229,29 +226,29 @@ body {
   padding: 1.5rem;
   display: grid;
   place-items: center;
-  background: #090d16;
-  color: #f8fafc;
+  background: #090909;
+  color: #ffffff;
   font-family: system-ui, sans-serif;
 }
 .counter-box {
   width: min(100%, 340px);
   padding: 2rem;
   border-radius: 1.5rem;
-  background: #0f172a;
-  border: 1px solid rgba(129, 140, 248, 0.35);
+  background: #171717;
+  border: 1px solid rgba(245, 217, 0, 0.3);
   text-align: center;
 }
 .label {
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.1em;
-  color: #818cf8;
+  color: #a3a3a3;
 }
 .value {
   font-size: 4rem;
   font-weight: 800;
   margin: 0.75rem 0 1.25rem;
-  color: #38bdf8;
+  color: #f5d900;
   font-variant-numeric: tabular-nums;
 }
 .actions {
@@ -265,12 +262,12 @@ button {
   border-radius: 0.75rem;
   font-weight: 700;
   cursor: pointer;
-  background: #38bdf8;
-  color: #090d16;
+  background: #f5d900;
+  color: #090909;
 }
 button.muted {
-  background: rgba(148, 163, 184, 0.2);
-  color: #f8fafc;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
 }`,
     js: `let count = 0;
 const el = document.getElementById('value');
@@ -311,16 +308,16 @@ body {
   padding: 1.5rem;
   display: grid;
   place-items: center;
-  background: #090d16;
-  color: #f8fafc;
+  background: #090909;
+  color: #ffffff;
   font-family: system-ui, sans-serif;
 }
 .todo-app {
   width: min(100%, 400px);
   padding: 1.5rem;
   border-radius: 1.5rem;
-  background: #0f172a;
-  border: 1px solid rgba(56, 189, 248, 0.28);
+  background: #171717;
+  border: 1px solid rgba(245, 217, 0, 0.3);
 }
 h2 { margin: 0 0 1rem; font-size: 1.2rem; }
 form { display: flex; gap: 0.5rem; }
@@ -329,16 +326,16 @@ input {
   min-width: 0;
   padding: 0.65rem 0.85rem;
   border-radius: 0.75rem;
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  background: #090d16;
-  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: #090909;
+  color: #ffffff;
 }
 button {
   padding: 0.65rem 1rem;
   border: 0;
   border-radius: 0.75rem;
-  background: linear-gradient(135deg, #38bdf8, #818cf8);
-  color: #090d16;
+  background: #f5d900;
+  color: #090909;
   font-weight: 700;
   cursor: pointer;
 }
@@ -361,7 +358,7 @@ li {
 }
 li.done span {
   text-decoration: line-through;
-  color: #64748b;
+  color: #777777;
 }`,
     js: `const form = document.getElementById('todoForm');
 const input = document.getElementById('todoInput');
@@ -952,23 +949,23 @@ ${html}
       base: 'vs-dark',
       inherit: true,
       rules: [
-        {token: 'comment', foreground: '64748B', fontStyle: 'italic'},
-        {token: 'keyword', foreground: '818CF8', fontStyle: 'bold'},
-        {token: 'tag', foreground: '38BDF8'},
-        {token: 'attribute.name', foreground: '818CF8'},
-        {token: 'attribute.value', foreground: '34D399'},
-        {token: 'string', foreground: '34D399'},
+        {token: 'comment', foreground: '777777', fontStyle: 'italic'},
+        {token: 'keyword', foreground: 'F5D900', fontStyle: 'bold'},
+        {token: 'tag', foreground: 'FDE68A'},
+        {token: 'attribute.name', foreground: 'F5D900'},
+        {token: 'attribute.value', foreground: '4ADE80'},
+        {token: 'string', foreground: '4ADE80'},
         {token: 'number', foreground: 'FBBF24'},
       ],
       colors: {
-        'editor.background': '#090D16',
-        'editor.foreground': '#E2E8F0',
-        'editor.lineHighlightBackground': '#0F172A',
-        'editorLineNumber.foreground': '#475569',
-        'editorLineNumber.activeForeground': '#38BDF8',
-        'editor.selectionBackground': '#38BDF833',
-        'editorCursor.foreground': '#38BDF8',
-        'editorGutter.background': '#090D16',
+        'editor.background': '#090909',
+        'editor.foreground': '#FFFFFF',
+        'editor.lineHighlightBackground': '#171717',
+        'editorLineNumber.foreground': '#777777',
+        'editorLineNumber.activeForeground': '#F5D900',
+        'editor.selectionBackground': '#F5D90033',
+        'editorCursor.foreground': '#F5D900',
+        'editorGutter.background': '#090909',
       },
     });
 
@@ -976,20 +973,20 @@ ${html}
       base: 'vs',
       inherit: true,
       rules: [
-        {token: 'comment', foreground: '64748B', fontStyle: 'italic'},
-        {token: 'keyword', foreground: '4F46E5', fontStyle: 'bold'},
-        {token: 'tag', foreground: '0284C7'},
-        {token: 'attribute.name', foreground: '4F46E5'},
-        {token: 'string', foreground: '059669'},
+        {token: 'comment', foreground: '777777', fontStyle: 'italic'},
+        {token: 'keyword', foreground: '9A7B00', fontStyle: 'bold'},
+        {token: 'tag', foreground: '171717'},
+        {token: 'attribute.name', foreground: '9A7B00'},
+        {token: 'string', foreground: '15803D'},
       ],
       colors: {
         'editor.background': '#FFFFFF',
-        'editor.foreground': '#0F172A',
-        'editor.lineHighlightBackground': '#F1F5F9',
-        'editorLineNumber.foreground': '#94A3B8',
-        'editorLineNumber.activeForeground': '#0284C7',
-        'editor.selectionBackground': '#38BDF82E',
-        'editorCursor.foreground': '#0284C7',
+        'editor.foreground': '#171717',
+        'editor.lineHighlightBackground': '#F7F7F7',
+        'editorLineNumber.foreground': '#777777',
+        'editorLineNumber.activeForeground': '#B89B00',
+        'editor.selectionBackground': '#E6C2002E',
+        'editorCursor.foreground': '#B89B00',
       },
     });
   }, []);
@@ -1020,111 +1017,114 @@ ${html}
     <div
       className={
         isFullscreen
-          ? 'fixed inset-0 z-50 bg-slate-50 dark:bg-[#090D16] p-3 sm:p-4 flex flex-col gap-3 overflow-hidden'
-          : 'space-y-3.5'
+          ? 'fixed inset-0 z-50 bg-[#FFFFFF] dark:bg-[#090909] p-3 sm:p-4 flex flex-col gap-3 overflow-hidden'
+          : 'space-y-3 min-w-0'
       }
     >
-      {/* Compact Header (hidden in fullscreen to maximize editor space) */}
+      {/* Minimal Header (hidden in fullscreen to maximize editor space) */}
       {!isFullscreen && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-extrabold text-[#171717] dark:text-white tracking-tight truncate">
               {t.playgroundTitle}
             </h1>
-            <p className="text-xs md:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
+            <p className="text-xs sm:text-sm text-[#777777] dark:text-[#A3A3A3] mt-0.5 truncate">
               {t.playgroundSubtitle}
             </p>
           </div>
-          <span className="hidden lg:inline-flex items-center gap-2 rounded-xl border border-slate-200/80 dark:border-white/10 bg-white/75 dark:bg-[#0F172A]/80 backdrop-blur-md px-3 py-1.5 font-mono text-[11px] text-slate-600 dark:text-slate-300">
-            <Sparkles className="h-3.5 w-3.5 text-sky-500 dark:text-[#38BDF8]" />
+          <span className="hidden xl:inline-flex items-center gap-2 rounded-full border border-black/[0.08] dark:border-white/[0.12] bg-[#F7F7F7]/80 dark:bg-white/[0.04] backdrop-blur-md px-3.5 py-1.5 font-mono text-[11px] text-[#777777] dark:text-[#A3A3A3] shrink-0">
+            <Sparkles className="h-3.5 w-3.5 text-[#B89B00] dark:text-[#F5D900]" />
             {t.shortcutsHint}
           </span>
         </div>
       )}
 
-      {/* Compact Single-Row / Responsive Highfield Toolbar */}
-      <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white/85 dark:bg-[#0F172A]/85 backdrop-blur-xl shadow-sm p-2 flex flex-wrap items-center justify-between gap-2">
-        {/* Language Tabs with Animated Highfield Pill */}
-        <div className="flex items-center gap-1 rounded-xl bg-slate-100/90 dark:bg-[#090D16]/90 border border-slate-200/70 dark:border-white/[0.07] p-1">
-          {(['html', 'css', 'js'] as EditorTab[]).map((tab) => {
-            const active = activeTab === tab;
-            return (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => {
-                  setActiveTab(tab);
-                  if (viewMode === 'preview') {
-                    setViewMode(
-                      typeof window !== 'undefined' && window.innerWidth < 768 ? 'code' : 'split',
-                    );
-                  }
-                }}
-                className={`relative min-h-[34px] px-3 py-1 rounded-lg font-mono text-xs font-bold uppercase tracking-wide transition-colors ${
-                  active
-                    ? 'text-[#090D16]'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="playgroundLangPill"
-                    transition={{type: 'spring', stiffness: 420, damping: 32}}
-                    className="absolute inset-0 rounded-lg bg-gradient-to-r from-[#38BDF8] to-[#818CF8] shadow-[0_4px_14px_-4px_rgba(56,189,248,0.65)]"
-                  />
-                )}
-                <span className="relative z-10">{tab}</span>
-              </button>
-            );
-          })}
+      {/* Minimal Frosted Glass Editor Toolbar */}
+      <div className="glass-toolbar rounded-2xl p-2 flex flex-wrap items-center justify-between gap-2">
+        {/* Start Group: Language Tabs + View Mode Switcher */}
+        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+          {/* Language Tabs with Animated Pill */}
+          <div className="flex items-center gap-0.5 rounded-xl bg-black/[0.05] dark:bg-black/45 border border-black/[0.08] dark:border-white/[0.1] p-1">
+            {(['html', 'css', 'js'] as EditorTab[]).map((tab) => {
+              const active = activeTab === tab;
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(tab);
+                    if (viewMode === 'preview') {
+                      setViewMode(
+                        typeof window !== 'undefined' && window.innerWidth < 768 ? 'code' : 'split',
+                      );
+                    }
+                  }}
+                  className={`relative min-h-[36px] px-3 py-1 rounded-lg font-mono text-xs font-extrabold uppercase tracking-wide transition-colors active:scale-95 cursor-pointer ${
+                    active
+                      ? 'text-[#171717] dark:text-[#090909]'
+                      : 'text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-white'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="playgroundLangPill"
+                      transition={{type: 'spring', stiffness: 420, damping: 32}}
+                      className="absolute inset-0 rounded-lg bg-[#E6C200] dark:bg-[#F5D900] shadow-xs"
+                    />
+                  )}
+                  <span className="relative z-10">{tab}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* View Mode Switcher (Mobile: Code/Preview | Desktop: Code/Split/Preview) */}
+          <div className="flex items-center gap-0.5 rounded-xl bg-black/[0.05] dark:bg-black/45 border border-black/[0.08] dark:border-white/[0.1] p-1">
+            <button
+              type="button"
+              onClick={() => setViewMode('code')}
+              className={`min-h-[36px] inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold transition-all active:scale-95 cursor-pointer ${
+                viewMode === 'code'
+                  ? 'bg-[#E6C200]/20 dark:bg-[#F5D900]/16 text-[#171717] dark:text-[#F5D900] border border-[#E6C200]/40 dark:border-[#F5D900]/35'
+                  : 'border border-transparent text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-white'
+              }`}
+            >
+              <Code2 className="h-3.5 w-3.5" />
+              <span>{t.codeView}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('split')}
+              className={`hidden md:inline-flex min-h-[36px] items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-all active:scale-95 cursor-pointer ${
+                viewMode === 'split'
+                  ? 'bg-[#E6C200]/20 dark:bg-[#F5D900]/16 text-[#171717] dark:text-[#F5D900] border border-[#E6C200]/40 dark:border-[#F5D900]/35'
+                  : 'border border-transparent text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-white'
+              }`}
+            >
+              <Columns2 className="h-3.5 w-3.5" />
+              <span>{t.splitView}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('preview')}
+              className={`min-h-[36px] inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold transition-all active:scale-95 cursor-pointer ${
+                viewMode === 'preview'
+                  ? 'bg-[#E6C200]/20 dark:bg-[#F5D900]/16 text-[#171717] dark:text-[#F5D900] border border-[#E6C200]/40 dark:border-[#F5D900]/35'
+                  : 'border border-transparent text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-white'
+              }`}
+            >
+              <Eye className="h-3.5 w-3.5" />
+              <span>{t.previewView}</span>
+            </button>
+          </div>
         </div>
 
-        {/* View Mode Switcher (Mobile: Code/Preview | Desktop: Code/Split/Preview) */}
-        <div className="flex items-center gap-1 rounded-xl bg-slate-100/90 dark:bg-[#090D16]/90 border border-slate-200/70 dark:border-white/[0.07] p-1">
-          <button
-            type="button"
-            onClick={() => setViewMode('code')}
-            className={`min-h-[34px] inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
-              viewMode === 'code'
-                ? 'bg-white dark:bg-[#1E293B] text-sky-600 dark:text-[#38BDF8] shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <Code2 className="h-3.5 w-3.5" />
-            <span>{t.codeView}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('split')}
-            className={`hidden md:inline-flex min-h-[34px] items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
-              viewMode === 'split'
-                ? 'bg-white dark:bg-[#1E293B] text-sky-600 dark:text-[#38BDF8] shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <Columns2 className="h-3.5 w-3.5" />
-            <span>{t.splitView}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('preview')}
-            className={`min-h-[34px] inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
-              viewMode === 'preview'
-                ? 'bg-white dark:bg-[#1E293B] text-sky-600 dark:text-[#38BDF8] shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <Eye className="h-3.5 w-3.5" />
-            <span>{t.previewView}</span>
-          </button>
-        </div>
-
-        {/* Compact Actions */}
-        <div className="flex flex-wrap items-center gap-1.5">
+        {/* End Group: Run + Auto-Run + Projects + Compact Tool Capsule */}
+        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
           <button
             type="button"
             onClick={runNow}
-            className="min-h-[36px] inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#38BDF8] to-[#818CF8] px-3.5 py-1.5 text-xs font-bold text-[#090D16] shadow-[0_6px_18px_-6px_rgba(56,189,248,0.65)] hover:brightness-105 active:scale-95 transition-all whitespace-nowrap"
+            className="liquid-btn liquid-btn-primary min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-extrabold whitespace-nowrap cursor-pointer"
           >
             <Play className="h-3.5 w-3.5 fill-current" />
             <span>{t.runCode}</span>
@@ -1135,10 +1135,10 @@ ${html}
             onClick={() => setAutoRun((v) => !v)}
             aria-pressed={autoRun}
             title={t.autoRunLabel}
-            className={`min-h-[36px] inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-all whitespace-nowrap ${
+            className={`min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-all active:scale-95 whitespace-nowrap cursor-pointer ${
               autoRun
-                ? 'border-sky-400/50 bg-sky-500/10 text-sky-700 dark:border-[#38BDF8]/40 dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]'
-                : 'border-slate-200 dark:border-white/10 bg-white/60 dark:bg-[#090D16]/70 text-slate-600 dark:text-slate-400'
+                ? 'border-[#E6C200]/60 dark:border-[#F5D900]/45 bg-[#E6C200]/15 dark:bg-[#F5D900]/14 text-[#171717] dark:text-[#F5D900]'
+                : 'border-black/10 dark:border-white/10 bg-black/[0.04] dark:bg-black/40 text-[#777777] dark:text-[#A3A3A3]'
             }`}
           >
             <Zap className="h-3.5 w-3.5" />
@@ -1147,61 +1147,65 @@ ${html}
 
           <button
             type="button"
-            onClick={handleFormat}
-            title={t.formatCode}
-            className="min-h-[36px] inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white/70 dark:bg-[#090D16]/70 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-sky-400/50 dark:hover:border-[#38BDF8]/40 transition-all whitespace-nowrap"
-          >
-            <Wand2 className="h-3.5 w-3.5 text-indigo-500 dark:text-[#818CF8]" />
-            <span className="hidden lg:inline">{t.formatCode}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleReset}
-            title={t.resetCode}
-            className="min-h-[36px] inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white/70 dark:bg-[#090D16]/70 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-white/25 transition-all whitespace-nowrap"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span className="hidden xl:inline">{t.resetCode}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleDownloadHtml}
-            title={t.downloadHtml}
-            className="min-h-[36px] inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white/70 dark:bg-[#090D16]/70 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-sky-400/50 dark:hover:border-[#38BDF8]/40 transition-all whitespace-nowrap"
-          >
-            <Download className="h-3.5 w-3.5 text-sky-600 dark:text-[#38BDF8]" />
-            <span className="hidden lg:inline">{t.downloadHtml}</span>
-          </button>
-
-          <button
-            type="button"
             onClick={() => setShowSnippetsDrawer((v) => !v)}
-            className={`min-h-[36px] inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all whitespace-nowrap ${
+            className={`min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all active:scale-95 whitespace-nowrap cursor-pointer ${
               showSnippetsDrawer
-                ? 'border-indigo-400/60 bg-indigo-500/15 text-indigo-700 dark:border-[#818CF8]/50 dark:bg-[#818CF8]/20 dark:text-[#818CF8]'
-                : 'border-slate-200 dark:border-white/10 bg-white/70 dark:bg-[#090D16]/70 text-slate-700 dark:text-slate-200 hover:border-indigo-400/40'
+                ? 'border-[#E6C200]/60 dark:border-[#F5D900]/50 bg-[#E6C200]/16 dark:bg-[#F5D900]/15 text-[#171717] dark:text-[#F5D900]'
+                : 'border-black/10 dark:border-white/[0.1] bg-black/[0.04] dark:bg-black/40 text-[#171717] dark:text-[#E5E5E5] hover:border-[#E6C200]/50 dark:hover:border-[#F5D900]/40'
             }`}
           >
-            <FolderCode className="h-3.5 w-3.5 text-indigo-500 dark:text-[#818CF8]" />
+            <FolderCode className="h-3.5 w-3.5 text-[#B89B00] dark:text-[#F5D900]" />
             <span>
               {t.snippets} ({snippets.length})
             </span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setIsFullscreen((v) => !v)}
-            title={isFullscreen ? t.exitFullscreen : t.fullscreen}
-            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-white/10 bg-white/70 dark:bg-[#090D16]/70 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-sky-400/50 transition-all"
-          >
-            {isFullscreen ? (
-              <Minimize2 className="h-3.5 w-3.5" />
-            ) : (
-              <Maximize2 className="h-3.5 w-3.5" />
-            )}
-          </button>
+          {/* Compact Utility Capsule: Format / Reset / Download / Fullscreen */}
+          <div className="flex items-center gap-0.5 rounded-xl bg-black/[0.05] dark:bg-black/45 border border-black/[0.08] dark:border-white/[0.1] p-1">
+            <button
+              type="button"
+              onClick={handleFormat}
+              title={t.formatCode}
+              aria-label={t.formatCode}
+              className="min-h-[34px] min-w-[36px] flex items-center justify-center rounded-lg text-[#B89B00] dark:text-[#F5D900] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] active:scale-90 transition-all cursor-pointer"
+            >
+              <Wand2 className="h-3.5 w-3.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={handleReset}
+              title={t.resetCode}
+              aria-label={t.resetCode}
+              className="min-h-[34px] min-w-[36px] flex items-center justify-center rounded-lg text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.08] active:scale-90 transition-all cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={handleDownloadHtml}
+              title={t.downloadHtml}
+              aria-label={t.downloadHtml}
+              className="min-h-[34px] min-w-[36px] flex items-center justify-center rounded-lg text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] active:scale-90 transition-all cursor-pointer"
+            >
+              <Download className="h-3.5 w-3.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsFullscreen((v) => !v)}
+              title={isFullscreen ? t.exitFullscreen : t.fullscreen}
+              aria-label={isFullscreen ? t.exitFullscreen : t.fullscreen}
+              className="min-h-[34px] min-w-[36px] flex items-center justify-center rounded-lg text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.08] active:scale-90 transition-all cursor-pointer"
+            >
+              {isFullscreen ? (
+                <Minimize2 className="h-3.5 w-3.5" />
+              ) : (
+                <Maximize2 className="h-3.5 w-3.5" />
+              )}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1213,19 +1217,19 @@ ${html}
             animate={{opacity: 1, y: 0}}
             exit={{opacity: 0, y: -8}}
             transition={{duration: 0.18}}
-            className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white/90 dark:bg-[#0F172A]/90 backdrop-blur-xl p-4 space-y-4 shadow-lg"
+            className="glass-toolbar rounded-2xl p-4 space-y-4"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <FolderCode className="h-4 w-4 text-sky-500 dark:text-[#38BDF8]" />
-                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                <FolderCode className="h-4 w-4 text-[#B89B00] dark:text-[#F5D900]" />
+                <h2 className="text-sm font-bold text-[#171717] dark:text-white">
                   {t.snippets}
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setShowSnippetsDrawer(false)}
-                className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white"
+                className="ds-icon-btn h-10 w-10 rounded-xl"
                 aria-label={t.close}
               >
                 <X className="h-4 w-4" />
@@ -1239,14 +1243,14 @@ ${html}
                 value={snippetName}
                 onChange={(e) => setSnippetName(e.target.value)}
                 placeholder={t.snippetNamePlaceholder}
-                className="flex-1 min-w-[200px] min-h-[40px] rounded-xl bg-slate-50 dark:bg-[#090D16] border border-slate-200 dark:border-white/10 px-3.5 text-sm text-slate-900 dark:text-white focus:border-[#38BDF8] focus:outline-none"
+                className="ds-input flex-1 min-w-[200px] min-h-[44px] rounded-xl px-3.5 text-base sm:text-sm"
               />
               {activeSnippetId && (
                 <button
                   type="button"
                   disabled={savingSnippet}
                   onClick={() => void handleSaveSnippet(true)}
-                  className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-sky-400/50 bg-sky-500/10 px-3.5 py-2 text-xs font-bold text-sky-700 dark:border-[#38BDF8]/40 dark:bg-[#38BDF8]/15 dark:text-[#38BDF8] disabled:opacity-60 whitespace-nowrap"
+                  className="liquid-btn liquid-btn-tint min-h-[44px] inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold disabled:opacity-60 whitespace-nowrap cursor-pointer"
                 >
                   <Save className="h-3.5 w-3.5" />
                   <span>{t.updateSnippet}</span>
@@ -1256,7 +1260,7 @@ ${html}
                 type="button"
                 disabled={savingSnippet}
                 onClick={() => void handleSaveSnippet(false)}
-                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#38BDF8] to-[#818CF8] px-4 py-2 text-xs font-bold text-[#090D16] disabled:opacity-60 whitespace-nowrap"
+                className="liquid-btn liquid-btn-primary min-h-[44px] inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-60 whitespace-nowrap cursor-pointer"
               >
                 <BookmarkPlus className="h-4 w-4" />
                 <span>{t.saveSnippet}</span>
@@ -1265,7 +1269,7 @@ ${html}
 
             {/* 3 Quick Starter Templates */}
             <div className="space-y-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#777777] dark:text-[#A3A3A3]">
                 {t.starterTemplates}
               </p>
               <div className="flex flex-wrap gap-2">
@@ -1274,9 +1278,9 @@ ${html}
                     key={tpl.id}
                     type="button"
                     onClick={() => handleLoadTemplate(tpl)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#090D16] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-[#38BDF8]/60 hover:text-sky-600 dark:hover:text-[#38BDF8] transition-colors"
+                    className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-black/10 dark:border-white/10 bg-[#F7F7F7] dark:bg-[#090909]/70 px-3 py-2 text-xs font-semibold text-[#171717] dark:text-[#E5E5E5] hover:border-[#E6C200] dark:hover:border-[#F5D900] hover:text-[#B89B00] dark:hover:text-[#F5D900] transition-colors cursor-pointer"
                   >
-                    <Sparkles className="h-3.5 w-3.5 text-indigo-500 dark:text-[#818CF8]" />
+                    <Sparkles className="h-3.5 w-3.5 text-[#B89B00] dark:text-[#F5D900]" />
                     <span>{t[tpl.key]}</span>
                   </button>
                 ))}
@@ -1285,9 +1289,9 @@ ${html}
 
             {/* Saved Snippets List */}
             {snippets.length === 0 ? (
-              <p className="text-xs text-slate-500 dark:text-slate-400">{t.noSnippets}</p>
+              <p className="text-xs text-[#777777] dark:text-[#A3A3A3]">{t.noSnippets}</p>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-48 overflow-y-auto pr-1">
+              <div className="ios-scroll-area grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-48 overflow-y-auto pe-1">
                 {snippets.map((item) => {
                   const isActive = activeSnippetId === item.id;
                   return (
@@ -1295,16 +1299,16 @@ ${html}
                       key={item.id}
                       className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 transition-colors ${
                         isActive
-                          ? 'border-[#38BDF8]/60 bg-sky-500/10 dark:bg-[#38BDF8]/10'
-                          : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#090D16]'
+                          ? 'border-[#E6C200] dark:border-[#F5D900]/60 bg-[#E6C200]/12 dark:bg-[#F5D900]/12'
+                          : 'border-black/10 dark:border-white/10 bg-[#F7F7F7] dark:bg-[#090909]/70'
                       }`}
                     >
                       <button
                         type="button"
                         onClick={() => handleLoadSnippet(item)}
-                        className="flex-1 text-start min-w-0"
+                        className="flex-1 min-h-[36px] text-start min-w-0 cursor-pointer"
                       >
-                        <p className="text-xs font-semibold text-slate-900 dark:text-white hover:text-sky-600 dark:hover:text-[#38BDF8] truncate">
+                        <p className="text-xs font-semibold text-[#171717] dark:text-white hover:text-[#B89B00] dark:hover:text-[#F5D900] truncate">
                           {item.name}
                         </p>
                       </button>
@@ -1312,9 +1316,9 @@ ${html}
                         type="button"
                         onClick={() => void handleDeleteSnippet(item.id)}
                         aria-label={t.deleteSnippet}
-                        className="min-h-[30px] min-w-[30px] flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-500"
+                        className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-[#777777] hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   );
@@ -1327,7 +1331,7 @@ ${html}
 
       {/* Main Workspace: Monaco Editor + Sandboxed Preview */}
       <div
-        className={`grid gap-3.5 items-stretch ${
+        className={`grid gap-3 items-stretch min-w-0 ${
           isFullscreen ? 'flex-1 min-h-0' : ''
         } ${
           viewMode === 'split' ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'
@@ -1337,19 +1341,19 @@ ${html}
         {showEditorPane && (
           <div
             dir="ltr"
-            className={`rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#090D16] overflow-hidden shadow-sm flex flex-col ${
+            className={`rounded-2xl border border-black/10 dark:border-white/[0.12] bg-[#FFFFFF] dark:bg-[#090909]/95 backdrop-blur-md overflow-hidden shadow-sm flex flex-col min-w-0 ${
               isFullscreen ? 'h-full min-h-[280px]' : 'min-h-[380px] h-[60vh] md:h-[64vh]'
             }`}
           >
-            <div className="h-9 px-3.5 border-b border-slate-200/80 dark:border-white/[0.08] bg-slate-50/90 dark:bg-[#0F172A]/95 flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-slate-400 shrink-0">
-              <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-[#38BDF8]" />
-                <span className="uppercase font-bold text-slate-700 dark:text-slate-200">
+            <div className="h-10 px-3.5 border-b border-black/[0.08] dark:border-white/[0.09] bg-[#F7F7F7]/90 dark:bg-white/[0.03] flex items-center justify-between text-[11px] font-mono text-[#777777] dark:text-[#A3A3A3] shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="h-2 w-2 rounded-full bg-[#E6C200] dark:bg-[#F5D900] shrink-0" />
+                <span className="uppercase font-bold text-[#171717] dark:text-white truncate">
                   {activeTab === 'js' ? 'script.js' : activeTab === 'css' ? 'styles.css' : 'index.html'}
                 </span>
               </div>
               {activeSnippetId && (
-                <span className="truncate max-w-[160px] text-sky-600 dark:text-[#38BDF8]">
+                <span className="truncate max-w-[160px] text-[#B89B00] dark:text-[#F5D900]">
                   {snippetName}
                 </span>
               )}
@@ -1364,10 +1368,10 @@ ${html}
                 beforeMount={handleBeforeMount}
                 theme={theme === 'dark' ? 'highfield-dark' : 'highfield-light'}
                 loading={
-                  <div className="h-full w-full p-5 space-y-3 bg-white dark:bg-[#090D16]">
-                    <div className="h-4 w-1/3 rounded bg-slate-200 dark:bg-slate-800 animate-pulse" />
-                    <div className="h-4 w-2/3 rounded bg-slate-200 dark:bg-slate-800 animate-pulse" />
-                    <div className="h-4 w-1/2 rounded bg-slate-200 dark:bg-slate-800 animate-pulse" />
+                  <div className="h-full w-full p-5 space-y-3 bg-[#FFFFFF] dark:bg-[#090909]">
+                    <div className="h-4 w-1/3 rounded bg-[#F7F7F7] dark:bg-[#171717] animate-pulse" />
+                    <div className="h-4 w-2/3 rounded bg-[#F7F7F7] dark:bg-[#171717] animate-pulse" />
+                    <div className="h-4 w-1/2 rounded bg-[#F7F7F7] dark:bg-[#171717] animate-pulse" />
                   </div>
                 }
                 options={{
@@ -1394,25 +1398,25 @@ ${html}
         {/* Sandboxed Live Preview Pane */}
         {showPreviewPane && (
           <div
-            className={`rounded-2xl border border-slate-200/90 dark:border-white/10 bg-slate-100 dark:bg-[#0F172A] overflow-hidden shadow-sm flex flex-col ${
+            className={`rounded-2xl border border-black/10 dark:border-white/[0.12] bg-[#F7F7F7] dark:bg-[#111114]/90 backdrop-blur-md overflow-hidden shadow-sm flex flex-col min-w-0 ${
               isFullscreen ? 'h-full min-h-[280px]' : 'min-h-[380px] h-[65vh] sm:h-[64vh]'
             }`}
           >
             {/* Preview Top Bar with Viewport Width Switcher */}
-            <div className="h-9 px-3.5 border-b border-slate-200/80 dark:border-white/[0.08] bg-white/90 dark:bg-[#0F172A]/95 flex items-center justify-between gap-2 shrink-0">
-              <div className="flex items-center gap-1.5 text-[11px] font-mono font-semibold text-slate-600 dark:text-slate-300">
-                <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                <span>{t.previewView}</span>
+            <div className="h-10 px-3.5 border-b border-black/[0.08] dark:border-white/[0.09] bg-[#F7F7F7]/90 dark:bg-white/[0.03] flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 text-[11px] font-mono font-semibold text-[#171717] dark:text-[#E5E5E5] min-w-0">
+                <span className="h-2 w-2 rounded-full bg-green-500 shrink-0" />
+                <span className="truncate">{t.previewView}</span>
               </div>
 
-              <div className="flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-[#090D16] p-0.5 border border-slate-200/80 dark:border-white/10">
+              <div className="flex items-center gap-0.5 rounded-lg bg-black/[0.05] dark:bg-black/45 p-0.5 border border-black/10 dark:border-white/[0.1] shrink-0">
                 <button
                   type="button"
                   onClick={() => setPreviewViewport('full')}
-                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                  className={`min-h-[28px] inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold transition-all active:scale-95 cursor-pointer ${
                     previewViewport === 'full'
-                      ? 'bg-white dark:bg-[#1E293B] text-sky-600 dark:text-[#38BDF8] shadow-xs'
-                      : 'text-slate-500 dark:text-slate-400'
+                      ? 'bg-[#E6C200]/22 dark:bg-[#F5D900]/18 text-[#171717] dark:text-[#F5D900]'
+                      : 'text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-white'
                   }`}
                 >
                   <Monitor className="h-3 w-3" />
@@ -1421,10 +1425,10 @@ ${html}
                 <button
                   type="button"
                   onClick={() => setPreviewViewport('mobile')}
-                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                  className={`min-h-[28px] inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold transition-all active:scale-95 cursor-pointer ${
                     previewViewport === 'mobile'
-                      ? 'bg-white dark:bg-[#1E293B] text-sky-600 dark:text-[#38BDF8] shadow-xs'
-                      : 'text-slate-500 dark:text-slate-400'
+                      ? 'bg-[#E6C200]/22 dark:bg-[#F5D900]/18 text-[#171717] dark:text-[#F5D900]'
+                      : 'text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-white'
                   }`}
                 >
                   <Smartphone className="h-3 w-3" />
@@ -1434,11 +1438,11 @@ ${html}
             </div>
 
             {/* Responsive Scrollable Preview Frame */}
-            <div className="flex-1 min-h-0 w-full overflow-auto flex justify-center bg-slate-200/70 dark:bg-[#090D16]">
+            <div className="flex-1 min-h-0 w-full overflow-auto flex justify-center bg-[#EBEBEB] dark:bg-[#090909]">
               <div
                 className={`h-full transition-all duration-200 bg-white ${
                   previewViewport === 'mobile'
-                    ? 'w-full max-w-[390px] border-x border-slate-300 dark:border-white/15 shadow-2xl'
+                    ? 'w-full max-w-[390px] border-x border-black/15 dark:border-white/15 shadow-2xl'
                     : 'w-full'
                 }`}
               >
@@ -1455,28 +1459,28 @@ ${html}
       </div>
 
       {/* Collapsible Live Console Drawer */}
-      <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white/85 dark:bg-[#0F172A]/85 backdrop-blur-xl overflow-hidden shadow-sm">
-        <div className="flex items-center justify-between px-3.5 py-2 border-b border-slate-200/70 dark:border-white/[0.08]">
+      <div className="glass-toolbar rounded-2xl overflow-hidden">
+        <div className="flex items-center justify-between px-3.5 py-2 border-b border-black/[0.08] dark:border-white/[0.08]">
           <button
             type="button"
             onClick={() => setConsoleOpen((v) => !v)}
-            className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100"
+            className="min-h-[36px] flex items-center gap-2 text-xs font-bold text-[#171717] dark:text-white cursor-pointer"
           >
-            <Terminal className="h-4 w-4 text-sky-500 dark:text-[#38BDF8]" />
+            <Terminal className="h-4 w-4 text-[#B89B00] dark:text-[#F5D900]" />
             <span>{t.consoleTitle}</span>
-            <span className="rounded-full bg-slate-100 dark:bg-[#090D16] px-2 py-0.5 font-mono text-[11px] tabular-nums text-slate-600 dark:text-slate-300">
+            <span className="rounded-full bg-black/[0.05] dark:bg-black/45 border border-black/10 dark:border-white/10 px-2 py-0.5 font-mono text-[11px] tabular-nums text-[#777777] dark:text-[#A3A3A3]">
               {consoleLogs.length}
             </span>
             {errorCount > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums text-rose-500">
+              <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums text-red-600 dark:text-red-400">
                 <AlertCircle className="h-3 w-3" />
                 {errorCount}
               </span>
             )}
             {consoleOpen ? (
-              <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+              <ChevronDown className="h-3.5 w-3.5 text-[#777777] dark:text-[#A3A3A3]" />
             ) : (
-              <ChevronUp className="h-3.5 w-3.5 text-slate-400" />
+              <ChevronUp className="h-3.5 w-3.5 text-[#777777] dark:text-[#A3A3A3]" />
             )}
           </button>
 
@@ -1484,7 +1488,7 @@ ${html}
             <button
               type="button"
               onClick={() => setConsoleLogs([])}
-              className="rounded-lg px-2.5 py-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
+              className="min-h-[36px] rounded-lg px-2.5 py-1 text-[11px] font-semibold text-[#777777] dark:text-[#A3A3A3] hover:text-red-600 dark:hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
             >
               {t.clearConsole}
             </button>
@@ -1502,10 +1506,10 @@ ${html}
             >
               <div
                 dir="ltr"
-                className="max-h-44 overflow-y-auto p-2.5 space-y-1 bg-slate-50/90 dark:bg-[#090D16] font-mono text-xs"
+                className="ios-scroll-area max-h-44 overflow-y-auto p-2.5 space-y-1 bg-[#FFFFFF] dark:bg-[#090909]/90 font-mono text-xs"
               >
                 {consoleLogs.length === 0 ? (
-                  <p className="py-4 text-center text-slate-400 dark:text-slate-500">
+                  <p className="py-4 text-center text-[#777777] dark:text-[#A3A3A3]">
                     {t.noConsoleLogs}
                   </p>
                 ) : (
@@ -1514,15 +1518,15 @@ ${html}
                       key={entry.id}
                       className={`flex items-start gap-2 rounded-lg px-2.5 py-1.5 ${
                         entry.level === 'error'
-                          ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                          ? 'bg-red-500/10 text-red-600 dark:text-red-400'
                           : entry.level === 'warn'
                             ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
                             : entry.level === 'info'
-                              ? 'bg-sky-500/10 text-sky-700 dark:text-[#38BDF8]'
-                              : 'text-slate-700 dark:text-slate-200'
+                              ? 'bg-[#E6C200]/14 dark:bg-[#F5D900]/14 text-[#171717] dark:text-[#F5D900]'
+                              : 'text-[#171717] dark:text-[#E5E5E5]'
                       }`}
                     >
-                      <span className="text-[10px] text-slate-400 dark:text-slate-500 shrink-0 pt-0.5 tabular-nums">
+                      <span className="text-[10px] text-[#777777] dark:text-[#A3A3A3] shrink-0 pt-0.5 tabular-nums">
                         {entry.timestamp}
                       </span>
                       {entry.level === 'error' && (

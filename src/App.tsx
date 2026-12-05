@@ -1,5 +1,5 @@
-import React, {useCallback, useEffect, useMemo, useState} from 'react';
-import {AnimatePresence, motion} from 'motion/react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {AnimatePresence, motion, useReducedMotion} from 'motion/react';
 import {
   Award,
   BookOpen,
@@ -10,9 +10,6 @@ import {
   FolderKanban,
   Megaphone,
   Users,
-  Bell,
-  Search,
-  Sparkles,
 } from 'lucide-react';
 import type {
   Announcement,
@@ -25,13 +22,24 @@ import type {
   LastReadLesson,
   Lesson,
   NotificationItem,
+  NotificationPreferences,
   Profile,
+  PushConfigStatus,
   SiteSettings,
   ThemeMode,
   ToastItem,
 } from './types';
 import {translations} from './i18n/translations';
 import {isSupabaseConfigured, supabase} from './lib/supabase';
+import {bindAudioUnlockListener, playNotificationSound} from './lib/notificationSounds';
+import {
+  DEFAULT_NOTIFICATION_PREFERENCES,
+  fetchPushConfig,
+  getBrowserPushState,
+  loadNotificationPreferences,
+  saveNotificationPreferences,
+  type BrowserPushState,
+} from './lib/pushClient';
 import {LoginPage} from './components/auth/LoginPage';
 import {StudentLessonsView} from './components/lessons/StudentLessonsView';
 import {StudentGradesView} from './components/grades/StudentGradesView';
@@ -46,7 +54,9 @@ import {AccountsManagerView} from './components/teacher/AccountsManagerView';
 import {ToastContainer} from './components/ui/ToastContainer';
 import {CommandPalette} from './components/ui/CommandPalette';
 import {OfflineBanner, PWAInstallButton} from './components/ui/PWAInstallButton';
-import {EmeraldGemLogo} from './components/ui/EmeraldGemLogo';
+import {type BrandAlertState, type BrandAlertType, WebDGhazwetLogo} from './components/ui/EmeraldGemLogo';
+import {TopNavbar} from './components/layout/TopNavbar';
+import {NotificationToastStack} from './components/notifications/NotificationToastStack';
 
 interface NavTabItem {
   id: AppTabId;
@@ -100,10 +110,65 @@ export default function App() {
   const [codeSnippets, setCodeSnippets] = useState<CodeSnippet[]>([]);
   const [pendingSnippet, setPendingSnippet] = useState<CodeSnippet | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [realtimeAlertQueue, setRealtimeAlertQueue] = useState<NotificationItem[]>([]);
+  const [notifPrefs, setNotifPrefs] = useState<NotificationPreferences>(
+    DEFAULT_NOTIFICATION_PREFERENCES,
+  );
+  const [pushConfig, setPushConfig] = useState<PushConfigStatus>({
+    configured: false,
+    publicKey: '',
+    hasServiceRole: false,
+  });
+  const [browserPush, setBrowserPush] = useState<BrowserPushState>({
+    supported: false,
+    permission: 'default',
+    serviceWorkerReady: false,
+    subscribed: false,
+    endpoint: null,
+  });
+  const [scrollToNotifSettings, setScrollToNotifSettings] = useState(false);
+  const [brandAlert, setBrandAlert] = useState<BrandAlertState | null>(null);
+
+  const prefersReducedMotion = useReducedMotion();
+  const seenNotifIdsRef = useRef<Set<string>>(new Set());
+  const brandAlertTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastBrandAlertAtRef = useRef<number>(0);
+  const notifPrefsRef = useRef<NotificationPreferences>(DEFAULT_NOTIFICATION_PREFERENCES);
+  notifPrefsRef.current = notifPrefs;
+  const profileRef = useRef<Profile | null>(null);
+  profileRef.current = profile;
 
   const t = translations[language];
+
+  const triggerBrandAlert = useCallback((type: BrandAlertType) => {
+    const now = Date.now();
+    if (now - lastBrandAlertAtRef.current < 650) return;
+    lastBrandAlertAtRef.current = now;
+    if (brandAlertTimerRef.current) {
+      clearTimeout(brandAlertTimerRef.current);
+    }
+    setBrandAlert((prev) => ({
+      type,
+      key: (prev?.key ?? 0) + 1,
+    }));
+    brandAlertTimerRef.current = setTimeout(() => {
+      setBrandAlert(null);
+      brandAlertTimerRef.current = null;
+    }, 4200);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (brandAlertTimerRef.current) {
+        clearTimeout(brandAlertTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    bindAudioUnlockListener();
+  }, []);
 
   // Apply RTL/LTR and Dark/Light classes on <html>
   useEffect(() => {
@@ -135,59 +200,134 @@ export default function App() {
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
-  // Load workspace data
-  const fetchWorkspaceData = useCallback(async () => {
-    if (!isSupabaseConfigured) return;
-    setDataLoading(true);
-    try {
-      const [
-        foldersRes,
-        lessonsRes,
-        gradesRes,
-        annRes,
-        profilesRes,
-        authorsRes,
-        siteRes,
-        notifRes,
-      ] = await Promise.all([
-        supabase.from('folders').select('*').order('sort_order', {ascending: true}),
-        supabase.from('lessons').select('*').order('sort_order', {ascending: true}),
-        supabase.from('grades').select('*').order('created_at', {ascending: false}),
-        supabase.from('announcements').select('*').order('created_at', {ascending: false}),
-        supabase.from('profiles').select('*').order('created_at', {ascending: true}),
-        supabase.rpc('get_chat_authors'),
-        supabase.from('site_settings').select('*').eq('id', 1).maybeSingle(),
-        supabase.from('notifications').select('*').order('created_at', {ascending: false}).limit(20),
-      ]);
+  const refreshPushStatus = useCallback(async () => {
+    const [cfg, state] = await Promise.all([fetchPushConfig(), getBrowserPushState()]);
+    setPushConfig(cfg);
+    setBrowserPush(state);
+  }, []);
 
-      if (foldersRes.data) setFolders(foldersRes.data as Folder[]);
-      if (lessonsRes.data) setLessons(lessonsRes.data as Lesson[]);
-      if (gradesRes.data) setGrades(gradesRes.data as GradeRecord[]);
-      if (annRes.data) setAnnouncements(annRes.data as Announcement[]);
-      if (profilesRes.data) setProfiles(profilesRes.data as Profile[]);
-      if (authorsRes.data && Array.isArray(authorsRes.data)) {
-        setChatAuthors(authorsRes.data as ChatAuthor[]);
-      } else if (profilesRes.data) {
-        setChatAuthors(
-          (profilesRes.data as Profile[]).map((p) => ({
-            id: p.id,
-            username: p.username,
-            display_name: p.display_name,
-            role: p.role,
-            avatar_url: p.avatar_url,
-            cover_url: p.cover_url,
-            section: p.section,
-          })),
-        );
+  // Load workspace data
+  const fetchWorkspaceData = useCallback(
+    async (explicitProfile?: Profile | null) => {
+      if (!isSupabaseConfigured) return;
+      const activeProf = explicitProfile ?? profileRef.current;
+      setDataLoading(true);
+      try {
+        const [
+          foldersRes,
+          lessonsRes,
+          gradesRes,
+          annRes,
+          profilesRes,
+          authorsRes,
+          siteRes,
+          notifRes,
+          notifStatesRes,
+        ] = await Promise.all([
+          supabase.from('folders').select('*').order('sort_order', {ascending: true}),
+          supabase.from('lessons').select('*').order('sort_order', {ascending: true}),
+          supabase.from('grades').select('*').order('created_at', {ascending: false}),
+          supabase.from('announcements').select('*').order('created_at', {ascending: false}),
+          supabase.from('profiles').select('*').order('created_at', {ascending: true}),
+          supabase.rpc('get_chat_authors'),
+          supabase.from('site_settings').select('*').eq('id', 1).maybeSingle(),
+          supabase.from('notifications').select('*').order('created_at', {ascending: false}).limit(40),
+          supabase.from('notification_states').select('notification_id, is_read, is_deleted'),
+        ]);
+
+        if (foldersRes.data) setFolders(foldersRes.data as Folder[]);
+        if (lessonsRes.data) setLessons(lessonsRes.data as Lesson[]);
+        if (gradesRes.data) setGrades(gradesRes.data as GradeRecord[]);
+        if (annRes.data) setAnnouncements(annRes.data as Announcement[]);
+        if (profilesRes.data) setProfiles(profilesRes.data as Profile[]);
+        if (authorsRes.data && Array.isArray(authorsRes.data)) {
+          setChatAuthors(authorsRes.data as ChatAuthor[]);
+        } else if (profilesRes.data) {
+          setChatAuthors(
+            (profilesRes.data as Profile[]).map((p) => ({
+              id: p.id,
+              username: p.username,
+              display_name: p.display_name,
+              role: p.role,
+              avatar_url: p.avatar_url,
+              cover_url: p.cover_url,
+              section: p.section,
+            })),
+          );
+        }
+        if (siteRes.data) setSiteSettings(siteRes.data as SiteSettings);
+
+        if (notifRes.data) {
+          const stateMap = new Map<string, {is_read: boolean; is_deleted: boolean}>();
+          if (!notifStatesRes.error && Array.isArray(notifStatesRes.data)) {
+            (
+              notifStatesRes.data as Array<{
+                notification_id: string;
+                is_read: boolean;
+                is_deleted: boolean;
+              }>
+            ).forEach((s) => {
+              stateMap.set(s.notification_id, {
+                is_read: Boolean(s.is_read),
+                is_deleted: Boolean(s.is_deleted),
+              });
+            });
+          } else if (activeProf) {
+            try {
+              const rawLocal = localStorage.getItem(`tswebo_notif_local_${activeProf.id}`);
+              if (rawLocal) {
+                const parsed = JSON.parse(rawLocal) as Record<
+                  string,
+                  {is_read?: boolean; is_deleted?: boolean}
+                >;
+                Object.entries(parsed).forEach(([k, v]) => {
+                  stateMap.set(k, {
+                    is_read: Boolean(v?.is_read),
+                    is_deleted: Boolean(v?.is_deleted),
+                  });
+                });
+              }
+            } catch {
+              // ignore local parse issues
+            }
+          }
+
+          const rawList = notifRes.data as NotificationItem[];
+          const filtered = rawList
+            .filter((n) => {
+              const st = stateMap.get(n.id);
+              if (st?.is_deleted) return false;
+              if (activeProf) {
+                if (n.actor_id && n.actor_id === activeProf.id) return false;
+                if (n.recipient_role === 'teacher' && activeProf.role !== 'teacher') return false;
+                if (n.recipient_role === 'student' && activeProf.role !== 'student') return false;
+                if (
+                  n.target_user_id &&
+                  n.target_user_id !== activeProf.id &&
+                  activeProf.role !== 'teacher'
+                ) {
+                  return false;
+                }
+              }
+              return true;
+            })
+            .map((n) => ({
+              ...n,
+              is_read: Boolean(stateMap.get(n.id)?.is_read),
+            }));
+
+          filtered.forEach((n) => seenNotifIdsRef.current.add(n.id));
+          setNotifications(filtered);
+          setUnreadNotifs(filtered.filter((n) => !n.is_read).length);
+        }
+      } catch (err) {
+        notify('error', err instanceof Error ? err.message : 'Failed to load data');
+      } finally {
+        setDataLoading(false);
       }
-      if (siteRes.data) setSiteSettings(siteRes.data as SiteSettings);
-      if (notifRes.data) setNotifications(notifRes.data as NotificationItem[]);
-    } catch (err) {
-      notify('error', err instanceof Error ? err.message : 'Failed to load data');
-    } finally {
-      setDataLoading(false);
-    }
-  }, [notify]);
+    },
+    [notify],
+  );
 
   const loadSessionProfile = useCallback(async () => {
     if (!isSupabaseConfigured) {
@@ -229,7 +369,19 @@ export default function App() {
       setProfile(typedProfile);
       setLanguage(typedProfile.language || 'ar');
       setTheme(typedProfile.theme || 'dark');
-      setActiveTab(typedProfile.role === 'teacher' ? 'lessons_manager' : 'lessons');
+
+      const params = new URLSearchParams(window.location.search);
+      const deepTab = params.get('tab') as AppTabId | null;
+      const deepTargetId = params.get('targetId');
+      if (deepTab) {
+        setActiveTab(deepTab);
+        if (deepTab === 'grades' || deepTab === 'grades_manager') {
+          if (deepTargetId) setSelectedGradeId(deepTargetId);
+        }
+        window.history.replaceState({}, '', window.location.pathname);
+      } else {
+        setActiveTab(typedProfile.role === 'teacher' ? 'lessons_manager' : 'lessons');
+      }
 
       try {
         const savedLastRead = localStorage.getItem(`tswebo_last_read_${typedProfile.id}`);
@@ -265,13 +417,18 @@ export default function App() {
         // fallback cleanly
       }
 
-      await fetchWorkspaceData();
+      const [loadedPrefs] = await Promise.all([
+        loadNotificationPreferences(typedProfile.id),
+        refreshPushStatus(),
+        fetchWorkspaceData(typedProfile),
+      ]);
+      setNotifPrefs(loadedPrefs);
     } catch {
       setProfile(null);
     } finally {
       setAuthLoading(false);
     }
-  }, [fetchWorkspaceData]);
+  }, [fetchWorkspaceData, refreshPushStatus]);
 
   useEffect(() => {
     loadSessionProfile();
@@ -344,7 +501,15 @@ export default function App() {
       .on(
         'postgres_changes',
         {event: '*', schema: 'public', table: 'lessons'},
-        () => fetchWorkspaceData(),
+        (payload) => {
+          if (payload.eventType === 'INSERT') {
+            const createdBy = (payload.new as {created_by?: string | null})?.created_by;
+            if (!createdBy || createdBy !== profile.id) {
+              triggerBrandAlert('lesson');
+            }
+          }
+          fetchWorkspaceData();
+        },
       )
       .on(
         'postgres_changes',
@@ -360,13 +525,42 @@ export default function App() {
         'postgres_changes',
         {event: 'INSERT', schema: 'public', table: 'notifications'},
         (payload) => {
-          const item = payload.new as NotificationItem;
-          if (item.target_user_id && item.target_user_id !== profile.id && profile.role !== 'teacher') {
+          const raw = payload.new as NotificationItem;
+          // Exclude own actions & deduplicate
+          if (raw.actor_id && raw.actor_id === profile.id) return;
+          if (seenNotifIdsRef.current.has(raw.id)) return;
+          // Role & target user filtering
+          if (raw.recipient_role === 'teacher' && profile.role !== 'teacher') return;
+          if (raw.recipient_role === 'student' && profile.role !== 'student') return;
+          if (
+            raw.target_user_id &&
+            raw.target_user_id !== profile.id &&
+            profile.role !== 'teacher'
+          ) {
             return;
           }
-          setNotifications((prev) => [item, ...prev.slice(0, 19)]);
+
+          seenNotifIdsRef.current.add(raw.id);
+          const item: NotificationItem = {...raw, is_read: false};
+          setNotifications((prev) => [item, ...prev.slice(0, 39)]);
           setUnreadNotifs((c) => c + 1);
-          notify('info', item.title);
+
+          if (item.type === 'message' || item.type === 'lesson') {
+            triggerBrandAlert(item.type);
+          }
+
+          const curPrefs = notifPrefsRef.current;
+          if (curPrefs.enabled && curPrefs.eventToggles[item.type] !== false) {
+            setRealtimeAlertQueue((prev) => [item, ...prev].slice(0, 3));
+            setTimeout(() => {
+              setRealtimeAlertQueue((prev) => prev.filter((x) => x.id !== item.id));
+            }, 6500);
+
+            if (curPrefs.soundEnabled) {
+              const preset = curPrefs.soundMap[item.type] || 'pulse';
+              playNotificationSound(preset, curPrefs.volume, item.id);
+            }
+          }
         },
       )
       .on(
@@ -376,6 +570,7 @@ export default function App() {
           const msg = payload.new as {user_id?: string};
           if (msg.user_id !== profile.id) {
             setUnreadChatCount((prev) => prev + 1);
+            triggerBrandAlert('message');
           }
         },
       )
@@ -386,7 +581,28 @@ export default function App() {
       supabase.removeChannel(presenceChannel);
       supabase.removeChannel(dataChannel);
     };
-  }, [profile, fetchWorkspaceData, notify]);
+  }, [profile, fetchWorkspaceData, triggerBrandAlert]);
+
+  // Listen for Service Worker notification click deep-links
+  useEffect(() => {
+    if (!('serviceWorker' in navigator) || !profile) return;
+    const handleSwMessage = (event: MessageEvent) => {
+      const payload = event.data as {
+        type?: string;
+        data?: {tab?: AppTabId; targetId?: string; notificationId?: string};
+      } | null;
+      if (payload?.type !== 'OPEN_NOTIFICATION' || !payload.data) return;
+      const {tab, targetId} = payload.data;
+      if (tab) {
+        setActiveTab(tab);
+        if ((tab === 'grades' || tab === 'grades_manager') && targetId) {
+          setSelectedGradeId(targetId);
+        }
+      }
+    };
+    navigator.serviceWorker.addEventListener('message', handleSwMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', handleSwMessage);
+  }, [profile]);
 
   // Role guard: ensure students never access teacher-only tabs
   useEffect(() => {
@@ -402,12 +618,18 @@ export default function App() {
     }
   }, [profile, activeTab]);
 
-  // Clear unread chat count when viewing chat
+  // Clear unread chat count and matching brand alert when viewing chat or lessons
   useEffect(() => {
-    if (activeTab === 'chat' && unreadChatCount > 0) {
-      setUnreadChatCount(0);
+    if (activeTab === 'chat') {
+      if (unreadChatCount > 0) setUnreadChatCount(0);
+      if (brandAlert?.type === 'message') setBrandAlert(null);
+    } else if (
+      (activeTab === 'lessons' || activeTab === 'lessons_manager') &&
+      brandAlert?.type === 'lesson'
+    ) {
+      setBrandAlert(null);
     }
-  }, [activeTab, unreadChatCount]);
+  }, [activeTab, unreadChatCount, brandAlert]);
 
   const handleLanguageChange = async (lang: Language) => {
     setLanguage(lang);
@@ -441,6 +663,119 @@ export default function App() {
     await supabase.auth.signOut();
     setProfile(null);
   };
+
+  const persistLocalNotifState = useCallback(
+    (updater: (prev: Record<string, {is_read?: boolean; is_deleted?: boolean}>) => void) => {
+      if (!profileRef.current) return;
+      const key = `tswebo_notif_local_${profileRef.current.id}`;
+      try {
+        const raw = localStorage.getItem(key);
+        const obj = raw
+          ? (JSON.parse(raw) as Record<string, {is_read?: boolean; is_deleted?: boolean}>)
+          : {};
+        updater(obj);
+        localStorage.setItem(key, JSON.stringify(obj));
+      } catch {
+        // ignore storage quota errors
+      }
+    },
+    [],
+  );
+
+  const handleMarkNotificationRead = useCallback(
+    async (id: string) => {
+      setNotifications((prev) => {
+        const next = prev.map((n) => (n.id === id ? {...n, is_read: true} : n));
+        setUnreadNotifs(next.filter((n) => !n.is_read).length);
+        return next;
+      });
+      persistLocalNotifState((obj) => {
+        obj[id] = {...obj[id], is_read: true};
+      });
+      if (isSupabaseConfigured) {
+        try {
+          await supabase.rpc('mark_notification_read', {notif_id: id});
+        } catch {
+          // graceful fallback if SQL migration not run yet
+        }
+      }
+    },
+    [persistLocalNotifState],
+  );
+
+  const handleMarkAllNotificationsRead = useCallback(async () => {
+    setNotifications((prev) => {
+      persistLocalNotifState((obj) => {
+        prev.forEach((n) => {
+          obj[n.id] = {...obj[n.id], is_read: true};
+        });
+      });
+      return prev.map((n) => ({...n, is_read: true}));
+    });
+    setUnreadNotifs(0);
+    if (isSupabaseConfigured) {
+      try {
+        await supabase.rpc('mark_all_notifications_read');
+      } catch {
+        // ignore if migration pending
+      }
+    }
+  }, [persistLocalNotifState]);
+
+  const handleDeleteNotification = useCallback(
+    async (id: string) => {
+      setRealtimeAlertQueue((prev) => prev.filter((x) => x.id !== id));
+      setNotifications((prev) => {
+        const next = prev.filter((n) => n.id !== id);
+        setUnreadNotifs(next.filter((n) => !n.is_read).length);
+        return next;
+      });
+      persistLocalNotifState((obj) => {
+        obj[id] = {...obj[id], is_deleted: true};
+      });
+      if (isSupabaseConfigured) {
+        try {
+          await supabase.rpc('dismiss_notification', {notif_id: id});
+        } catch {
+          // ignore if migration pending
+        }
+      }
+    },
+    [persistLocalNotifState],
+  );
+
+  const handleSelectNotification = useCallback(
+    (n: NotificationItem) => {
+      handleMarkNotificationRead(n.id);
+      setRealtimeAlertQueue((prev) => prev.filter((x) => x.id !== n.id));
+      const role = profileRef.current?.role;
+
+      if (n.type === 'message' || n.type === 'comment') {
+        setActiveTab('chat');
+      } else if (n.type === 'lesson') {
+        setActiveTab(role === 'teacher' ? 'lessons_manager' : 'lessons');
+      } else if (n.type === 'grade') {
+        setActiveTab(role === 'teacher' ? 'grades_manager' : 'grades');
+        if (n.target_id) setSelectedGradeId(n.target_id);
+      } else if (n.type === 'announcement') {
+        setActiveTab(role === 'teacher' ? 'announcements_manager' : 'announcements');
+      } else if (n.type === 'registration' && role === 'teacher') {
+        setActiveTab('accounts');
+      } else if (n.type === 'contact' || n.type === 'support') {
+        setActiveTab('settings');
+      } else if (n.target_tab) {
+        setActiveTab(n.target_tab as AppTabId);
+      }
+    },
+    [handleMarkNotificationRead],
+  );
+
+  const handleChangeNotifPrefs = useCallback((next: NotificationPreferences) => {
+    setNotifPrefs(next);
+    if (profileRef.current) {
+      saveNotificationPreferences(profileRef.current.id, next);
+    }
+  }, []);
 
   const handleOpenLesson = useCallback(
     async (lesson: Lesson, folderTitle: string) => {
@@ -494,12 +829,36 @@ export default function App() {
     ];
   }, [profile, t, unreadChatCount]);
 
+  const mobileNavItems: NavTabItem[] = useMemo(() => {
+    if (!profile) return [];
+    if (profile.role === 'teacher') {
+      return [
+        {id: 'lessons_manager', label: t.tabShortLessons, icon: FolderKanban},
+        {id: 'chat', label: t.tabShortChat, icon: MessageSquare, badge: unreadChatCount},
+        {id: 'practice', label: t.tabShortPractice, icon: Code2},
+        {id: 'accounts', label: t.tabShortAccounts, icon: Users},
+        {id: 'announcements_manager', label: t.tabShortAnnouncements, icon: Megaphone},
+        {id: 'settings', label: t.tabShortSettings, icon: Settings},
+      ];
+    }
+    return [
+      {id: 'lessons', label: t.tabShortLessons, icon: BookOpen},
+      {id: 'grades', label: t.tabShortGrades, icon: Award},
+      {id: 'announcements', label: t.tabShortTools, icon: Package},
+      {id: 'practice', label: t.tabShortPractice, icon: Code2},
+      {id: 'chat', label: t.tabShortChat, icon: MessageSquare, badge: unreadChatCount},
+    ];
+  }, [profile, t, unreadChatCount]);
+
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-[#090909] flex items-center justify-center text-[#F5D900] font-mono text-sm">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-10 w-10 rounded-full border-2 border-[#F5D900] border-t-transparent animate-spin" />
-          <span>TS Webo</span>
+      <div className="min-h-screen bg-[#090909] flex items-center justify-center text-[#FFFFFF] font-mono text-sm">
+        <div className="flex flex-col items-center gap-4">
+          <WebDGhazwetLogo size="lg" alt="Web D Ghazwet" />
+          <div className="flex items-center gap-2 text-xs font-bold tracking-wider text-[#F5D900]">
+            <span className="h-2 w-2 rounded-full bg-[#F5D900]" />
+            <span>Web D Ghazwet</span>
+          </div>
         </div>
       </div>
     );
@@ -521,19 +880,34 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FFFFFF] dark:bg-[#090909] text-[#171717] dark:text-[#FFFFFF] flex">
+    <motion.div
+      initial={{opacity: 0}}
+      animate={{opacity: 1}}
+      transition={{duration: 0.28, ease: [0.16, 1, 0.3, 1]}}
+      className="min-h-screen bg-[#FFFFFF] dark:bg-[#090909] text-[#171717] dark:text-[#FFFFFF] flex"
+    >
       <OfflineBanner t={t} />
 
       {/* Desktop Floating Soft UI Sidebar */}
       <aside className="hidden md:flex md:w-68 md:flex-col md:fixed md:inset-y-3 md:start-3 z-30 liquid-glass-panel rounded-3xl overflow-hidden">
-        <div className="px-5 py-4 flex items-center gap-3.5 border-b border-black/[0.08] dark:border-white/10">
-          <EmeraldGemLogo
+        <div className="px-5 py-4 flex items-center gap-3 border-b border-black/[0.08] dark:border-white/10">
+          <WebDGhazwetLogo
             size="md"
-            alt={siteSettings.platform_name || t.brandName}
+            alt={siteSettings.platform_name || 'Web D Ghazwet'}
+            alertEvent={brandAlert}
           />
-          <span className="text-lg font-extrabold tracking-tight text-[#171717] dark:text-[#FFFFFF] truncate">
+          <motion.span
+            key={brandAlert ? `sidebar-brand-${brandAlert.key}` : 'sidebar-brand-idle'}
+            animate={
+              brandAlert && !prefersReducedMotion
+                ? {scale: [1, 1.03, 1]}
+                : undefined
+            }
+            transition={{duration: 0.6, ease: [0.16, 1, 0.3, 1]}}
+            className="text-lg font-extrabold tracking-tight text-[#171717] dark:text-[#FFFFFF] truncate"
+          >
             {siteSettings.platform_name || t.brandName}
-          </span>
+          </motion.span>
         </div>
 
         <nav className="flex-1 p-3 space-y-1.5 overflow-y-auto">
@@ -598,7 +972,7 @@ export default function App() {
                   src={profile.avatar_url}
                   alt={profile.display_name}
                   referrerPolicy="no-referrer"
-                  className="h-9 w-9 rounded-full object-cover border border-white/25 shrink-0"
+                  className="h-9 w-9 rounded-full object-cover border border-[#E6C200] dark:border-[#F5D900] shrink-0"
                 />
               ) : (
                 <div className="h-9 w-9 rounded-full bg-[#E6C200]/20 dark:bg-[#F5D900]/20 text-[#171717] dark:text-[#F5D900] border border-[#E6C200]/50 dark:border-[#F5D900]/40 flex items-center justify-center text-xs font-extrabold shrink-0">
@@ -627,145 +1001,37 @@ export default function App() {
 
       {/* Main Content Area */}
       <div className="flex-1 md:ps-72 flex flex-col min-w-0">
-        {/* Top Floating Soft UI Header */}
-        <header className="sticky top-2 md:top-3 z-20 mx-3 md:mx-6 mt-2 md:mt-3 h-14 liquid-glass-panel rounded-2xl px-3.5 md:px-5 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="md:hidden flex items-center gap-2.5 min-w-0">
-              <EmeraldGemLogo
-                size="sm"
-                alt={siteSettings.platform_name || t.brandName}
-              />
-              <span className="text-sm font-extrabold tracking-tight text-[#111315] dark:text-[#f7f7f8] whitespace-nowrap truncate">
-                {siteSettings.platform_name || t.brandName}
-              </span>
-            </div>
-            {siteSettings.welcome_message && (
-              <p className="hidden lg:block text-xs text-slate-600 dark:text-zinc-300 truncate">
-                {siteSettings.welcome_message}
-              </p>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              aria-label={t.searchPlaceholder}
-              className="liquid-btn liquid-btn-glass min-h-[38px] min-w-[38px] inline-flex items-center justify-center gap-2 rounded-xl px-2.5 sm:px-3.5 py-1.5 text-xs"
-            >
-              <Search className="h-4 w-4 text-[#171717] dark:text-[#F5D900] relative z-10" />
-              <span className="hidden sm:inline relative z-10 text-[#777777] dark:text-[#A3A3A3]">
-                {t.searchPlaceholder}
-              </span>
-              <span className="hidden md:inline font-mono text-[11px] text-[#777777] dark:text-[#A3A3A3] relative z-10">
-                {t.searchShortcutHint}
-              </span>
-            </button>
-
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  setNotifOpen((v) => !v);
-                  setUnreadNotifs(0);
-                }}
-                aria-label={t.notifications}
-                className="liquid-btn liquid-btn-glass relative min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl"
-              >
-                <Bell className="h-4 w-4 relative z-10" />
-                {unreadNotifs > 0 && (
-                  <span className="absolute top-1.5 end-1.5 h-2 w-2 rounded-full bg-[#E6C200] dark:bg-[#F5D900] z-10" />
-                )}
-              </button>
-
-              <AnimatePresence>
-                {notifOpen && (
-                  <motion.div
-                    initial={{opacity: 0, y: 8, scale: 0.97}}
-                    animate={{opacity: 1, y: 0, scale: 1}}
-                    exit={{opacity: 0, y: 6, scale: 0.97}}
-                    transition={{duration: 0.16}}
-                    className="absolute end-0 mt-2.5 w-80 max-w-[calc(100vw-2rem)] liquid-glass-panel rounded-2xl p-3 space-y-2 z-40"
-                  >
-                    <div className="flex items-center justify-between px-2 py-1.5 border-b border-black/[0.08] dark:border-white/10">
-                      <span className="text-xs font-bold text-[#171717] dark:text-[#FFFFFF]">
-                        {t.notifications}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setNotifOpen(false)}
-                        className="text-xs text-[#171717] dark:text-[#F5D900] font-semibold hover:underline"
-                      >
-                        {t.close}
-                      </button>
-                    </div>
-                    {notifications.length === 0 ? (
-                      <p className="py-6 text-center text-xs text-[#777777] dark:text-[#A3A3A3]">
-                        {t.noNotifications}
-                      </p>
-                    ) : (
-                      <div className="max-h-72 overflow-y-auto space-y-1">
-                        {notifications.map((n) => (
-                          <button
-                            key={n.id}
-                            type="button"
-                            onClick={() => {
-                              setNotifOpen(false);
-                              if (n.type === 'lesson') {
-                                setActiveTab(profile.role === 'teacher' ? 'lessons_manager' : 'lessons');
-                              } else if (n.type === 'grade') {
-                                setActiveTab(profile.role === 'teacher' ? 'grades_manager' : 'grades');
-                                if (n.target_id) setSelectedGradeId(n.target_id);
-                              } else if (n.type === 'announcement') {
-                                setActiveTab(
-                                  profile.role === 'teacher'
-                                    ? 'announcements_manager'
-                                    : 'announcements',
-                                );
-                              }
-                            }}
-                            className="w-full text-start rounded-xl px-3 py-2.5 hover:bg-[#E6C200]/15 dark:hover:bg-[#F5D900]/15 border border-transparent hover:border-[#E6C200]/30 dark:hover:border-[#F5D900]/30 transition-all"
-                          >
-                            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#171717] dark:text-[#F5D900]">
-                              <Sparkles className="h-3 w-3" />
-                              <span>
-                                {n.type === 'lesson'
-                                  ? t.newLessonNotif
-                                  : n.type === 'grade'
-                                    ? t.newGradeNotif
-                                    : t.newAnnouncementNotif}
-                              </span>
-                            </div>
-                            <p className="text-xs font-semibold text-[#171717] dark:text-[#FFFFFF] truncate mt-0.5">
-                              {n.title}
-                            </p>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            {/* Mobile Settings & Profile Trigger (keeps floating bottom pill dock clean) */}
-            <button
-              type="button"
-              onClick={() => setActiveTab('settings')}
-              aria-label={t.tabSettings}
-              className={`md:hidden min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl transition-all ${
-                activeTab === 'settings'
-                  ? 'liquid-btn liquid-btn-primary'
-                  : 'liquid-btn liquid-btn-glass'
-              }`}
-            >
-              <Settings className="h-4 w-4 relative z-10" />
-            </button>
-          </div>
-        </header>
+        <TopNavbar
+          profile={profile}
+          siteSettings={siteSettings}
+          activeTab={activeTab}
+          notifications={notifications}
+          unreadCount={unreadNotifs}
+          notifPrefs={notifPrefs}
+          brandAlert={brandAlert}
+          t={t}
+          onOpenSearch={() => setSearchOpen(true)}
+          onSelectNotification={handleSelectNotification}
+          onMarkNotificationRead={handleMarkNotificationRead}
+          onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
+          onDeleteNotification={handleDeleteNotification}
+          onLanguageChange={handleLanguageChange}
+          onThemeChange={handleThemeChange}
+          onToggleSoundQuick={() =>
+            handleChangeNotifPrefs({
+              ...notifPrefs,
+              soundEnabled: !notifPrefs.soundEnabled,
+            })
+          }
+          onOpenSettings={(scrollToNotifs) => {
+            setActiveTab('settings');
+            setScrollToNotifSettings(Boolean(scrollToNotifs));
+          }}
+          onLogout={handleLogout}
+        />
 
         {/* Page Viewport with Smooth Transitions */}
-        <main className="flex-1 p-4 md:p-8 pb-28 md:pb-10 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-3.5 sm:p-4 md:p-6 pb-28 md:pb-8 max-w-7xl w-full mx-auto min-w-0">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
@@ -838,11 +1104,19 @@ export default function App() {
                 <SettingsView
                   profile={profile}
                   siteSettings={siteSettings}
+                  notifPrefs={notifPrefs}
+                  onChangeNotifPrefs={handleChangeNotifPrefs}
+                  pushConfig={pushConfig}
+                  browserPush={browserPush}
+                  onRefreshPushState={refreshPushStatus}
+                  scrollToNotifSettings={scrollToNotifSettings}
+                  onResetScrollToNotifSettings={() => setScrollToNotifSettings(false)}
                   onProfileUpdated={(updated) => setProfile(updated)}
                   onSiteSettingsUpdated={(updated) => setSiteSettings(updated)}
                   onLanguageChange={handleLanguageChange}
                   onThemeChange={handleThemeChange}
                   onLogout={handleLogout}
+                  onOpenTab={(tab) => setActiveTab(tab)}
                   t={t}
                   onNotify={notify}
                 />
@@ -896,84 +1170,57 @@ export default function App() {
         </main>
       </div>
 
-      {/* Centered Floating Glassmorphic Pill Dock + Detached Quick Search Action */}
+      {/* Mobile-Only Floating Glassmorphic Bottom Navigation Bar */}
       <nav
         aria-label="Bottom navigation"
-        className="md:hidden fixed bottom-6 inset-x-3 z-30 flex items-center justify-center gap-2.5 sm:gap-3 pointer-events-none pb-safe"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 mx-3 mb-3 pb-safe pointer-events-none"
       >
-        <div className="pointer-events-auto floating-glass-dock rounded-full p-1.5 flex items-center gap-0.5 sm:gap-1.5 max-w-[calc(100vw-4.75rem)] overflow-x-auto">
-          {navItems.map((item) => {
+        <div
+          className={`pointer-events-auto floating-glass-dock mx-auto w-full max-w-md rounded-2xl p-1.5 grid items-center gap-1 overflow-hidden ${
+            mobileNavItems.length >= 6 ? 'grid-cols-6' : 'grid-cols-5'
+          }`}
+        >
+          {mobileNavItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
             return (
-              <motion.button
+              <button
                 key={item.id}
                 type="button"
-                layout
-                transition={{type: 'spring', stiffness: 420, damping: 32}}
                 onClick={() => setActiveTab(item.id)}
                 aria-label={item.label}
                 aria-current={active ? 'page' : undefined}
                 title={item.label}
-                className={`group relative flex items-center justify-center shrink-0 rounded-full transition-colors duration-200 focus:outline-none ${
+                className={`group relative min-h-[46px] min-w-0 w-full flex items-center justify-center rounded-xl transition-transform duration-150 active:scale-[0.92] cursor-pointer select-none ${
                   active
-                    ? 'h-10 sm:h-11 px-3 sm:px-4 gap-2 bg-[#E6C200] dark:bg-[#F5D900] text-[#171717] dark:text-[#090909] shadow-[0_6px_18px_-4px_rgba(230,194,0,0.45)] dark:shadow-[0_6px_18px_-4px_rgba(245,217,0,0.4)]'
-                    : 'h-9 w-9 sm:h-11 sm:w-11 text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-[#FFFFFF] hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'
+                    ? 'text-[#F5D900]'
+                    : 'text-[#B8B8B8] hover:text-[#FFFFFF] hover:bg-white/[0.06]'
                 }`}
               >
-                <span className="relative flex items-center justify-center shrink-0">
-                  <Icon className="h-5 w-5" />
+                {active && (
+                  <motion.span
+                    layoutId="mobileBottomNavActive"
+                    transition={{type: 'spring', stiffness: 420, damping: 32}}
+                    aria-hidden="true"
+                    className="floating-glass-dock-active absolute inset-0.5 rounded-xl pointer-events-none"
+                  />
+                )}
+                <span className="relative z-10 flex items-center justify-center">
+                  <Icon
+                    className={`h-5 w-5 transition-transform duration-200 ${
+                      active ? 'scale-110' : 'group-hover:scale-105'
+                    }`}
+                  />
                   {item.badge && item.badge > 0 ? (
-                    <span
-                      className={`absolute -top-1.5 -end-2 min-w-[16px] h-4 rounded-full text-[10px] font-extrabold font-mono flex items-center justify-center px-1 tabular-nums ${
-                        active
-                          ? 'bg-[#171717] text-[#F5D900] dark:bg-[#090909] dark:text-[#F5D900]'
-                          : 'bg-[#E6C200] dark:bg-[#F5D900] text-[#171717] dark:text-[#090909]'
-                      }`}
-                    >
-                      {item.badge}
+                    <span className="absolute -top-1.5 -end-2 min-w-[16px] h-4 rounded-full bg-[#F5D900] text-[#090909] ring-2 ring-[#141416] text-[10px] font-extrabold font-mono flex items-center justify-center px-1 tabular-nums leading-none">
+                      {item.badge > 99 ? '99+' : item.badge}
                     </span>
                   ) : null}
                 </span>
-
-                {active ? (
-                  <motion.span
-                    initial={{opacity: 0, width: 0}}
-                    animate={{opacity: 1, width: 'auto'}}
-                    transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
-                    className="text-xs font-extrabold whitespace-nowrap overflow-hidden"
-                  >
-                    {item.label}
-                  </motion.span>
-                ) : (
-                  <span
-                    role="tooltip"
-                    className="pointer-events-none absolute -top-10 start-1/2 -translate-x-1/2 rounded-full px-2.5 py-1 text-[11px] font-bold whitespace-nowrap bg-[#171717] text-[#FFFFFF] dark:bg-[#FFFFFF] dark:text-[#090909] shadow-lg opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-150 hidden sm:block"
-                  >
-                    {item.label}
-                  </span>
-                )}
-              </motion.button>
+              </button>
             );
           })}
         </div>
-
-        {/* Detached Floating Circular Quick Action Button (Search) */}
-        <button
-          type="button"
-          onClick={() => setSearchOpen(true)}
-          aria-label={t.searchPlaceholder}
-          title={t.searchPlaceholder}
-          className="group relative pointer-events-auto floating-glass-dock h-12 w-12 sm:h-[54px] sm:w-[54px] rounded-full flex items-center justify-center text-[#171717] dark:text-[#FFFFFF] hover:border-[#E6C200] dark:hover:border-[#F5D900] active:scale-92 transition-all duration-200 shrink-0"
-        >
-          <Search className="h-5 w-5 transition-transform duration-200 group-hover:scale-110" />
-          <span
-            role="tooltip"
-            className="pointer-events-none absolute -top-10 start-1/2 -translate-x-1/2 rounded-full px-2.5 py-1 text-[11px] font-bold whitespace-nowrap bg-[#171717] text-[#FFFFFF] dark:bg-[#FFFFFF] dark:text-[#090909] shadow-lg opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-150 hidden sm:block"
-          >
-            {t.searchPlaceholder}
-          </span>
-        </button>
       </nav>
 
       {/* Global Search Command Palette */}
@@ -1013,7 +1260,16 @@ export default function App() {
         t={t}
       />
 
+      <NotificationToastStack
+        items={realtimeAlertQueue}
+        t={t}
+        onDismiss={(id) =>
+          setRealtimeAlertQueue((prev) => prev.filter((item) => item.id !== id))
+        }
+        onSelect={handleSelectNotification}
+      />
+
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
-    </div>
+    </motion.div>
   );
 }

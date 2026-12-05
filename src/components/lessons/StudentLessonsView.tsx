@@ -82,18 +82,18 @@ export const StudentLessonsView: React.FC<StudentLessonsViewProps> = ({
               <span>{t.backToFolders}</span>
             </button>
             <div className="min-w-0">
-              <h2 className="text-xl font-bold text-slate-900 dark:text-white truncate">
+              <h2 className="text-xl font-bold text-[#171717] dark:text-white truncate">
                 {activeFolder.title}
               </h2>
               {activeFolder.description && (
-                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                <p className="text-xs text-[#777777] dark:text-[#A3A3A3] truncate">
                   {activeFolder.description}
                 </p>
               )}
             </div>
           </div>
 
-          <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+          <span className="inline-flex items-center rounded-full px-3 py-1 text-xs font-mono font-semibold bg-[#F7F7F7] dark:bg-[#171717] border border-black/10 dark:border-white/10 text-[#777777] dark:text-[#A3A3A3] tabular-nums">
             {folderLessons.length} {t.lessonsCount}
           </span>
         </div>
@@ -103,7 +103,7 @@ export const StudentLessonsView: React.FC<StudentLessonsViewProps> = ({
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Ordered Lessons List */}
-            <div className="lg:col-span-4 liquid-glass-panel rounded-3xl p-3 space-y-1.5">
+            <div className="lg:col-span-4 glass-surface rounded-3xl p-3 space-y-1.5">
               {folderLessons.map((lesson, idx) => {
                 const isSelected = activeLesson?.id === lesson.id;
                 return (
@@ -113,16 +113,24 @@ export const StudentLessonsView: React.FC<StudentLessonsViewProps> = ({
                     onClick={() => onOpenLesson(lesson, activeFolder.title)}
                     className={`w-full min-h-[56px] flex items-center gap-3 rounded-2xl px-3.5 py-3 text-start transition-all ${
                       isSelected
-                        ? 'liquid-nav-active text-[#111315] dark:text-white'
-                        : 'border border-transparent hover:bg-slate-900/[0.03] dark:hover:bg-white/[0.05] text-slate-700 dark:text-zinc-300'
+                        ? 'liquid-nav-active text-[#171717] dark:text-white'
+                        : 'border border-transparent hover:bg-black/[0.04] dark:hover:bg-white/[0.05] text-[#171717] dark:text-[#A3A3A3]'
                     }`}
                   >
-                    <span className="font-mono text-xs font-bold text-lime-700 dark:text-[#d1fe17] tabular-nums w-6 shrink-0">
+                    <span
+                      className={`font-mono text-xs font-bold tabular-nums w-6 shrink-0 ${
+                        isSelected
+                          ? 'text-[#B89B00] dark:text-[#F5D900]'
+                          : 'text-[#777777] dark:text-[#A3A3A3]'
+                      }`}
+                    >
                       {String(idx + 1).padStart(2, '0')}
                     </span>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold truncate">{lesson.title}</p>
-                      <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-500 dark:text-zinc-400 tabular-nums">
+                      <p className="text-sm font-semibold truncate text-[#171717] dark:text-white">
+                        {lesson.title}
+                      </p>
+                      <div className="mt-0.5 flex items-center gap-2 text-xs text-[#777777] dark:text-[#A3A3A3] tabular-nums">
                         <span>{formatBytes(lesson.file_size)}</span>
                         <span aria-hidden="true">·</span>
                         <span>
@@ -130,7 +138,13 @@ export const StudentLessonsView: React.FC<StudentLessonsViewProps> = ({
                         </span>
                       </div>
                     </div>
-                    <FileText className="h-4 w-4 shrink-0 text-slate-400" />
+                    <FileText
+                      className={`h-4 w-4 shrink-0 ${
+                        isSelected
+                          ? 'text-[#E6C200] dark:text-[#F5D900]'
+                          : 'text-[#777777] dark:text-[#A3A3A3]'
+                      }`}
+                    />
                   </button>
                 );
               })}
@@ -140,12 +154,12 @@ export const StudentLessonsView: React.FC<StudentLessonsViewProps> = ({
             <div className="lg:col-span-8 glass-surface rounded-3xl overflow-hidden">
               {activeLesson && safePdfUrl ? (
                 <div>
-                  <div className="px-5 py-4 border-b border-slate-200 dark:border-white/10">
-                    <h3 className="text-base font-bold text-slate-900 dark:text-white truncate">
+                  <div className="px-5 py-4 border-b border-black/10 dark:border-white/10 bg-[#FFFFFF] dark:bg-[#171717]">
+                    <h3 className="text-base font-bold text-[#171717] dark:text-white truncate">
                       {activeLesson.title}
                     </h3>
                     {activeLesson.description && (
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      <p className="text-xs text-[#777777] dark:text-[#A3A3A3] mt-0.5">
                         {activeLesson.description}
                       </p>
                     )}
@@ -159,7 +173,7 @@ export const StudentLessonsView: React.FC<StudentLessonsViewProps> = ({
                   />
                 </div>
               ) : (
-                <div className="p-12 text-center text-sm text-slate-500 dark:text-slate-400">
+                <div className="p-12 text-center text-sm text-[#777777] dark:text-[#A3A3A3]">
                   {t.selectLessonPrompt}
                 </div>
               )}
@@ -175,10 +189,10 @@ export const StudentLessonsView: React.FC<StudentLessonsViewProps> = ({
     <div className="space-y-8">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white text-balance">
+          <h1 className="text-2xl md:text-3xl font-bold text-[#171717] dark:text-white text-balance">
             {t.foldersTitle}
           </h1>
-          <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
+          <p className="mt-1.5 text-sm text-[#777777] dark:text-[#A3A3A3] max-w-2xl">
             {t.foldersSubtitle}
           </p>
         </div>
@@ -189,17 +203,17 @@ export const StudentLessonsView: React.FC<StudentLessonsViewProps> = ({
         <motion.div
           initial={{opacity: 0, y: 10}}
           animate={{opacity: 1, y: 0}}
-          className="liquid-glass-panel rounded-3xl p-4 md:p-5 flex flex-wrap items-center justify-between gap-4 border-[#d1fe17]/35"
+          className="glass-surface rounded-3xl p-4 md:p-5 flex flex-wrap items-center justify-between gap-4 border-[#E6C200]/45 dark:border-[#F5D900]/40"
         >
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="h-11 w-11 rounded-2xl bg-[#d1fe17]/20 text-lime-700 dark:text-[#d1fe17] flex items-center justify-center shrink-0">
+            <div className="h-11 w-11 rounded-2xl bg-[#E6C200]/16 dark:bg-[#F5D900]/14 border border-[#E6C200]/35 dark:border-[#F5D900]/30 text-[#B89B00] dark:text-[#F5D900] flex items-center justify-center shrink-0">
               <BookOpen className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-bold text-lime-700 dark:text-[#d1fe17]">
+              <p className="text-xs font-bold text-[#B89B00] dark:text-[#F5D900]">
                 {t.continueWhereLeftOff}
               </p>
-              <p className="text-sm font-bold text-[#111315] dark:text-white truncate">
+              <p className="text-sm font-bold text-[#171717] dark:text-white truncate">
                 {lastRead.folderTitle} / {lastRead.title}
               </p>
             </div>
@@ -213,7 +227,7 @@ export const StudentLessonsView: React.FC<StudentLessonsViewProps> = ({
                 onOpenLesson(targetLesson, lastRead.folderTitle);
               }
             }}
-            className="liquid-btn liquid-btn-primary min-h-[42px] rounded-xl px-5 py-2 text-xs font-bold whitespace-nowrap"
+            className="liquid-btn liquid-btn-primary min-h-[44px] rounded-xl px-5 py-2 text-xs font-bold whitespace-nowrap"
           >
             {t.continueReading}
           </button>
@@ -237,9 +251,9 @@ export const StudentLessonsView: React.FC<StudentLessonsViewProps> = ({
                 <TiltCard
                   key={folder.id}
                   onClick={() => onSelectFolder(folder.id)}
-                  className="glass-surface rounded-3xl cursor-pointer group hover:border-[#d1fe17]/50 transition-colors"
+                  className="glass-surface rounded-3xl cursor-pointer group hover:border-[#E6C200]/65 dark:hover:border-[#F5D900]/55 transition-colors"
                 >
-                  <div className="aspect-[4/3] overflow-hidden bg-slate-200 dark:bg-[#090a0c] relative">
+                  <div className="aspect-[4/3] overflow-hidden bg-[#F7F7F7] dark:bg-[#090909] relative">
                     <SafeCoverImage
                       src={folder.cover_url}
                       alt={folder.title}
@@ -247,23 +261,23 @@ export const StudentLessonsView: React.FC<StudentLessonsViewProps> = ({
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-                    <div className="absolute bottom-3 start-4 end-4 flex items-center justify-between text-xs text-white/95 font-mono tabular-nums">
+                    <div className="absolute bottom-3 start-4 end-4 flex items-center justify-between text-xs text-white font-mono tabular-nums">
                       <span className="inline-flex items-center gap-1.5">
-                        <FolderOpen className="h-3.5 w-3.5 text-[#d1fe17]" />
+                        <FolderOpen className="h-3.5 w-3.5 text-[#F5D900]" />
                         {count} {t.lessonsCount}
                       </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Eye className="h-3.5 w-3.5 text-zinc-200" />
+                      <span className="inline-flex items-center gap-1 text-white/90">
+                        <Eye className="h-3.5 w-3.5" />
                         {views}
                       </span>
                     </div>
                   </div>
                   <div className="p-5">
-                    <h3 className="text-lg font-bold text-[#111315] dark:text-white group-hover:text-lime-700 dark:group-hover:text-[#d1fe17] transition-colors">
+                    <h3 className="text-lg font-bold text-[#171717] dark:text-white group-hover:text-[#B89B00] dark:group-hover:text-[#F5D900] transition-colors">
                       {folder.title}
                     </h3>
                     {folder.description && (
-                      <p className="mt-1.5 text-sm text-slate-600 dark:text-zinc-400 line-clamp-2 leading-relaxed">
+                      <p className="mt-1.5 text-sm text-[#777777] dark:text-[#A3A3A3] line-clamp-2 leading-relaxed">
                         {folder.description}
                       </p>
                     )}

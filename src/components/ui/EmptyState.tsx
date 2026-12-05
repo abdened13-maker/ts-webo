@@ -10,7 +10,7 @@ export const EmptyState: React.FC<{
 
   return (
     <div className="glass-surface rounded-3xl p-8 md:p-12 flex flex-col items-center justify-center text-center max-w-xl mx-auto">
-      <div className="w-32 h-32 sm:w-36 sm:h-36 rounded-3xl overflow-hidden border border-black/[0.08] dark:border-white/12 mb-6 bg-white shadow-[0_18px_38px_-14px_rgba(23,23,23,0.18)] dark:shadow-[0_22px_44px_-14px_rgba(0,0,0,0.85)] flex items-center justify-center">
+      <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl overflow-hidden border border-black/[0.08] dark:border-white/10 mb-5 bg-[#FFFFFF] dark:bg-[#090909] shadow-sm flex items-center justify-center">
         {!imgFailed ? (
           <img
             src="/assets/aistudio/download__4__e222c90c.jpg"
@@ -42,11 +42,11 @@ export const CardGridSkeleton: React.FC<{count?: number}> = ({count = 6}) => {
           key={idx}
           className="glass-surface rounded-3xl overflow-hidden animate-pulse"
         >
-          <div className="aspect-[4/3] bg-slate-200 dark:bg-zinc-900" />
+          <div className="aspect-[4/3] bg-black/[0.06] dark:bg-white/[0.06]" />
           <div className="p-5 space-y-3">
-            <div className="h-5 w-2/3 rounded-lg bg-slate-200 dark:bg-zinc-800" />
-            <div className="h-3.5 w-full rounded-lg bg-slate-200 dark:bg-zinc-800/70" />
-            <div className="h-3.5 w-1/2 rounded-lg bg-slate-200 dark:bg-zinc-800/60" />
+            <div className="h-5 w-2/3 rounded-lg bg-black/[0.08] dark:bg-white/[0.08]" />
+            <div className="h-3.5 w-full rounded-lg bg-black/[0.06] dark:bg-white/[0.06]" />
+            <div className="h-3.5 w-1/2 rounded-lg bg-black/[0.05] dark:bg-white/[0.05]" />
           </div>
         </div>
       ))}
@@ -71,7 +71,7 @@ export const SafeCoverImage: React.FC<{
 
   if (failed) {
     return (
-      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-zinc-900 via-[#0a0b0d] to-zinc-950 text-[#d1fe17]">
+      <div className="w-full h-full flex items-center justify-center bg-[#F7F7F7] dark:bg-[#090909] text-[#E6C200] dark:text-[#F5D900]">
         <Layers className="h-10 w-10 opacity-85" />
       </div>
     );

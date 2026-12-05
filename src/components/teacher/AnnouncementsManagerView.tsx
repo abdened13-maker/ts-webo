@@ -3,6 +3,7 @@ import {Plus, Pencil, Trash2, ExternalLink, X, Loader2} from 'lucide-react';
 import type {Announcement, Profile} from '../../types';
 import type {TranslationDict} from '../../i18n/translations';
 import {supabase, uploadToStorageWithProgress} from '../../lib/supabase';
+import {dispatchServerPush} from '../../lib/pushClient';
 import {sanitizeHttpUrl, sanitizeText} from '../../lib/sanitize';
 import {EmptyState, SafeCoverImage} from '../ui/EmptyState';
 
@@ -99,6 +100,7 @@ export const AnnouncementsManagerView: React.FC<AnnouncementsManagerViewProps> =
           created_by: currentUser.id,
         });
         if (error) throw error;
+        dispatchServerPush({type: 'announcement'});
       }
 
       await onRefresh();
@@ -126,10 +128,10 @@ export const AnnouncementsManagerView: React.FC<AnnouncementsManagerViewProps> =
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white">
+          <h1 className="text-2xl md:text-3xl font-bold text-[#171717] dark:text-white">
             {t.tabAnnouncementsManager}
           </h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-sm text-[#777777] dark:text-[#A3A3A3]">
             {t.announcementsSubtitle}
           </p>
         </div>
@@ -168,7 +170,7 @@ export const AnnouncementsManagerView: React.FC<AnnouncementsManagerViewProps> =
                 className="glass-surface rounded-3xl overflow-hidden flex flex-col justify-between"
               >
                 <div>
-                  <div className="aspect-[4/3] overflow-hidden bg-slate-200 dark:bg-[#090a0c]">
+                  <div className="aspect-[4/3] overflow-hidden bg-[#F7F7F7] dark:bg-[#090909]">
                     <SafeCoverImage
                       src={item.image_url}
                       alt={item.name}
@@ -176,23 +178,23 @@ export const AnnouncementsManagerView: React.FC<AnnouncementsManagerViewProps> =
                     />
                   </div>
                   <div className="p-5 space-y-1.5">
-                    <div className="text-xs font-mono font-semibold text-lime-700 dark:text-[#d1fe17]">
+                    <div className="inline-flex items-center rounded-full px-2.5 py-0.5 bg-[#E6C200]/16 dark:bg-[#F5D900]/14 text-xs font-mono font-semibold text-[#B89B00] dark:text-[#F5D900]">
                       {item.category} {item.version ? `· ${item.version}` : ''}
                     </div>
-                    <h3 className="text-lg font-bold text-[#111315] dark:text-white">{item.name}</h3>
-                    <p className="text-sm text-slate-600 dark:text-zinc-400 line-clamp-2">
+                    <h3 className="text-lg font-bold text-[#171717] dark:text-white">{item.name}</h3>
+                    <p className="text-sm text-[#777777] dark:text-[#A3A3A3] line-clamp-2">
                       {item.description}
                     </p>
                   </div>
                 </div>
 
-                <div className="px-5 pb-4 pt-2 border-t border-slate-200/70 dark:border-white/10 flex items-center justify-between">
+                <div className="px-5 pb-4 pt-2 border-t border-black/10 dark:border-white/10 flex items-center justify-between">
                   {safeUrl ? (
                     <a
                       href={safeUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-lime-700 dark:text-[#d1fe17] hover:underline"
+                      className="inline-flex items-center gap-1.5 min-h-[40px] text-xs font-semibold text-[#B89B00] dark:text-[#F5D900] hover:underline"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                       <span>{t.downloadNow}</span>
@@ -204,14 +206,16 @@ export const AnnouncementsManagerView: React.FC<AnnouncementsManagerViewProps> =
                     <button
                       type="button"
                       onClick={() => openEdit(item)}
-                      className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-slate-500 hover:text-lime-700 dark:hover:text-[#d1fe17]"
+                      aria-label={t.editSoftware}
+                      className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
                     >
                       <Pencil className="h-4 w-4" />
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDelete(item.id)}
-                      className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-slate-500 hover:text-rose-500"
+                      aria-label={t.delete}
+                      className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-red-500 hover:bg-red-500/10 transition-colors"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -227,23 +231,24 @@ export const AnnouncementsManagerView: React.FC<AnnouncementsManagerViewProps> =
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
           <form
             onSubmit={handleSave}
-            className="liquid-glass-panel w-full max-w-md rounded-3xl p-6 space-y-4 max-h-[90vh] overflow-y-auto"
+            className="ds-popover w-full max-w-md rounded-3xl p-6 space-y-4 max-h-[90vh] overflow-y-auto"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-[#111315] dark:text-white">
+              <h3 className="text-lg font-bold text-[#171717] dark:text-white">
                 {editing ? t.editSoftware : t.addSoftware}
               </h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="liquid-btn liquid-btn-glass min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl"
+                aria-label={t.close}
+                className="ds-icon-btn min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1">
+              <label className="block text-xs font-semibold text-[#171717] dark:text-white/80 mb-1">
                 {t.softwareName}
               </label>
               <input
@@ -251,37 +256,37 @@ export const AnnouncementsManagerView: React.FC<AnnouncementsManagerViewProps> =
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full min-h-[42px] rounded-xl bg-white dark:bg-[#0b0d10] border border-slate-200 dark:border-white/10 px-3.5 text-sm text-[#111315] dark:text-white focus:border-[#d1fe17] focus:outline-none"
+                className="ds-input w-full min-h-[42px] rounded-xl px-3.5 text-base sm:text-sm"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1">
+                <label className="block text-xs font-semibold text-[#171717] dark:text-white/80 mb-1">
                   {t.softwareCategory}
                 </label>
                 <input
                   type="text"
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full min-h-[42px] rounded-xl bg-white dark:bg-[#0b0d10] border border-slate-200 dark:border-white/10 px-3.5 text-sm text-[#111315] dark:text-white focus:border-[#d1fe17] focus:outline-none"
+                  className="ds-input w-full min-h-[42px] rounded-xl px-3.5 text-base sm:text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1">
+                <label className="block text-xs font-semibold text-[#171717] dark:text-white/80 mb-1">
                   {t.softwareVersion}
                 </label>
                 <input
                   type="text"
                   value={version}
                   onChange={(e) => setVersion(e.target.value)}
-                  className="w-full min-h-[42px] rounded-xl bg-white dark:bg-[#0b0d10] border border-slate-200 dark:border-white/10 px-3.5 text-sm text-[#111315] dark:text-white focus:border-[#d1fe17] focus:outline-none"
+                  className="ds-input w-full min-h-[42px] rounded-xl px-3.5 text-base sm:text-sm"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1">
+              <label className="block text-xs font-semibold text-[#171717] dark:text-white/80 mb-1">
                 {t.softwareDownloadUrl}
               </label>
               <input
@@ -291,31 +296,31 @@ export const AnnouncementsManagerView: React.FC<AnnouncementsManagerViewProps> =
                 placeholder="https://..."
                 value={downloadUrl}
                 onChange={(e) => setDownloadUrl(e.target.value)}
-                className="w-full min-h-[42px] rounded-xl bg-white dark:bg-[#0b0d10] border border-slate-200 dark:border-white/10 px-3.5 text-sm font-mono text-[#111315] dark:text-white focus:border-[#d1fe17] focus:outline-none"
+                className="ds-input w-full min-h-[42px] rounded-xl px-3.5 text-base sm:text-sm font-mono"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1">
+              <label className="block text-xs font-semibold text-[#171717] dark:text-white/80 mb-1">
                 {t.softwareDesc}
               </label>
               <textarea
                 rows={3}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full rounded-xl bg-white dark:bg-[#0b0d10] border border-slate-200 dark:border-white/10 p-3 text-sm text-[#111315] dark:text-white focus:border-[#d1fe17] focus:outline-none"
+                className="ds-input w-full rounded-xl p-3 text-base sm:text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1">
+              <label className="block text-xs font-semibold text-[#171717] dark:text-white/80 mb-1">
                 {t.softwareImage}
               </label>
               <input
                 type="file"
                 accept="image/*"
                 onChange={(e) => setImageFile(e.target.files?.[0] || null)}
-                className="block w-full text-xs text-slate-500 file:me-3 file:rounded-lg file:border-0 file:bg-[#d1fe17]/20 file:px-3 file:py-2 file:text-xs file:font-bold file:text-lime-800 dark:file:text-[#d1fe17]"
+                className="block w-full text-xs text-[#777777] dark:text-[#A3A3A3] file:me-3 file:rounded-lg file:border-0 file:bg-[#E6C200]/20 dark:file:bg-[#F5D900]/16 file:px-3 file:py-2 file:min-h-[40px] file:text-xs file:font-bold file:text-[#171717] dark:file:text-[#F5D900]"
               />
             </div>
 

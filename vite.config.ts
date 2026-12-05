@@ -12,13 +12,19 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png'],
+        manifestFilename: 'manifest.json',
+        includeAssets: [
+          'apple-touch-icon.png',
+          'pwa-192x192.png',
+          'pwa-512x512.png',
+          'pwa-maskable-512x512.png',
+        ],
         manifest: {
           id: '/',
-          name: 'TS Webo — منصة تعلم تطوير الويب',
-          short_name: 'TS Webo',
+          name: 'Web D Ghazwet — منصة تعلم تطوير الويب',
+          short_name: 'WebDGhazwet',
           description: 'منصة تعليمية تفاعلية لطلاب تطوير الويب وأستاذهم مع دروس PDF، محرر أكواد حي، ودردشة فورية.',
-          theme_color: '#07080a',
+          theme_color: '#090d16',
           background_color: '#07080a',
           display: 'standalone',
           start_url: '/',
@@ -47,6 +53,7 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
+          importScripts: ['/sw-push.js'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,woff,woff2}'],
           runtimeCaching: [

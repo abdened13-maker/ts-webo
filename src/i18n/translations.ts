@@ -34,15 +34,67 @@ export interface TranslationDict {
   tabAccounts: string;
   roleTeacher: string;
   roleStudent: string;
-  // Topbar / Extras
+  // Topbar / Extras & Notifications
   searchPlaceholder: string;
   searchShortcutHint: string;
   notifications: string;
   noNotifications: string;
   markAllRead: string;
+  markRead: string;
+  deleteNotif: string;
+  filterUnread: string;
   newLessonNotif: string;
   newAnnouncementNotif: string;
   newGradeNotif: string;
+  justNow: string;
+  minutesAgo: string;
+  hoursAgo: string;
+  daysAgo: string;
+  eventMessage: string;
+  eventLesson: string;
+  eventAnnouncement: string;
+  eventGrade: string;
+  eventRegistration: string;
+  eventComment: string;
+  eventContact: string;
+  eventSupport: string;
+  eventSystem: string;
+  notifSettingsTitle: string;
+  notifSettingsSubtitle: string;
+  masterNotifLabel: string;
+  soundAlertsLabel: string;
+  soundVolumeLabel: string;
+  soundPresetLabel: string;
+  testSound: string;
+  presetPulse: string;
+  presetChime: string;
+  presetChord: string;
+  presetAlert: string;
+  browserPushTitle: string;
+  pushStatusGranted: string;
+  pushStatusDenied: string;
+  pushStatusDefault: string;
+  pushStatusUnsupported: string;
+  pushServerReady: string;
+  pushServerNotConfigured: string;
+  pushServerMissingHint: string;
+  enablePushBtn: string;
+  disablePushBtn: string;
+  testPushBtn: string;
+  testPushSentServer: string;
+  testPushSentLocal: string;
+  supportCardTitle: string;
+  supportCardSubtitle: string;
+  supportCategoryLabel: string;
+  supportSubjectPlaceholder: string;
+  supportMessagePlaceholder: string;
+  sendSupportBtn: string;
+  supportSentSuccess: string;
+  quickSettingsTitle: string;
+  muteSoundsQuick: string;
+  unmuteSoundsQuick: string;
+  openNotifSettings: string;
+  openAccountSettings: string;
   offlineBanner: string;
   installApp: string;
   installIOS: string;
@@ -136,6 +188,25 @@ export interface TranslationDict {
   dropImageHint: string;
   reactWithEmoji: string;
   quotedMessageMissing: string;
+  recordVoice: string;
+  cancelRecording: string;
+  sendVoice: string;
+  recordingLabel: string;
+  uploadingVoice: string;
+  micPermissionDenied: string;
+  micUnsupported: string;
+  voiceMessageLabel: string;
+  loadOlderMessages: string;
+  loadingOlderMessages: string;
+  tabShortLessons: string;
+  tabShortGrades: string;
+  tabShortTools: string;
+  tabShortPractice: string;
+  tabShortChat: string;
+  tabShortAccounts: string;
+  tabShortAnnouncements: string;
+  tabShortSettings: string;
+  teacherQuickTools: string;
   // Settings
   settingsTitle: string;
   settingsSubtitle: string;
@@ -289,9 +360,61 @@ export const translations: Record<Language, TranslationDict> = {
     notifications: 'الإشعارات',
     noNotifications: 'لا توجد إشعارات جديدة حالياً',
     markAllRead: 'تعيين الكل كمقروء',
+    markRead: 'تحديد كمقروء',
+    deleteNotif: 'حذف الإشعار',
+    filterUnread: 'غير المقروءة',
     newLessonNotif: 'درس جديد',
     newAnnouncementNotif: 'برنامج جديد',
     newGradeNotif: 'نقاط جديدة',
+    justNow: 'الآن',
+    minutesAgo: 'منذ {n} د',
+    hoursAgo: 'منذ {n} س',
+    daysAgo: 'منذ {n} ي',
+    eventMessage: 'رسالة جديدة',
+    eventLesson: 'درس / منشور',
+    eventAnnouncement: 'إعلان / أداة',
+    eventGrade: 'كشف نقاط',
+    eventRegistration: 'تسجيل عضو جديد',
+    eventComment: 'تعليق / رد',
+    eventContact: 'رسالة تواصل',
+    eventSupport: 'طلب دعم',
+    eventSystem: 'نشاط النظام',
+    notifSettingsTitle: 'مركز الإشعارات والتنبيهات الصوتية',
+    notifSettingsSubtitle: 'التحكم الكامل في إشعارات المتصفح الفورية، الأصوات لكل حدث، وإشعارات الخلفية',
+    masterNotifLabel: 'تفعيل الإشعارات الفورية',
+    soundAlertsLabel: 'تشغيل التنبيهات الصوتية',
+    soundVolumeLabel: 'مستوى الصوت',
+    soundPresetLabel: 'نغمة التنبيه',
+    testSound: 'تجربة الصوت',
+    presetPulse: 'نبضة رسائل (Pulse)',
+    presetChime: 'رنين دروس (Chime)',
+    presetChord: 'وتر كهربائي (Chord)',
+    presetAlert: 'تنبيه إداري (Alert)',
+    browserPushTitle: 'حالة إشعارات الدفع للمتصفح (Web Push)',
+    pushStatusGranted: 'مفعّل في المتصفح',
+    pushStatusDenied: 'محظور في إعدادات المتصفح',
+    pushStatusDefault: 'بانتظار الإذن',
+    pushStatusUnsupported: 'غير مدعوم في هذا المتصفح',
+    pushServerReady: 'خادم VAPID جاهز لإرسال الإشعارات في الخلفية',
+    pushServerNotConfigured: 'مفاتيح VAPID غير مضافة على الخادم بعد (الإشعارات الفورية داخل التطبيق تعمل بشكل كامل)',
+    pushServerMissingHint: 'لإرسال الإشعارات عند إغلاق التبويب، أضف VAPID_PUBLIC_KEY و VAPID_PRIVATE_KEY و SUPABASE_SERVICE_ROLE_KEY في ملف البيئة وشغّل schema.sql.',
+    enablePushBtn: 'تفعيل الإشعارات',
+    disablePushBtn: 'إلغاء الاشتراك',
+    testPushBtn: 'إرسال إشعار تجريبي',
+    testPushSentServer: 'تم إرسال إشعار Push عبر الخادم بنجاح!',
+    testPushSentLocal: 'تم عرض إشعار المتصفح التجريبي بنجاح.',
+    supportCardTitle: 'التواصل وطلب الدعم من الأستاذ',
+    supportCardSubtitle: 'أرسل استفساراً أو بلاغاً تقنياً ليصل فوراً كإشعار مباشر للأستاذ',
+    supportCategoryLabel: 'نوع الطلب',
+    supportSubjectPlaceholder: 'عنوان الرسالة (مثال: استفسار حول الدرس الثالث)',
+    supportMessagePlaceholder: 'اكتب تفاصيل سؤالك أو طلب الدعم هنا...',
+    sendSupportBtn: 'إرسال للأستاذ',
+    supportSentSuccess: 'تم إرسال رسالتك وإشعار الأستاذ بنجاح!',
+    quickSettingsTitle: 'إعدادات سريعة',
+    muteSoundsQuick: 'كتم أصوات الإشعارات',
+    unmuteSoundsQuick: 'تفعيل أصوات الإشعارات',
+    openNotifSettings: 'إعدادات الإشعارات والأصوات',
+    openAccountSettings: 'إعدادات الحساب والملف الشخصي',
     offlineBanner: 'وضع عدم الاتصال — يتم استخدام النسخة المحفوظة محلياً',
     installApp: 'تثبيت التطبيق',
     installIOS: 'تثبيت على iOS',
@@ -381,6 +504,25 @@ export const translations: Record<Language, TranslationDict> = {
     dropImageHint: 'أفلت الصورة هنا لإرفاقها في الدردشة',
     reactWithEmoji: 'تفاعل',
     quotedMessageMissing: 'رسالة محذوفة',
+    recordVoice: 'تسجيل رسالة صوتية',
+    cancelRecording: 'إلغاء التسجيل',
+    sendVoice: 'إرسال الصوت',
+    recordingLabel: 'جاري التسجيل...',
+    uploadingVoice: 'جاري رفع الصوت...',
+    micPermissionDenied: 'تم رفض إذن الميكروفون. يرجى تفعيله من إعدادات المتصفح.',
+    micUnsupported: 'المتصفح الحالي لا يدعم تسجيل الصوت.',
+    voiceMessageLabel: 'رسالة صوتية',
+    loadOlderMessages: 'تحميل رسائل أقدم',
+    loadingOlderMessages: 'جاري التحميل...',
+    tabShortLessons: 'الدروس',
+    tabShortGrades: 'النقاط',
+    tabShortTools: 'الأدوات',
+    tabShortPractice: 'الكود',
+    tabShortChat: 'الشات',
+    tabShortAccounts: 'المجتمع',
+    tabShortAnnouncements: 'الإعلانات',
+    tabShortSettings: 'الحساب',
+    teacherQuickTools: 'أدوات إدارية إضافية',
     settingsTitle: 'إعدادات الحساب',
     settingsSubtitle: 'تخصيص الملف الشخصي، اللغة، المظهر، وأمان الحساب',
     profileSection: 'الملف الشخصي',
@@ -527,9 +669,61 @@ export const translations: Record<Language, TranslationDict> = {
     notifications: 'Notifications',
     noNotifications: 'No new notifications right now',
     markAllRead: 'Mark all read',
+    markRead: 'Mark as read',
+    deleteNotif: 'Delete notification',
+    filterUnread: 'Unread',
     newLessonNotif: 'New Lesson',
     newAnnouncementNotif: 'New Software',
     newGradeNotif: 'New Grades',
+    justNow: 'Just now',
+    minutesAgo: '{n}m ago',
+    hoursAgo: '{n}h ago',
+    daysAgo: '{n}d ago',
+    eventMessage: 'New Message',
+    eventLesson: 'Lesson / Post',
+    eventAnnouncement: 'Announcement',
+    eventGrade: 'Grade Sheet',
+    eventRegistration: 'New Registration',
+    eventComment: 'Comment / Reply',
+    eventContact: 'Contact Message',
+    eventSupport: 'Support Request',
+    eventSystem: 'System Activity',
+    notifSettingsTitle: 'Notifications & Sound Engine',
+    notifSettingsSubtitle: 'Customize real-time alerts, custom event sounds, volume, and background Web Push',
+    masterNotifLabel: 'Enable real-time notifications',
+    soundAlertsLabel: 'Enable notification sounds',
+    soundVolumeLabel: 'Sound volume',
+    soundPresetLabel: 'Sound tone',
+    testSound: 'Test Sound',
+    presetPulse: 'Message Pulse',
+    presetChime: 'Lesson Chime',
+    presetChord: 'Electric Chord',
+    presetAlert: 'Admin Alert',
+    browserPushTitle: 'Browser Web Push Status',
+    pushStatusGranted: 'Permission Granted',
+    pushStatusDenied: 'Blocked in Browser',
+    pushStatusDefault: 'Permission Needed',
+    pushStatusUnsupported: 'Unsupported Browser',
+    pushServerReady: 'VAPID server configured for background push delivery',
+    pushServerNotConfigured: 'VAPID keys not set on server yet (live in-app notifications active)',
+    pushServerMissingHint: 'For background closed-tab Web Push, set VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, and SUPABASE_SERVICE_ROLE_KEY in .env and apply schema.sql.',
+    enablePushBtn: 'Enable Notifications',
+    disablePushBtn: 'Unsubscribe',
+    testPushBtn: 'Test Push',
+    testPushSentServer: 'Server Web Push test sent!',
+    testPushSentLocal: 'Local browser test notification shown.',
+    supportCardTitle: 'Contact Teacher / Support Request',
+    supportCardSubtitle: 'Send a direct contact or support message that immediately alerts the teacher',
+    supportCategoryLabel: 'Request Type',
+    supportSubjectPlaceholder: 'Subject (e.g. Question about Lesson 3)',
+    supportMessagePlaceholder: 'Describe your question or issue...',
+    sendSupportBtn: 'Send Request',
+    supportSentSuccess: 'Your message was sent and the teacher has been notified!',
+    quickSettingsTitle: 'Quick Controls',
+    muteSoundsQuick: 'Mute Notification Sounds',
+    unmuteSoundsQuick: 'Unmute Notification Sounds',
+    openNotifSettings: 'Notification & Sound Settings',
+    openAccountSettings: 'Account & Profile Settings',
     offlineBanner: 'Offline Mode — Using locally cached shell',
     installApp: 'Install App',
     installIOS: 'Install on iOS',
@@ -619,6 +813,25 @@ export const translations: Record<Language, TranslationDict> = {
     dropImageHint: 'Drop image here to attach to chat',
     reactWithEmoji: 'React',
     quotedMessageMissing: 'Deleted message',
+    recordVoice: 'Record voice message',
+    cancelRecording: 'Cancel recording',
+    sendVoice: 'Send voice',
+    recordingLabel: 'Recording...',
+    uploadingVoice: 'Uploading voice...',
+    micPermissionDenied: 'Microphone permission denied. Please allow access in browser settings.',
+    micUnsupported: 'Voice recording is not supported in this browser.',
+    voiceMessageLabel: 'Voice message',
+    loadOlderMessages: 'Load older messages',
+    loadingOlderMessages: 'Loading...',
+    tabShortLessons: 'Lessons',
+    tabShortGrades: 'Grades',
+    tabShortTools: 'Tools',
+    tabShortPractice: 'Code',
+    tabShortChat: 'Chat',
+    tabShortAccounts: 'Members',
+    tabShortAnnouncements: 'Updates',
+    tabShortSettings: 'Account',
+    teacherQuickTools: 'More Teacher Tools',
     settingsTitle: 'Account Settings',
     settingsSubtitle: 'Manage your avatar, display name, language, theme, and password',
     profileSection: 'Profile',
@@ -765,9 +978,61 @@ export const translations: Record<Language, TranslationDict> = {
     notifications: 'Notifications',
     noNotifications: 'Aucune nouvelle notification',
     markAllRead: 'Tout marquer lu',
+    markRead: 'Marquer comme lu',
+    deleteNotif: 'Supprimer',
+    filterUnread: 'Non lues',
     newLessonNotif: 'Nouveau cours',
     newAnnouncementNotif: 'Nouveau logiciel',
     newGradeNotif: 'Nouvelles notes',
+    justNow: 'À l’instant',
+    minutesAgo: 'il y a {n} min',
+    hoursAgo: 'il y a {n} h',
+    daysAgo: 'il y a {n} j',
+    eventMessage: 'Nouveau message',
+    eventLesson: 'Cours / Publication',
+    eventAnnouncement: 'Annonce / Outil',
+    eventGrade: 'Relevé de notes',
+    eventRegistration: 'Nouvelle inscription',
+    eventComment: 'Commentaire / Réponse',
+    eventContact: 'Formulaire contact',
+    eventSupport: 'Demande support',
+    eventSystem: 'Activité système',
+    notifSettingsTitle: 'Notifications & Moteur Audio',
+    notifSettingsSubtitle: 'Gérez les alertes en temps réel, les sons par événement et les notifications Web Push',
+    masterNotifLabel: 'Activer les notifications en temps réel',
+    soundAlertsLabel: 'Activer les alertes sonores',
+    soundVolumeLabel: 'Volume sonore',
+    soundPresetLabel: 'Tonalité',
+    testSound: 'Tester le son',
+    presetPulse: 'Impulsion Message',
+    presetChime: 'Carillon Cours',
+    presetChord: 'Accord Électrique',
+    presetAlert: 'Alerte Admin',
+    browserPushTitle: 'État Web Push du navigateur',
+    pushStatusGranted: 'Autorisé',
+    pushStatusDenied: 'Bloqué dans le navigateur',
+    pushStatusDefault: 'Autorisation requise',
+    pushStatusUnsupported: 'Non pris en charge',
+    pushServerReady: 'Serveur VAPID prêt pour les notifications en arrière-plan',
+    pushServerNotConfigured: 'Clés VAPID non configurées (notifications en direct actives)',
+    pushServerMissingHint: 'Pour les notifications onglet fermé, configurez VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY et SUPABASE_SERVICE_ROLE_KEY.',
+    enablePushBtn: 'Activer les notifications',
+    disablePushBtn: 'Désactiver Push',
+    testPushBtn: 'Tester Push',
+    testPushSentServer: 'Notification Push serveur envoyée !',
+    testPushSentLocal: 'Notification navigateur locale affichée.',
+    supportCardTitle: 'Contacter l’enseignant / Support',
+    supportCardSubtitle: 'Envoyez un message ou une demande d’aide qui alerte immédiatement l’enseignant',
+    supportCategoryLabel: 'Type de demande',
+    supportSubjectPlaceholder: 'Sujet (ex. Question sur le cours 3)',
+    supportMessagePlaceholder: 'Décrivez votre demande ici...',
+    sendSupportBtn: 'Envoyer',
+    supportSentSuccess: 'Message envoyé et enseignant notifié !',
+    quickSettingsTitle: 'Contrôles rapides',
+    muteSoundsQuick: 'Couper les sons',
+    unmuteSoundsQuick: 'Activer les sons',
+    openNotifSettings: 'Paramètres Notifications & Sons',
+    openAccountSettings: 'Paramètres du compte',
     offlineBanner: 'Mode hors ligne — Cache local actif',
     installApp: 'Installer l’app',
     installIOS: 'Installer sur iOS',
@@ -857,6 +1122,25 @@ export const translations: Record<Language, TranslationDict> = {
     dropImageHint: 'Déposez l’image ici pour l’envoyer',
     reactWithEmoji: 'Réagir',
     quotedMessageMissing: 'Message supprimé',
+    recordVoice: 'Enregistrer un message vocal',
+    cancelRecording: 'Annuler l’enregistrement',
+    sendVoice: 'Envoyer le vocal',
+    recordingLabel: 'Enregistrement...',
+    uploadingVoice: 'Envoi vocal...',
+    micPermissionDenied: 'Accès au microphone refusé. Veuillez l’autoriser dans le navigateur.',
+    micUnsupported: 'L’enregistrement vocal n’est pas pris en charge ici.',
+    voiceMessageLabel: 'Message vocal',
+    loadOlderMessages: 'Charger d’anciens messages',
+    loadingOlderMessages: 'Chargement...',
+    tabShortLessons: 'Cours',
+    tabShortGrades: 'Notes',
+    tabShortTools: 'Outils',
+    tabShortPractice: 'Code',
+    tabShortChat: 'Chat',
+    tabShortAccounts: 'Membres',
+    tabShortAnnouncements: 'Annonces',
+    tabShortSettings: 'Compte',
+    teacherQuickTools: 'Outils enseignant',
     settingsTitle: 'Paramètres du compte',
     settingsSubtitle: 'Photo de profil, nom, langue, thème et mot de passe',
     profileSection: 'Profil',
