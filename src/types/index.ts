@@ -2,7 +2,14 @@ export type UserRole = 'teacher' | 'student';
 export type Language = 'ar' | 'en' | 'fr';
 export type ThemeMode = 'dark' | 'light';
 
-export type StudentTabId = 'lessons' | 'grades' | 'announcements' | 'practice' | 'chat' | 'settings';
+export type StudentTabId =
+  | 'lessons'
+  | 'grades'
+  | 'announcements'
+  | 'practice'
+  | 'chat'
+  | 'extensions'
+  | 'settings';
 export type TeacherTabId =
   | 'lessons_manager'
   | 'grades_manager'
@@ -10,6 +17,7 @@ export type TeacherTabId =
   | 'accounts'
   | 'chat'
   | 'practice'
+  | 'extensions'
   | 'settings';
 export type AppTabId = StudentTabId | TeacherTabId;
 
@@ -186,4 +194,47 @@ export interface ToastItem {
   id: string;
   type: 'success' | 'error' | 'info';
   message: string;
+}
+
+export interface StudyNotePoint {
+  text: string;
+  highlight?: string;
+}
+
+export interface StudyNoteCodeBlock {
+  language: string;
+  caption?: string;
+  code: string;
+}
+
+export interface StudyNoteCallout {
+  label: string;
+  text: string;
+}
+
+export interface StudyNoteDiagramFlow {
+  title: string;
+  steps: string[];
+}
+
+export interface StudyNoteSection {
+  number: string;
+  heading: string;
+  summary?: string;
+  points: StudyNotePoint[];
+  codeBlock?: StudyNoteCodeBlock;
+  callout?: StudyNoteCallout;
+  diagramFlow?: StudyNoteDiagramFlow;
+}
+
+export interface VisualStudyNote {
+  id: string;
+  title: string;
+  subjectTag: string;
+  dateLabel: string;
+  overview: string;
+  language: Language;
+  sections: StudyNoteSection[];
+  keyTakeaways: string[];
+  createdAt: string;
 }

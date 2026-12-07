@@ -1,4 +1,5 @@
 import React, {useMemo, useState} from 'react';
+import {AnimatePresence, motion} from 'motion/react';
 import {
   UserPlus,
   Search,
@@ -356,7 +357,7 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
 
       {/* Stats Strip (computed directly from real Supabase rows + presence) */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="glass-surface rounded-3xl p-5 flex items-center justify-between">
+        <div className="glass-card rounded-3xl p-5 flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-[#777777] dark:text-[#A3A3A3]">
               {t.totalStudents}
@@ -370,7 +371,7 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
           </div>
         </div>
 
-        <div className="glass-surface rounded-3xl p-5 flex items-center justify-between">
+        <div className="glass-card rounded-3xl p-5 flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-[#777777] dark:text-[#A3A3A3]">
               {t.activeToday}
@@ -384,7 +385,7 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
           </div>
         </div>
 
-        <div className="glass-surface rounded-3xl p-5 flex items-center justify-between">
+        <div className="glass-card rounded-3xl p-5 flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-[#777777] dark:text-[#A3A3A3]">
               {t.totalLessonsStat}
@@ -400,7 +401,7 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
       </div>
 
       {/* Search & Filters */}
-      <div className="glass-surface rounded-3xl p-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="glass-toolbar rounded-3xl p-3 flex flex-wrap items-center justify-between gap-3">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="pointer-events-none absolute top-1/2 -translate-y-1/2 start-3.5 h-4 w-4 text-[#777777] dark:text-[#A3A3A3]" />
           <input
@@ -426,21 +427,23 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
           ))}
         </select>
 
-        <div className="liquid-segmented flex items-center gap-1 p-1 rounded-xl">
-          {(['all', 'active', 'inactive'] as StatusFilter[]).map((f) => (
-            <button
-              key={f}
-              type="button"
-              onClick={() => setStatusFilter(f)}
-              className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                statusFilter === f
-                  ? 'liquid-btn liquid-btn-primary'
-                  : 'text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-white'
-              }`}
-            >
-              {f === 'all' ? t.filterAll : f === 'active' ? t.filterActive : t.filterInactive}
-            </button>
-          ))}
+        <div className="w-full sm:w-auto overflow-x-auto pb-0.5 sm:pb-0 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="liquid-segmented inline-flex items-center gap-1 p-1 rounded-xl flex-nowrap min-w-max">
+            {(['all', 'active', 'inactive'] as StatusFilter[]).map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => setStatusFilter(f)}
+                className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all active:scale-[0.98] cursor-pointer ${
+                  statusFilter === f
+                    ? 'liquid-btn liquid-btn-primary'
+                    : 'text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-white'
+                }`}
+              >
+                {f === 'all' ? t.filterAll : f === 'active' ? t.filterActive : t.filterInactive}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -450,7 +453,7 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
           const isOnline = onlineUserIds.has(user.id);
           const isSelf = user.id === currentUser.id;
           return (
-            <div key={user.id} className="glass-surface rounded-2xl p-4 space-y-3">
+            <div key={user.id} className="glass-card rounded-2xl p-4 space-y-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   {user.avatar_url ? (
@@ -694,12 +697,25 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
       </div>
 
       {/* Create Account Modal */}
-      {createOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <form
-            onSubmit={handleCreateAccount}
-            className="ds-popover w-full max-w-md rounded-3xl p-6 space-y-4 max-h-[92vh] overflow-y-auto"
+      <AnimatePresence>
+        {createOpen && (
+          <motion.div
+            initial={{opacity: 0}}
+            animate={{opacity: 1}}
+            exit={{opacity: 0}}
+            transition={{duration: 0.16}}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+            onClick={() => !submitting && setCreateOpen(false)}
           >
+            <motion.form
+              initial={{opacity: 0, y: 12, scale: 0.98}}
+              animate={{opacity: 1, y: 0, scale: 1}}
+              exit={{opacity: 0, y: 12, scale: 0.98}}
+              transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
+              onClick={(e) => e.stopPropagation()}
+              onSubmit={handleCreateAccount}
+              className="ds-popover w-full max-w-md rounded-3xl p-6 space-y-4 max-h-[92vh] overflow-y-auto"
+            >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-[#171717] dark:text-white">{t.addAccount}</h3>
               <button
@@ -839,17 +855,31 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
                 <span className="relative z-10">{t.save}</span>
               </button>
             </div>
-          </form>
-        </div>
-      )}
+            </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Reset Password Modal */}
-      {resetTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <form
-            onSubmit={handleResetPassword}
-            className="ds-popover w-full max-w-sm rounded-3xl p-6 space-y-4"
+      <AnimatePresence>
+        {resetTarget && (
+          <motion.div
+            initial={{opacity: 0}}
+            animate={{opacity: 1}}
+            exit={{opacity: 0}}
+            transition={{duration: 0.16}}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+            onClick={() => !submitting && setResetTarget(null)}
           >
+            <motion.form
+              initial={{opacity: 0, y: 12, scale: 0.98}}
+              animate={{opacity: 1, y: 0, scale: 1}}
+              exit={{opacity: 0, y: 12, scale: 0.98}}
+              transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
+              onClick={(e) => e.stopPropagation()}
+              onSubmit={handleResetPassword}
+              className="ds-popover w-full max-w-sm rounded-3xl p-6 space-y-4"
+            >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-[#171717] dark:text-white">
                 {t.resetPassword} · @{resetTarget.username}
@@ -892,9 +922,10 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
                 <span className="relative z-10">{t.updatePassword}</span>
               </button>
             </div>
-          </form>
-        </div>
-      )}
+            </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

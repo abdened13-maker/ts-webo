@@ -41,10 +41,10 @@ export const StudentAnnouncementsView: React.FC<StudentAnnouncementsViewProps> =
             return (
               <TiltCard
                 key={item.id}
-                className="glass-surface rounded-3xl flex flex-col justify-between"
+                className="glass-card rounded-3xl flex flex-col justify-between"
               >
                 <div>
-                  <div className="aspect-[4/3] overflow-hidden bg-[#F7F7F7] dark:bg-[#090909] relative">
+                  <div className="aspect-[4/3] overflow-hidden bg-[#F7F7F7] dark:bg-[#09090B] relative">
                     <SafeCoverImage
                       src={item.image_url}
                       alt={item.name}
@@ -52,16 +52,16 @@ export const StudentAnnouncementsView: React.FC<StudentAnnouncementsViewProps> =
                     />
                   </div>
                   <div className="p-5 space-y-2">
-                    <div className="inline-flex items-center gap-2 rounded-full px-2.5 py-0.5 bg-[#E6C200]/16 dark:bg-[#F5D900]/14 text-xs text-[#B89B00] dark:text-[#F5D900] font-mono font-semibold">
+                    <p className="text-xs font-mono font-semibold text-[#9A7B00] dark:text-[#F5D900] truncate">
                       <span>{item.category || 'Software'}</span>
                       {item.version && (
                         <>
-                          <span aria-hidden="true">·</span>
+                          <span className="mx-1.5 text-[#777777] dark:text-[#A3A3A3]" aria-hidden="true">·</span>
                           <span>{item.version}</span>
                         </>
                       )}
-                    </div>
-                    <h3 className="text-lg font-bold text-[#171717] dark:text-white">
+                    </p>
+                    <h3 className="text-lg font-bold text-[#171717] dark:text-white leading-snug">
                       {item.name}
                     </h3>
                     <p className="text-sm text-[#777777] dark:text-[#A3A3A3] leading-relaxed line-clamp-3">
@@ -76,11 +76,11 @@ export const StudentAnnouncementsView: React.FC<StudentAnnouncementsViewProps> =
                       href={safeUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="liquid-btn liquid-btn-primary w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl font-bold text-sm"
+                      className="liquid-btn liquid-btn-primary w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl font-bold text-sm whitespace-nowrap"
                     >
-                      <Download className="h-4 w-4" />
+                      <Download className="h-4 w-4 shrink-0" />
                       <span>{t.downloadNow}</span>
-                      <ExternalLink className="h-3.5 w-3.5 opacity-80" />
+                      <ExternalLink className="h-3.5 w-3.5 opacity-80 shrink-0" />
                     </a>
                   ) : null}
                 </div>

@@ -1,4 +1,5 @@
 import React, {useState} from 'react';
+import {AnimatePresence, motion} from 'motion/react';
 import {Plus, Pencil, Trash2, ExternalLink, X, Loader2} from 'lucide-react';
 import type {Announcement, Profile} from '../../types';
 import type {TranslationDict} from '../../i18n/translations';
@@ -167,10 +168,10 @@ export const AnnouncementsManagerView: React.FC<AnnouncementsManagerViewProps> =
             return (
               <div
                 key={item.id}
-                className="glass-surface rounded-3xl overflow-hidden flex flex-col justify-between"
+                className="glass-card rounded-3xl overflow-hidden flex flex-col justify-between hover:-translate-y-0.5"
               >
                 <div>
-                  <div className="aspect-[4/3] overflow-hidden bg-[#F7F7F7] dark:bg-[#090909]">
+                  <div className="aspect-[4/3] overflow-hidden bg-[#F7F7F7] dark:bg-[#09090B]">
                     <SafeCoverImage
                       src={item.image_url}
                       alt={item.name}
@@ -178,11 +179,11 @@ export const AnnouncementsManagerView: React.FC<AnnouncementsManagerViewProps> =
                     />
                   </div>
                   <div className="p-5 space-y-1.5">
-                    <div className="inline-flex items-center rounded-full px-2.5 py-0.5 bg-[#E6C200]/16 dark:bg-[#F5D900]/14 text-xs font-mono font-semibold text-[#B89B00] dark:text-[#F5D900]">
+                    <p className="text-xs font-mono font-semibold text-[#9A7B00] dark:text-[#F5D900] truncate">
                       {item.category} {item.version ? `· ${item.version}` : ''}
-                    </div>
-                    <h3 className="text-lg font-bold text-[#171717] dark:text-white">{item.name}</h3>
-                    <p className="text-sm text-[#777777] dark:text-[#A3A3A3] line-clamp-2">
+                    </p>
+                    <h3 className="text-lg font-bold text-[#171717] dark:text-white leading-snug">{item.name}</h3>
+                    <p className="text-sm text-[#777777] dark:text-[#A3A3A3] line-clamp-2 leading-relaxed">
                       {item.description}
                     </p>
                   </div>
@@ -227,12 +228,25 @@ export const AnnouncementsManagerView: React.FC<AnnouncementsManagerViewProps> =
         </div>
       )}
 
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <form
-            onSubmit={handleSave}
-            className="ds-popover w-full max-w-md rounded-3xl p-6 space-y-4 max-h-[90vh] overflow-y-auto"
+      <AnimatePresence>
+        {modalOpen && (
+          <motion.div
+            initial={{opacity: 0}}
+            animate={{opacity: 1}}
+            exit={{opacity: 0}}
+            transition={{duration: 0.16}}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+            onClick={() => !saving && setModalOpen(false)}
           >
+            <motion.form
+              initial={{opacity: 0, y: 12, scale: 0.98}}
+              animate={{opacity: 1, y: 0, scale: 1}}
+              exit={{opacity: 0, y: 12, scale: 0.98}}
+              transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
+              onClick={(e) => e.stopPropagation()}
+              onSubmit={handleSave}
+              className="ds-popover w-full max-w-md rounded-3xl p-6 space-y-4 max-h-[90vh] overflow-y-auto"
+            >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-[#171717] dark:text-white">
                 {editing ? t.editSoftware : t.addSoftware}
@@ -341,9 +355,10 @@ export const AnnouncementsManagerView: React.FC<AnnouncementsManagerViewProps> =
                 <span>{t.save}</span>
               </button>
             </div>
-          </form>
-        </div>
-      )}
+            </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

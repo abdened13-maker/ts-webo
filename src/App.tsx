@@ -10,6 +10,7 @@ import {
   FolderKanban,
   Megaphone,
   Users,
+  Puzzle,
 } from 'lucide-react';
 import type {
   Announcement,
@@ -51,6 +52,7 @@ import {LessonsManagerView} from './components/teacher/LessonsManagerView';
 import {GradesManagerView} from './components/teacher/GradesManagerView';
 import {AnnouncementsManagerView} from './components/teacher/AnnouncementsManagerView';
 import {AccountsManagerView} from './components/teacher/AccountsManagerView';
+import {ExtensionsView} from './components/extensions/ExtensionsView';
 import {ToastContainer} from './components/ui/ToastContainer';
 import {CommandPalette} from './components/ui/CommandPalette';
 import {OfflineBanner, PWAInstallButton} from './components/ui/PWAInstallButton';
@@ -818,6 +820,7 @@ export default function App() {
         {id: 'accounts', label: t.tabAccounts, icon: Users},
         {id: 'chat', label: t.tabChat, icon: MessageSquare, badge: unreadChatCount},
         {id: 'practice', label: t.tabPractice, icon: Code2},
+        {id: 'extensions', label: t.tabExtensions, icon: Puzzle},
       ];
     }
     return [
@@ -826,6 +829,7 @@ export default function App() {
       {id: 'announcements', label: t.tabAnnouncements, icon: Package},
       {id: 'practice', label: t.tabPractice, icon: Code2},
       {id: 'chat', label: t.tabChat, icon: MessageSquare, badge: unreadChatCount},
+      {id: 'extensions', label: t.tabExtensions, icon: Puzzle},
     ];
   }, [profile, t, unreadChatCount]);
 
@@ -838,6 +842,7 @@ export default function App() {
         {id: 'practice', label: t.tabShortPractice, icon: Code2},
         {id: 'accounts', label: t.tabShortAccounts, icon: Users},
         {id: 'announcements_manager', label: t.tabShortAnnouncements, icon: Megaphone},
+        {id: 'extensions', label: t.tabShortExtensions, icon: Puzzle},
         {id: 'settings', label: t.tabShortSettings, icon: Settings},
       ];
     }
@@ -847,6 +852,7 @@ export default function App() {
       {id: 'announcements', label: t.tabShortTools, icon: Package},
       {id: 'practice', label: t.tabShortPractice, icon: Code2},
       {id: 'chat', label: t.tabShortChat, icon: MessageSquare, badge: unreadChatCount},
+      {id: 'extensions', label: t.tabShortExtensions, icon: Puzzle},
     ];
   }, [profile, t, unreadChatCount]);
 
@@ -883,8 +889,8 @@ export default function App() {
     <motion.div
       initial={{opacity: 0}}
       animate={{opacity: 1}}
-      transition={{duration: 0.28, ease: [0.16, 1, 0.3, 1]}}
-      className="min-h-screen bg-[#FFFFFF] dark:bg-[#090909] text-[#171717] dark:text-[#FFFFFF] flex"
+      transition={{duration: 0.22, ease: [0.16, 1, 0.3, 1]}}
+      className="min-h-screen bg-[#FAFAFA] dark:bg-[#09090B] text-[#141416] dark:text-[#F8F8FA] flex"
     >
       <OfflineBanner t={t} />
 
@@ -919,10 +925,10 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`group relative w-full min-h-[46px] flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-bold transition-all duration-150 whitespace-nowrap ${
+                className={`group relative w-full min-h-[46px] flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-bold transition-all duration-150 active:scale-[0.98] whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'text-[#171717] dark:text-[#FFFFFF]'
-                    : 'text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-[#FFFFFF] hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
+                    ? 'text-[#141416] dark:text-[#F8F8FA]'
+                    : 'text-[#5C5C66] dark:text-[#A4A4B0] hover:text-[#141416] dark:hover:text-[#F8F8FA] hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
                 }`}
               >
                 {active && (
@@ -1030,15 +1036,15 @@ export default function App() {
           onLogout={handleLogout}
         />
 
-        {/* Page Viewport with Smooth Transitions */}
-        <main className="flex-1 p-3.5 sm:p-4 md:p-6 pb-28 md:pb-8 max-w-7xl w-full mx-auto min-w-0">
+        {/* Page Viewport with Smooth GPU Transitions & Safe Top/Bottom Clearance */}
+        <main className="flex-1 px-3.5 sm:px-4 md:px-6 pt-5 sm:pt-6 md:pt-7 pb-[calc(6.75rem+env(safe-area-inset-bottom,0px))] md:pb-10 max-w-7xl w-full mx-auto min-w-0">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
-              initial={{opacity: 0, y: 10, filter: 'blur(4px)'}}
-              animate={{opacity: 1, y: 0, filter: 'blur(0px)'}}
-              exit={{opacity: 0, y: -8, filter: 'blur(4px)'}}
-              transition={{duration: 0.2, ease: [0.16, 1, 0.3, 1]}}
+              initial={prefersReducedMotion ? {opacity: 0} : {opacity: 0, y: 8}}
+              animate={prefersReducedMotion ? {opacity: 1} : {opacity: 1, y: 0}}
+              exit={prefersReducedMotion ? {opacity: 0} : {opacity: 0, y: -6}}
+              transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
             >
               {activeTab === 'lessons' && (
                 <StudentLessonsView
@@ -1097,6 +1103,15 @@ export default function App() {
                   t={t}
                   onNotify={notify}
                   onMessagesSeen={() => setUnreadChatCount(0)}
+                />
+              )}
+
+              {activeTab === 'extensions' && (
+                <ExtensionsView
+                  userId={profile.id}
+                  uiLanguage={language}
+                  t={t}
+                  onNotify={notify}
                 />
               )}
 
@@ -1177,7 +1192,11 @@ export default function App() {
       >
         <div
           className={`pointer-events-auto floating-glass-dock mx-auto w-full max-w-md rounded-2xl p-1.5 grid items-center gap-1 overflow-hidden ${
-            mobileNavItems.length >= 6 ? 'grid-cols-6' : 'grid-cols-5'
+            mobileNavItems.length >= 7
+              ? 'grid-cols-7'
+              : mobileNavItems.length === 6
+                ? 'grid-cols-6'
+                : 'grid-cols-5'
           }`}
         >
           {mobileNavItems.map((item) => {

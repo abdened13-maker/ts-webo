@@ -1,18 +1,19 @@
 import React, {useEffect, useMemo, useState} from 'react';
-import {motion} from 'motion/react';
+import {AnimatePresence, motion} from 'motion/react';
 import {
   ArrowLeft,
   Eye,
-  FileText,
   FolderOpen,
   BookOpen,
+  X,
 } from 'lucide-react';
 import type {Folder, LastReadLesson, Lesson} from '../../types';
 import type {TranslationDict} from '../../i18n/translations';
 import {TiltCard} from '../ui/TiltCard';
 import {CardGridSkeleton, EmptyState, SafeCoverImage} from '../ui/EmptyState';
 import {PdfLessonViewer} from './PdfLessonViewer';
-import {formatBytes, sanitizeHttpUrl} from '../../lib/sanitize';
+import {PdfLessonBookCard} from './PdfLessonBookCard';
+import {formatBytes, sanitizePdfUrl} from '../../lib/sanitize';
 
 interface StudentLessonsViewProps {
   folders: Folder[];
@@ -37,6 +38,8 @@ export const StudentLessonsView: React.FC<StudentLessonsViewProps> = ({
   lastRead,
   t,
 }) => {
+  const [readerOpen, setReaderOpen] = useState(false);
+
   const activeFolder = useMemo(
     () => folders.find((f) => f.id === selectedFolderId) || null,
     [folders, selectedFolderId],
@@ -50,50 +53,56 @@ export const StudentLessonsView: React.FC<StudentLessonsViewProps> = ({
   }, [lessons, selectedFolderId]);
 
   const activeLesson = useMemo(() => {
-    if (!folderLessons.length) return null;
-    return folderLessons.find((l) => l.id === selectedLessonId) || folderLessons[0];
+    if (!folderLessons.length || !selectedLessonId) return null;
+    return folderLessons.find((l) => l.id === selectedLessonId) || null;
   }, [folderLessons, selectedLessonId]);
 
-  // Auto-open first lesson when entering a non-empty folder if none selected
+  // Open the E-Book Reader automatically if entered via Continue Reading or Search deep-link
   useEffect(() => {
-    if (activeFolder && folderLessons.length > 0 && !selectedLessonId) {
-      onOpenLesson(folderLessons[0], activeFolder.title);
+    if (activeFolder && selectedLessonId && activeLesson) {
+      setReaderOpen(true);
+    } else if (!selectedFolderId) {
+      setReaderOpen(false);
     }
-  }, [activeFolder, folderLessons, selectedLessonId, onOpenLesson]);
+  }, [activeFolder, selectedFolderId, selectedLessonId, activeLesson]);
 
   if (loading) {
     return <CardGridSkeleton count={6} />;
   }
 
-  // Folder detail + inline PDF reader
+  // Folder detail: Visual Digital Book Cards Grid + Spacious E-Book Reader Modal
   if (activeFolder) {
-    const safePdfUrl = activeLesson ? sanitizeHttpUrl(activeLesson.pdf_url) : null;
+    const safePdfUrl = activeLesson ? sanitizePdfUrl(activeLesson.pdf_url) : null;
 
     return (
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
+        {/* Clean Non-Overlapping Folder Header */}
+        <div className="glass-toolbar rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             <button
               type="button"
-              onClick={() => onSelectFolder(null)}
-              className="liquid-btn liquid-btn-glass min-h-[44px] inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold whitespace-nowrap shrink-0"
+              onClick={() => {
+                setReaderOpen(false);
+                onSelectFolder(null);
+              }}
+              className="liquid-btn liquid-btn-glass min-h-[42px] inline-flex items-center gap-2 rounded-xl px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
               <span>{t.backToFolders}</span>
             </button>
-            <div className="min-w-0">
-              <h2 className="text-xl font-bold text-[#171717] dark:text-white truncate">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-base sm:text-xl font-extrabold text-[#171717] dark:text-white truncate">
                 {activeFolder.title}
               </h2>
               {activeFolder.description && (
-                <p className="text-xs text-[#777777] dark:text-[#A3A3A3] truncate">
+                <p className="text-xs text-[#777777] dark:text-[#A3A3A3] truncate mt-0.5">
                   {activeFolder.description}
                 </p>
               )}
             </div>
           </div>
 
-          <span className="inline-flex items-center rounded-full px-3 py-1 text-xs font-mono font-semibold bg-[#F7F7F7] dark:bg-[#171717] border border-black/10 dark:border-white/10 text-[#777777] dark:text-[#A3A3A3] tabular-nums">
+          <span className="text-xs font-mono font-semibold text-[#777777] dark:text-[#A3A3A3] tabular-nums shrink-0">
             {folderLessons.length} {t.lessonsCount}
           </span>
         </div>
@@ -101,85 +110,72 @@ export const StudentLessonsView: React.FC<StudentLessonsViewProps> = ({
         {folderLessons.length === 0 ? (
           <EmptyState title={t.noLessonsTitle} description={t.noLessonsDesc} />
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Ordered Lessons List */}
-            <div className="lg:col-span-4 glass-surface rounded-3xl p-3 space-y-1.5">
-              {folderLessons.map((lesson, idx) => {
-                const isSelected = activeLesson?.id === lesson.id;
-                return (
-                  <button
-                    key={lesson.id}
-                    type="button"
-                    onClick={() => onOpenLesson(lesson, activeFolder.title)}
-                    className={`w-full min-h-[56px] flex items-center gap-3 rounded-2xl px-3.5 py-3 text-start transition-all ${
-                      isSelected
-                        ? 'liquid-nav-active text-[#171717] dark:text-white'
-                        : 'border border-transparent hover:bg-black/[0.04] dark:hover:bg-white/[0.05] text-[#171717] dark:text-[#A3A3A3]'
-                    }`}
-                  >
-                    <span
-                      className={`font-mono text-xs font-bold tabular-nums w-6 shrink-0 ${
-                        isSelected
-                          ? 'text-[#B89B00] dark:text-[#F5D900]'
-                          : 'text-[#777777] dark:text-[#A3A3A3]'
-                      }`}
-                    >
-                      {String(idx + 1).padStart(2, '0')}
-                    </span>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold truncate text-[#171717] dark:text-white">
-                        {lesson.title}
-                      </p>
-                      <div className="mt-0.5 flex items-center gap-2 text-xs text-[#777777] dark:text-[#A3A3A3] tabular-nums">
-                        <span>{formatBytes(lesson.file_size)}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>
-                          {lesson.view_count} {t.viewsCount}
-                        </span>
-                      </div>
-                    </div>
-                    <FileText
-                      className={`h-4 w-4 shrink-0 ${
-                        isSelected
-                          ? 'text-[#E6C200] dark:text-[#F5D900]'
-                          : 'text-[#777777] dark:text-[#A3A3A3]'
-                      }`}
-                    />
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Inline PDF Reader */}
-            <div className="lg:col-span-8 glass-surface rounded-3xl overflow-hidden">
-              {activeLesson && safePdfUrl ? (
-                <div>
-                  <div className="px-5 py-4 border-b border-black/10 dark:border-white/10 bg-[#FFFFFF] dark:bg-[#171717]">
-                    <h3 className="text-base font-bold text-[#171717] dark:text-white truncate">
-                      {activeLesson.title}
-                    </h3>
-                    {activeLesson.description && (
-                      <p className="text-xs text-[#777777] dark:text-[#A3A3A3] mt-0.5">
-                        {activeLesson.description}
-                      </p>
-                    )}
-                  </div>
-
-                  <PdfLessonViewer
-                    pdfUrl={safePdfUrl}
-                    title={activeLesson.title}
-                    fileName={activeLesson.file_name}
-                    t={t}
-                  />
-                </div>
-              ) : (
-                <div className="p-12 text-center text-sm text-[#777777] dark:text-[#A3A3A3]">
-                  {t.selectLessonPrompt}
-                </div>
-              )}
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {folderLessons.map((lesson, idx) => (
+              <PdfLessonBookCard
+                key={lesson.id}
+                lesson={lesson}
+                index={idx}
+                t={t}
+                isSelected={readerOpen && activeLesson?.id === lesson.id}
+                onReadBook={() => {
+                  onOpenLesson(lesson, activeFolder.title);
+                  setReaderOpen(true);
+                }}
+              />
+            ))}
           </div>
         )}
+
+        {/* Spacious Built-In E-Book Reader Modal */}
+        <AnimatePresence>
+          {readerOpen && activeLesson && safePdfUrl && (
+            <motion.div
+              initial={{opacity: 0}}
+              animate={{opacity: 1}}
+              exit={{opacity: 0}}
+              transition={{duration: 0.16}}
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-2.5 sm:p-5"
+              onClick={() => setReaderOpen(false)}
+            >
+              <motion.div
+                initial={{opacity: 0, scale: 0.97, y: 10}}
+                animate={{opacity: 1, scale: 1, y: 0}}
+                exit={{opacity: 0, scale: 0.97, y: 10}}
+                transition={{duration: 0.2, ease: [0.16, 1, 0.3, 1]}}
+                onClick={(e) => e.stopPropagation()}
+                className="ds-popover w-full max-w-6xl rounded-3xl overflow-hidden flex flex-col max-h-[94vh]"
+              >
+                <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 border-b border-black/10 dark:border-white/10">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-base font-extrabold text-[#171717] dark:text-white truncate">
+                      {activeLesson.title}
+                    </h3>
+                    <p className="text-xs font-mono text-[#777777] dark:text-[#A3A3A3] truncate">
+                      {activeFolder.title} · {formatBytes(activeLesson.file_size)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setReaderOpen(false)}
+                    className="ds-icon-btn min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl shrink-0 cursor-pointer"
+                    aria-label={t.close}
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <PdfLessonViewer
+                  pdfUrl={safePdfUrl}
+                  title={activeLesson.title}
+                  fileName={activeLesson.file_name}
+                  t={t}
+                  heightClassName="min-h-[400px] h-[66vh] sm:h-[74vh]"
+                />
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     );
   }
@@ -227,7 +223,7 @@ export const StudentLessonsView: React.FC<StudentLessonsViewProps> = ({
                 onOpenLesson(targetLesson, lastRead.folderTitle);
               }
             }}
-            className="liquid-btn liquid-btn-primary min-h-[44px] rounded-xl px-5 py-2 text-xs font-bold whitespace-nowrap"
+            className="liquid-btn liquid-btn-primary min-h-[44px] rounded-xl px-5 py-2 text-xs font-bold whitespace-nowrap cursor-pointer"
           >
             {t.continueReading}
           </button>
@@ -251,7 +247,7 @@ export const StudentLessonsView: React.FC<StudentLessonsViewProps> = ({
                 <TiltCard
                   key={folder.id}
                   onClick={() => onSelectFolder(folder.id)}
-                  className="glass-surface rounded-3xl cursor-pointer group hover:border-[#E6C200]/65 dark:hover:border-[#F5D900]/55 transition-colors"
+                  className="glass-card rounded-3xl cursor-pointer group"
                 >
                   <div className="aspect-[4/3] overflow-hidden bg-[#F7F7F7] dark:bg-[#090909] relative">
                     <SafeCoverImage

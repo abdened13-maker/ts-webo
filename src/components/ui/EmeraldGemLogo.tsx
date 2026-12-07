@@ -21,7 +21,7 @@ interface WebDGhazwetLogoProps {
 }
 
 const FLOATING_SIZE_CLASSES: Record<'sm' | 'md' | 'lg', string> = {
-  sm: 'w-11 h-7',
+  sm: 'w-10 h-9',
   md: 'w-14 h-9',
   lg: 'w-44 h-[112px] sm:w-52 sm:h-[132px]',
 };
@@ -237,7 +237,7 @@ export const WebDGhazwetLogo: React.FC<WebDGhazwetLogoProps> = ({
             ? {duration: 0.72, ease: [0.16, 1, 0.3, 1]}
             : {duration: 0.2}
         }
-        className="relative z-10 w-full aspect-square self-start"
+        className="relative z-10 w-full aspect-square"
       >
         <img
           src={WEBD_GHAZWET_LOGO_SRC}

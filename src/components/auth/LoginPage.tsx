@@ -251,20 +251,20 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
       {/* Centered Soft UI 3D Tilt Login Card */}
       <motion.div
-        initial={prefersReducedMotion ? {opacity: 0} : {opacity: 0, y: 18, filter: 'blur(6px)'}}
+        initial={prefersReducedMotion ? {opacity: 0} : {opacity: 0, y: 16, scale: 0.985}}
         animate={
           loginSuccess
             ? prefersReducedMotion
               ? {opacity: 0}
-              : {opacity: 0, scale: 1.02, filter: 'blur(4px)'}
+              : {opacity: 0, scale: 1.02}
             : prefersReducedMotion
               ? {opacity: 1}
-              : {opacity: 1, y: 0, filter: 'blur(0px)'}
+              : {opacity: 1, y: 0, scale: 1}
         }
         transition={
           loginSuccess
-            ? {duration: 0.3, delay: prefersReducedMotion ? 0 : 0.68, ease: [0.16, 1, 0.3, 1]}
-            : {duration: 0.35, ease: [0.16, 1, 0.3, 1]}
+            ? {duration: 0.26, delay: prefersReducedMotion ? 0 : 0.65, ease: [0.16, 1, 0.3, 1]}
+            : {duration: 0.28, ease: [0.16, 1, 0.3, 1]}
         }
         className="relative z-10 w-full max-w-md"
       >

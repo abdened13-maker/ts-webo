@@ -1,10 +1,11 @@
 import React, {useEffect, useMemo, useState} from 'react';
 import {motion} from 'motion/react';
-import {Award, Download, ExternalLink, FileText, Lock, Users} from 'lucide-react';
+import {Award, FileText, Lock, Users} from 'lucide-react';
 import type {GradeCategory, GradeRecord} from '../../types';
 import type {TranslationDict} from '../../i18n/translations';
-import {formatBytes, sanitizeHttpUrl} from '../../lib/sanitize';
+import {formatBytes, sanitizePdfUrl} from '../../lib/sanitize';
 import {CardGridSkeleton, EmptyState} from '../ui/EmptyState';
+import {PdfLessonViewer} from '../lessons/PdfLessonViewer';
 
 interface StudentGradesViewProps {
   grades: GradeRecord[];
@@ -62,7 +63,7 @@ export const StudentGradesView: React.FC<StudentGradesViewProps> = ({
     {id: 'project', label: t.gradeCategoryProject},
   ];
 
-  const safePdfUrl = activeGrade ? sanitizeHttpUrl(activeGrade.pdf_url) : null;
+  const safePdfUrl = activeGrade ? sanitizePdfUrl(activeGrade.pdf_url) : null;
 
   return (
     <div className="space-y-6">
@@ -79,31 +80,33 @@ export const StudentGradesView: React.FC<StudentGradesViewProps> = ({
           </div>
         </div>
 
-        <div className="liquid-segmented rounded-2xl p-1 inline-flex flex-wrap gap-1 self-start sm:self-auto">
-          {filterTabs.map((tab) => {
-            const active = filter === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setFilter(tab.id)}
-                className={`relative min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors whitespace-nowrap ${
-                  active
-                    ? 'text-[#171717] dark:text-white'
-                    : 'text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-white'
-                }`}
-              >
-                {active && (
-                  <motion.div
-                    layoutId="studentGradeCategoryFilter"
-                    transition={{type: 'spring', stiffness: 420, damping: 32}}
-                    className="absolute inset-0 rounded-xl liquid-nav-active"
-                  />
-                )}
-                <span className="relative z-10">{tab.label}</span>
-              </button>
-            );
-          })}
+        <div className="w-full sm:w-auto overflow-x-auto pb-0.5 sm:pb-0 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="liquid-segmented rounded-2xl p-1 inline-flex items-center gap-1 flex-nowrap min-w-max">
+            {filterTabs.map((tab) => {
+              const active = filter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setFilter(tab.id)}
+                  className={`relative min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    active
+                      ? 'text-[#171717] dark:text-white'
+                      : 'text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-white'
+                  }`}
+                >
+                  {active && (
+                    <motion.div
+                      layoutId="studentGradeCategoryFilter"
+                      transition={{type: 'spring', stiffness: 420, damping: 32}}
+                      className="absolute inset-0 rounded-xl liquid-nav-active"
+                    />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
@@ -180,7 +183,7 @@ export const StudentGradesView: React.FC<StudentGradesViewProps> = ({
                     </div>
 
                     {grade.score_label && (
-                      <span className="inline-flex items-center rounded-full px-2.5 py-0.5 bg-[#E6C200]/18 dark:bg-[#F5D900]/16 font-mono text-xs font-extrabold text-[#171717] dark:text-[#F5D900] tabular-nums shrink-0">
+                      <span className="font-mono text-xs font-extrabold text-[#B89B00] dark:text-[#F5D900] tabular-nums whitespace-nowrap shrink-0">
                         {grade.score_label}
                       </span>
                     )}
@@ -190,19 +193,19 @@ export const StudentGradesView: React.FC<StudentGradesViewProps> = ({
             })}
           </div>
 
-          {/* Inline PDF Preview Pane */}
-          <div className="lg:col-span-7 glass-surface rounded-3xl overflow-hidden flex flex-col min-h-[540px]">
+          {/* Chrome-Safe In-App PDF Preview Pane */}
+          <div className="lg:col-span-7 glass-card rounded-3xl overflow-hidden flex flex-col min-h-[540px]">
             {activeGrade && safePdfUrl ? (
               <>
-                <div className="p-4 sm:p-5 border-b border-black/10 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#FFFFFF] dark:bg-[#171717]">
+                <div className="p-4 sm:p-5 border-b border-black/10 dark:border-white/10 bg-[#FFFFFF] dark:bg-[#131317]">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2.5 flex-wrap">
                       <h2 className="text-base sm:text-lg font-extrabold text-[#171717] dark:text-white truncate">
                         {activeGrade.title}
                       </h2>
                       {activeGrade.score_label && (
-                        <span className="inline-flex items-center rounded-full px-2.5 py-0.5 bg-[#E6C200]/18 dark:bg-[#F5D900]/16 font-mono text-xs font-extrabold text-[#171717] dark:text-[#F5D900] tabular-nums">
-                          {activeGrade.score_label}
+                        <span className="font-mono text-xs font-extrabold text-[#B89B00] dark:text-[#F5D900] tabular-nums whitespace-nowrap">
+                          · {activeGrade.score_label}
                         </span>
                       )}
                     </div>
@@ -212,36 +215,15 @@ export const StudentGradesView: React.FC<StudentGradesViewProps> = ({
                       </p>
                     )}
                   </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <a
-                      href={safePdfUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="liquid-btn liquid-btn-glass min-h-[42px] inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold whitespace-nowrap"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" />
-                      <span>{t.openInNewTab}</span>
-                    </a>
-                    <a
-                      href={safePdfUrl}
-                      download={activeGrade.file_name || `${activeGrade.title}.pdf`}
-                      className="liquid-btn liquid-btn-primary min-h-[42px] inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold whitespace-nowrap"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      <span>{t.downloadPdf}</span>
-                    </a>
-                  </div>
                 </div>
 
-                <div className="flex-1 bg-[#FFFFFF] dark:bg-[#090909]">
-                  <iframe
-                    key={activeGrade.id}
-                    src={safePdfUrl}
-                    title={activeGrade.title}
-                    className="w-full h-[540px] lg:h-[620px] border-0 bg-white"
-                  />
-                </div>
+                <PdfLessonViewer
+                  pdfUrl={activeGrade.pdf_url}
+                  title={activeGrade.title}
+                  fileName={activeGrade.file_name}
+                  t={t}
+                  heightClassName="min-h-[440px] h-[540px] lg:h-[600px]"
+                />
               </>
             ) : (
               <div className="flex-1 flex flex-col items-center justify-center p-10 text-center text-[#777777] dark:text-[#A3A3A3]">

@@ -75,7 +75,6 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   onLogout,
 }) => {
   const prefersReducedMotion = useReducedMotion();
-  const [searchExpanded, setSearchExpanded] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifFilter, setNotifFilter] = useState<'all' | 'unread'>('all');
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -97,7 +96,6 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
       if (e.key === 'Escape') {
         setNotifOpen(false);
         setSettingsOpen(false);
-        setSearchExpanded(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -111,68 +109,85 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   const filteredNotifs =
     notifFilter === 'unread' ? notifications.filter((n) => !n.is_read) : notifications;
 
-  return (
-    <header className="ds-topbar sticky top-2 md:top-3 z-30 mx-2.5 sm:mx-3 md:mx-6 mt-2 md:mt-3 min-h-[58px] rounded-[22px] px-2.5 sm:px-3.5 md:px-5 flex items-center justify-between gap-2 transition-all">
-      {/* Start: Brand Logo on mobile + platform welcome message on desktop */}
-      <div className="flex items-center gap-2.5 min-w-0">
-        <div className="md:hidden flex items-center gap-2 min-w-0">
-          <WebDGhazwetLogo
-            size="sm"
-            alt={siteSettings.platform_name || 'Web D Ghazwet'}
-            alertEvent={brandAlert}
-          />
-          <motion.span
-            key={brandAlert ? `brand-${brandAlert.key}` : 'brand-idle'}
-            animate={
-              brandAlert && !prefersReducedMotion
-                ? {scale: [1, 1.04, 1], color: ['#FFFFFF', '#F5D900', '#FFFFFF']}
-                : undefined
-            }
-            transition={{duration: 0.65, ease: [0.16, 1, 0.3, 1]}}
-            className="text-[13px] sm:text-sm font-extrabold tracking-tight text-white whitespace-nowrap truncate drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]"
-          >
-            {siteSettings.platform_name || t.brandName}
-          </motion.span>
-        </div>
+  const brandTitle = siteSettings.platform_name || t.brandName;
+  const brandSublabel = siteSettings.welcome_message?.trim() || 'Web D Ghazaouet';
 
-        <div className="hidden md:flex items-center gap-2.5 min-w-0">
-          <span className="h-2 w-2 rounded-full bg-[#F5D900] shadow-[0_0_10px_rgba(245,217,0,0.65)] shrink-0" />
-          <p className="text-xs font-semibold text-[#D4D4D8] truncate max-w-md">
-            {siteSettings.welcome_message || t.brandSubtitle}
-          </p>
+  return (
+    <header className="ds-topbar sticky top-2 md:top-3 z-30 mx-2.5 sm:mx-3 md:mx-6 mt-2 md:mt-3 min-h-[60px] rounded-[24px] px-2.5 sm:px-3.5 md:px-5 flex items-center justify-between gap-2 sm:gap-3">
+      {/* Native Glass Specular Rim Highlight (clipped cleanly inside rounded capsule without clipping dropdowns) */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 rounded-[inherit] overflow-hidden"
+      >
+        <span
+          className="absolute inset-x-6 top-0 h-px"
+          style={{
+            background:
+              'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.28) 30%, rgba(245,217,0,0.26) 50%, rgba(255,255,255,0.28) 70%, transparent 100%)',
+          }}
+        />
+      </span>
+
+      {/* Start: Vertically centered TS Webo + Web D Ghazaouet brand lockup across mobile and desktop */}
+      <div className="relative z-10 flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+        <WebDGhazwetLogo
+          size="sm"
+          alt={brandTitle}
+          alertEvent={brandAlert}
+        />
+        <div className="min-w-0 flex flex-col justify-center">
+          <div className="flex items-center gap-2 min-w-0">
+            <motion.span
+              key={brandAlert ? `brand-${brandAlert.key}` : 'brand-idle'}
+              animate={
+                brandAlert && !prefersReducedMotion
+                  ? {scale: [1, 1.04, 1], color: ['#FFFFFF', '#F5D900', '#FFFFFF']}
+                  : undefined
+              }
+              transition={{duration: 0.65, ease: [0.16, 1, 0.3, 1]}}
+              className="text-[13.5px] sm:text-[15px] font-extrabold tracking-tight text-white whitespace-nowrap truncate leading-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]"
+            >
+              {brandTitle}
+            </motion.span>
+            <span
+              aria-hidden="true"
+              className="hidden lg:inline text-white/25 text-xs select-none leading-none"
+            >
+              ·
+            </span>
+            <span className="hidden lg:inline text-xs font-semibold text-[#D4D4D8] whitespace-nowrap truncate max-w-[260px] leading-none">
+              {brandSublabel}
+            </span>
+          </div>
+          <span className="lg:hidden mt-0.5 text-[10.5px] sm:text-[11px] font-medium text-[#A4A4B0] whitespace-nowrap truncate leading-tight">
+            {brandSublabel}
+          </span>
         </div>
       </div>
 
-      {/* End: Expandable Search + PWA Install + Notification Bell + Settings Dropdown */}
-      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      {/* End: Tactile Native Glass Controls (PWA Install + Search + Notifications + Avatar/Settings) */}
+      <div className="relative z-10 flex items-center gap-1.5 sm:gap-2 shrink-0">
         <div className="md:hidden">
           <PWAInstallButton t={t} compact />
         </div>
 
-        {/* Expandable Search Control (triggers Command Palette) */}
-        <div className="relative flex items-center">
-          <button
-            type="button"
-            onMouseEnter={() => setSearchExpanded(true)}
-            onMouseLeave={() => setSearchExpanded(false)}
-            onFocus={() => setSearchExpanded(true)}
-            onBlur={() => setSearchExpanded(false)}
-            onClick={onOpenSearch}
-            title={`${t.searchPlaceholder} (${t.searchShortcutHint})`}
-            aria-label={t.searchPlaceholder}
-            className={`ios-glass-pill group min-h-[40px] min-w-[40px] rounded-full flex items-center justify-center sm:justify-start gap-2 active:scale-95 cursor-pointer overflow-hidden ${
-              searchExpanded ? 'px-3 sm:px-3.5 sm:w-64' : 'px-2.5 sm:px-3.5 sm:w-48 lg:w-56'
-            }`}
-          >
-            <Search className="h-4 w-4 text-[#F5D900] shrink-0 transition-transform duration-200 group-hover:scale-110" />
-            <span className="hidden sm:inline text-xs font-medium text-[#D4D4D8] group-hover:text-white truncate flex-1 text-start transition-colors">
-              {t.searchPlaceholder}
-            </span>
-            <kbd className="ios-glass-kbd hidden lg:inline-flex items-center justify-center rounded-full px-2 py-0.5 font-mono text-[10px] font-bold leading-none shrink-0">
-              {t.searchShortcutHint}
-            </kbd>
-          </button>
-        </div>
+        {/* Search Control (circular 40x40 on mobile, balanced capsule on sm+) */}
+        <button
+          type="button"
+          onClick={onOpenSearch}
+          title={`${t.searchPlaceholder} (${t.searchShortcutHint})`}
+          aria-label={t.searchPlaceholder}
+          className="ios-glass-pill group h-10 w-10 sm:w-48 md:w-52 lg:w-60 sm:px-3.5 rounded-full inline-flex items-center justify-center sm:justify-start gap-2 cursor-pointer"
+        >
+          <span aria-hidden="true" className="ios-glass-sheen" />
+          <Search className="relative z-10 h-4 w-4 text-[#F5D900] shrink-0 transition-transform duration-200 group-hover:scale-110" />
+          <span className="relative z-10 hidden sm:inline text-xs font-medium text-[#D4D4D8] group-hover:text-white truncate flex-1 text-start transition-colors">
+            {t.searchPlaceholder}
+          </span>
+          <kbd className="ios-glass-kbd relative z-10 hidden lg:inline-flex items-center justify-center rounded-full px-2 py-0.5 font-mono text-[10px] font-bold leading-none shrink-0">
+            {t.searchShortcutHint}
+          </kbd>
+        </button>
 
         {/* Notification Bell & Dropdown */}
         <div ref={notifRef} className="relative">
@@ -185,19 +200,20 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             title={t.notifications}
             aria-label={t.notifications}
             aria-expanded={notifOpen}
-            className={`ios-glass-pill relative min-h-[40px] min-w-[40px] rounded-full flex items-center justify-center active:scale-95 cursor-pointer ${
+            className={`ios-glass-pill group relative h-10 w-10 rounded-full inline-flex items-center justify-center cursor-pointer ${
               notifOpen
                 ? 'ios-glass-pill-active text-[#F5D900]'
                 : 'text-[#E4E4E7] hover:text-white'
             }`}
           >
+            <span aria-hidden="true" className="ios-glass-sheen" />
             <Bell
-              className={`h-4 w-4 transition-transform duration-200 ${
+              className={`relative z-10 h-4 w-4 transition-transform duration-200 group-hover:-rotate-12 ${
                 unreadCount > 0 ? 'text-[#F5D900]' : ''
               }`}
             />
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -end-1 min-w-[19px] h-[19px] px-1 rounded-full bg-[#F5D900] text-[#090909] ring-2 ring-[#141417] font-mono text-[10px] font-extrabold flex items-center justify-center tabular-nums shadow-sm">
+              <span className="absolute -top-1 -end-1 z-20 min-w-[19px] h-[19px] px-1 rounded-full bg-[#F5D900] text-[#090909] ring-2 ring-[#131317] font-mono text-[10px] font-extrabold flex items-center justify-center tabular-nums shadow-sm pointer-events-none">
                 {unreadCount > 99 ? '99+' : unreadCount}
               </span>
             )}
@@ -210,7 +226,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 animate={{opacity: 1, y: 0, scale: 1}}
                 exit={{opacity: 0, y: 6, scale: 0.97}}
                 transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
-                className="ios-glass-menu fixed sm:absolute inset-x-3 sm:inset-x-auto sm:end-0 top-[74px] sm:top-auto sm:mt-2.5 sm:w-[376px] max-w-[calc(100vw-1.5rem)] overflow-hidden z-50"
+                className="ios-glass-menu fixed sm:absolute inset-x-3 sm:inset-x-auto sm:end-0 top-[76px] sm:top-auto sm:mt-2.5 sm:w-[376px] max-w-[calc(100vw-1.5rem)] overflow-hidden z-50"
               >
                 {/* Dropdown Header */}
                 <div className="px-4 py-3 border-b border-white/[0.08] flex items-center justify-between gap-2 bg-white/[0.03]">
@@ -408,25 +424,32 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             title={t.tabSettings}
             aria-label={t.tabSettings}
             aria-expanded={settingsOpen}
-            className={`ios-glass-pill group min-h-[40px] min-w-[40px] rounded-full flex items-center gap-1.5 sm:gap-2 ps-1.5 pe-2.5 active:scale-95 cursor-pointer ${
+            className={`ios-glass-pill group h-10 rounded-full inline-flex items-center gap-1.5 sm:gap-2 ps-1.5 pe-3 cursor-pointer ${
               settingsOpen || activeTab === 'settings'
                 ? 'ios-glass-pill-active text-white'
                 : 'text-white'
             }`}
           >
+            <span aria-hidden="true" className="ios-glass-sheen" />
             {profile.avatar_url ? (
               <img
                 src={profile.avatar_url}
                 alt={profile.display_name}
                 referrerPolicy="no-referrer"
-                className="h-7 w-7 rounded-full object-cover ring-1 ring-white/25"
+                className="relative z-10 h-7 w-7 rounded-full object-cover ring-1 ring-white/25 shrink-0"
               />
             ) : (
-              <span className="h-7 w-7 rounded-full bg-[#F5D900] text-[#090909] text-[10px] font-extrabold flex items-center justify-center ring-1 ring-white/20">
+              <span className="relative z-10 h-7 w-7 rounded-full bg-[#F5D900] text-[#090909] text-[10px] font-extrabold flex items-center justify-center ring-1 ring-white/25 shrink-0">
                 {profile.display_name.slice(0, 2).toUpperCase()}
               </span>
             )}
-            <Settings className="h-4 w-4 text-[#D4D4D8] group-hover:text-[#F5D900] group-hover:rotate-45 transition-all duration-300" />
+            <Settings
+              className={`relative z-10 h-4 w-4 transition-[transform,color] duration-250 ease-out ${
+                settingsOpen
+                  ? 'text-[#F5D900] rotate-45'
+                  : 'text-[#D4D4D8] group-hover:text-[#F5D900] group-hover:rotate-45'
+              }`}
+            />
           </button>
 
           <AnimatePresence>
@@ -436,7 +459,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 animate={{opacity: 1, y: 0, scale: 1}}
                 exit={{opacity: 0, y: 6, scale: 0.97}}
                 transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
-                className="ios-glass-menu fixed sm:absolute inset-x-3 sm:inset-x-auto sm:end-0 top-[74px] sm:top-auto sm:mt-2.5 sm:w-[300px] max-w-[calc(100vw-1.5rem)] max-h-[calc(100dvh-6rem)] overflow-y-auto overflow-x-hidden z-50 p-2.5 space-y-2.5"
+                className="ios-glass-menu fixed sm:absolute inset-x-3 sm:inset-x-auto sm:end-0 top-[76px] sm:top-auto sm:mt-2.5 sm:w-[300px] max-w-[calc(100vw-1.5rem)] max-h-[calc(100dvh-6rem)] overflow-y-auto overflow-x-hidden z-50 p-2.5 space-y-2.5"
               >
                 {/* Dynamic User Profile Header Card */}
                 <div className="rounded-2xl bg-white/[0.045] border border-white/[0.09] px-3 py-3 flex items-center gap-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">

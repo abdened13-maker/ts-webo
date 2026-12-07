@@ -160,10 +160,10 @@ export const VoiceMessagePlayer: React.FC<VoiceMessagePlayerProps> = React.memo(
       <div
         dir="ltr"
         onClick={(e) => e.stopPropagation()}
-        className={`flex items-center gap-3 rounded-2xl px-3 py-2 min-w-[220px] sm:min-w-[260px] max-w-full border transition-colors ${
+        className={`flex items-center gap-3 rounded-2xl px-3 py-2 min-w-[195px] sm:min-w-[250px] max-w-full border transition-colors ${
           isOwn
             ? 'bg-[#FFFFFF]/80 dark:bg-[#090909]/65 border-[#E6C200]/45 dark:border-[#F5D900]/35'
-            : 'bg-[#FFFFFF] dark:bg-[#090909]/80 border-black/10 dark:border-white/10'
+            : 'bg-[#FFFFFF]/90 dark:bg-[#090909]/75 border-black/10 dark:border-white/10'
         }`}
       >
         <audio

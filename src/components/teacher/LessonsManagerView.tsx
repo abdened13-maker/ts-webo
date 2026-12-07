@@ -1,4 +1,5 @@
 import React, {useMemo, useState} from 'react';
+import {AnimatePresence, motion} from 'motion/react';
 import {
   FolderPlus,
   Upload,
@@ -8,19 +9,17 @@ import {
   ArrowLeft,
   ArrowUp,
   ArrowDown,
-  FileText,
   X,
   Loader2,
-  Eye,
-  ExternalLink,
 } from 'lucide-react';
 import type {Folder, Lesson, Profile} from '../../types';
 import type {TranslationDict} from '../../i18n/translations';
 import {supabase, uploadToStorageWithProgress} from '../../lib/supabase';
 import {dispatchServerPush} from '../../lib/pushClient';
-import {formatBytes, sanitizeHttpUrl, sanitizeText} from '../../lib/sanitize';
+import {formatBytes, sanitizePdfUrl, sanitizeText} from '../../lib/sanitize';
 import {EmptyState, SafeCoverImage} from '../ui/EmptyState';
 import {PdfLessonViewer} from '../lessons/PdfLessonViewer';
+import {PdfLessonBookCard} from '../lessons/PdfLessonBookCard';
 
 interface LessonsManagerViewProps {
   currentUser: Profile;
@@ -348,7 +347,7 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
                       reorderFolders(fromIdx, index);
                       setDragFolderId(null);
                     }}
-                    className="glass-surface rounded-3xl overflow-hidden flex flex-col justify-between group hover:border-[#E6C200]/60 dark:hover:border-[#F5D900]/55 transition-colors"
+                    className="glass-card rounded-3xl overflow-hidden flex flex-col justify-between group"
                   >
                     <div
                       onClick={() => setSelectedFolderId(folder.id)}
@@ -420,27 +419,30 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
         </>
       ) : (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
+          {/* Clean Non-Overlapping Folder Header */}
+          <div className="glass-toolbar rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
               <button
                 type="button"
                 onClick={() => setSelectedFolderId(null)}
-                className="liquid-btn liquid-btn-glass min-h-[44px] inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold"
+                className="liquid-btn liquid-btn-glass min-h-[42px] inline-flex items-center gap-2 rounded-xl px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
                 <span>{t.backToFolders}</span>
               </button>
-              <div>
-                <h2 className="text-xl font-bold text-[#171717] dark:text-white">
+              <div className="min-w-0 flex-1">
+                <h2 className="text-base sm:text-xl font-extrabold text-[#171717] dark:text-white truncate">
                   {activeFolder.title}
                 </h2>
-                <p className="text-xs text-[#777777] dark:text-[#A3A3A3]">{t.reorderHint}</p>
+                <p className="text-xs text-[#777777] dark:text-[#A3A3A3] truncate mt-0.5">
+                  {t.reorderHint}
+                </p>
               </div>
             </div>
             <button
               type="button"
               onClick={openCreateLesson}
-              className="liquid-btn liquid-btn-primary min-h-[44px] inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold"
+              className="liquid-btn liquid-btn-primary w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl px-4 sm:px-5 py-2 text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Upload className="h-4 w-4" />
               <span>{t.uploadLessonPdf}</span>
@@ -463,11 +465,15 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
               }
             />
           ) : (
-            <div className="glass-surface rounded-3xl divide-y divide-black/10 dark:divide-white/10">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               {folderLessons.map((lesson, idx) => (
-                <div
+                <PdfLessonBookCard
                   key={lesson.id}
+                  lesson={lesson}
+                  index={idx}
+                  t={t}
                   draggable
+                  showDragGrip
                   onDragStart={() => setDragLessonId(lesson.id)}
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={() => {
@@ -476,82 +482,16 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
                     reorderLessons(fromIdx, idx);
                     setDragLessonId(null);
                   }}
-                  className="flex flex-wrap items-center justify-between gap-4 p-4 hover:bg-black/[0.025] dark:hover:bg-white/[0.03] transition-colors"
-                >
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <GripVertical className="h-4 w-4 text-[#777777] dark:text-[#A3A3A3] cursor-grab shrink-0" />
-                    <span className="font-mono text-xs font-bold text-[#B89B00] dark:text-[#F5D900] tabular-nums w-6 shrink-0">
-                      {String(idx + 1).padStart(2, '0')}
-                    </span>
-                    <FileText className="h-5 w-5 text-[#B89B00] dark:text-[#F5D900] shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-[#171717] dark:text-white truncate">
-                        {lesson.title}
-                      </p>
-                      <p className="text-xs text-[#777777] dark:text-[#A3A3A3] font-mono tabular-nums">
-                        {lesson.file_name || 'PDF'} · {formatBytes(lesson.file_size)} · {lesson.view_count} {t.viewsCount}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-1 shrink-0">
-                    {sanitizeHttpUrl(lesson.pdf_url) && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => setPreviewLesson(lesson)}
-                          aria-label={t.previewView}
-                          title={t.previewView}
-                          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-                        >
-                          <Eye className="h-4 w-4" />
-                        </button>
-                        <a
-                          href={sanitizeHttpUrl(lesson.pdf_url) || '#'}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={t.openInNewTab}
-                          title={t.openInNewTab}
-                          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-                        >
-                          <ExternalLink className="h-4 w-4" />
-                        </a>
-                      </>
-                    )}
-                    <button
-                      type="button"
-                      disabled={idx === 0}
-                      onClick={() => reorderLessons(idx, idx - 1)}
-                      className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-30 transition-colors"
-                    >
-                      <ArrowUp className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={idx === folderLessons.length - 1}
-                      onClick={() => reorderLessons(idx, idx + 1)}
-                      className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-30 transition-colors"
-                    >
-                      <ArrowDown className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openEditLesson(lesson)}
-                      aria-label={t.rename}
-                      className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteLesson(lesson.id)}
-                      aria-label={t.delete}
-                      className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-red-500 hover:bg-red-500/10 transition-colors"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
+                  onReadBook={() => setPreviewLesson(lesson)}
+                  teacherActions={{
+                    canMoveUp: idx > 0,
+                    canMoveDown: idx < folderLessons.length - 1,
+                    onMoveUp: () => reorderLessons(idx, idx - 1),
+                    onMoveDown: () => reorderLessons(idx, idx + 1),
+                    onEdit: () => openEditLesson(lesson),
+                    onDelete: () => handleDeleteLesson(lesson.id),
+                  }}
+                />
               ))}
             </div>
           )}
@@ -559,12 +499,25 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
       )}
 
       {/* Folder Create/Edit Modal */}
-      {folderModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <form
-            onSubmit={handleSaveFolder}
-            className="ds-popover w-full max-w-md rounded-3xl p-6 space-y-4"
+      <AnimatePresence>
+        {folderModalOpen && (
+          <motion.div
+            initial={{opacity: 0}}
+            animate={{opacity: 1}}
+            exit={{opacity: 0}}
+            transition={{duration: 0.16}}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+            onClick={() => !folderSaving && setFolderModalOpen(false)}
           >
+            <motion.form
+              initial={{opacity: 0, y: 12, scale: 0.98}}
+              animate={{opacity: 1, y: 0, scale: 1}}
+              exit={{opacity: 0, y: 12, scale: 0.98}}
+              transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
+              onClick={(e) => e.stopPropagation()}
+              onSubmit={handleSaveFolder}
+              className="ds-popover w-full max-w-md rounded-3xl p-6 space-y-4"
+            >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-[#171717] dark:text-white">
                 {editingFolder ? t.editFolder : t.createFolder}
@@ -647,17 +600,31 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
                 <span>{t.save}</span>
               </button>
             </div>
-          </form>
-        </div>
-      )}
+            </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Lesson PDF Upload/Edit Modal */}
-      {lessonModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <form
-            onSubmit={handleSaveLesson}
-            className="ds-popover w-full max-w-md rounded-3xl p-6 space-y-4"
+      <AnimatePresence>
+        {lessonModalOpen && (
+          <motion.div
+            initial={{opacity: 0}}
+            animate={{opacity: 1}}
+            exit={{opacity: 0}}
+            transition={{duration: 0.16}}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+            onClick={() => !lessonSaving && setLessonModalOpen(false)}
           >
+            <motion.form
+              initial={{opacity: 0, y: 12, scale: 0.98}}
+              animate={{opacity: 1, y: 0, scale: 1}}
+              exit={{opacity: 0, y: 12, scale: 0.98}}
+              transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
+              onClick={(e) => e.stopPropagation()}
+              onSubmit={handleSaveLesson}
+              className="ds-popover w-full max-w-md rounded-3xl p-6 space-y-4"
+            >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-[#171717] dark:text-white">
                 {editingLesson ? t.rename : t.uploadLessonPdf}
@@ -741,49 +708,60 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
                 <span>{t.save}</span>
               </button>
             </div>
-          </form>
-        </div>
-      )}
+            </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      {/* Teacher Lesson PDF Preview Modal */}
-      {previewLesson && sanitizeHttpUrl(previewLesson.pdf_url) && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-6"
-          onClick={() => setPreviewLesson(null)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="ds-popover w-full max-w-5xl rounded-3xl overflow-hidden flex flex-col"
+      {/* Teacher Lesson PDF E-Book Preview Modal */}
+      <AnimatePresence>
+        {previewLesson && sanitizePdfUrl(previewLesson.pdf_url) && (
+          <motion.div
+            initial={{opacity: 0}}
+            animate={{opacity: 1}}
+            exit={{opacity: 0}}
+            transition={{duration: 0.16}}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-2.5 sm:p-5"
+            onClick={() => setPreviewLesson(null)}
           >
-            <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-black/10 dark:border-white/10">
-              <div className="min-w-0">
-                <h3 className="text-base font-bold text-[#171717] dark:text-white truncate">
-                  {previewLesson.title}
-                </h3>
-                <p className="text-xs font-mono text-[#777777] dark:text-[#A3A3A3] truncate">
-                  {formatBytes(previewLesson.file_size)}
-                </p>
+            <motion.div
+              initial={{opacity: 0, scale: 0.97, y: 10}}
+              animate={{opacity: 1, scale: 1, y: 0}}
+              exit={{opacity: 0, scale: 0.97, y: 10}}
+              transition={{duration: 0.2, ease: [0.16, 1, 0.3, 1]}}
+              onClick={(e) => e.stopPropagation()}
+              className="ds-popover w-full max-w-6xl rounded-3xl overflow-hidden flex flex-col max-h-[94vh]"
+            >
+              <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 border-b border-black/10 dark:border-white/10">
+                <div className="min-w-0">
+                  <h3 className="text-base font-extrabold text-[#171717] dark:text-white truncate">
+                    {previewLesson.title}
+                  </h3>
+                  <p className="text-xs font-mono text-[#777777] dark:text-[#A3A3A3] truncate">
+                    {formatBytes(previewLesson.file_size)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPreviewLesson(null)}
+                  className="ds-icon-btn min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl shrink-0 cursor-pointer"
+                  aria-label={t.close}
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setPreviewLesson(null)}
-                className="ds-icon-btn min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl shrink-0"
-                aria-label={t.close}
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
 
-            <PdfLessonViewer
-              pdfUrl={previewLesson.pdf_url}
-              title={previewLesson.title}
-              fileName={previewLesson.file_name}
-              t={t}
-              heightClassName="min-h-[380px] h-[64vh] sm:h-[68vh]"
-            />
-          </div>
-        </div>
-      )}
+              <PdfLessonViewer
+                pdfUrl={previewLesson.pdf_url}
+                title={previewLesson.title}
+                fileName={previewLesson.file_name}
+                t={t}
+                heightClassName="min-h-[400px] h-[66vh] sm:h-[74vh]"
+              />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

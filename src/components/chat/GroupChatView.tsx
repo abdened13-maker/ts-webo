@@ -888,7 +888,7 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
       onDragLeave={handleDragLeave}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
-      className="relative flex flex-col h-[calc(100vh-11.25rem)] md:h-[calc(100vh-7.5rem)] rounded-3xl overflow-hidden bg-[#FFFFFF] dark:bg-[#090909] border border-black/10 dark:border-white/10 shadow-[0_24px_60px_-16px_rgba(23,23,23,0.12)] dark:shadow-[0_28px_70px_-16px_rgba(0,0,0,0.92)]"
+      className="relative flex flex-col h-[calc(100dvh-10.75rem)] md:h-[calc(100dvh-7.25rem)] min-h-[420px] rounded-3xl overflow-hidden bg-[#FFFFFF] dark:bg-[#090909] border border-black/10 dark:border-white/[0.11] shadow-[0_24px_60px_-16px_rgba(23,23,23,0.12)] dark:shadow-[0_28px_70px_-16px_rgba(0,0,0,0.92)]"
     >
       {/* Drag-and-Drop Upload Overlay */}
       <AnimatePresence>
@@ -911,17 +911,17 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
         )}
       </AnimatePresence>
 
-      {/* Studio Highfield Chat Header */}
-      <div className="relative z-20 px-4 sm:px-6 py-3.5 border-b border-black/10 dark:border-white/10 bg-[#F7F7F7]/95 dark:bg-[#171717]/95 backdrop-blur-xl flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="h-10 w-10 rounded-2xl bg-[#E6C200]/16 dark:bg-[#F5D900]/16 border border-[#E6C200]/45 dark:border-[#F5D900]/40 flex items-center justify-center text-[#B89B00] dark:text-[#F5D900] shrink-0">
-            <MessageSquare className="h-5 w-5" />
+      {/* Compact iOS Glass Chat Header */}
+      <div className="ios-chat-bar relative z-20 px-3.5 sm:px-5 py-2.5 sm:py-3 border-b border-black/[0.08] dark:border-white/[0.09] flex items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-2xl bg-[#E6C200]/16 dark:bg-[#F5D900]/16 border border-[#E6C200]/45 dark:border-[#F5D900]/35 flex items-center justify-center text-[#B89B00] dark:text-[#F5D900] shrink-0">
+            <MessageSquare className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-base md:text-lg font-extrabold tracking-tight text-[#171717] dark:text-white truncate">
+            <h1 className="text-sm sm:text-base md:text-lg font-extrabold tracking-tight text-[#171717] dark:text-white truncate">
               {t.chatTitle}
             </h1>
-            <p className="text-xs text-[#777777] dark:text-[#A3A3A3] hidden sm:block truncate">
+            <p className="text-[11px] sm:text-xs text-[#777777] dark:text-[#A3A3A3] hidden sm:block truncate">
               {t.chatSubtitle}
             </p>
           </div>
@@ -959,9 +959,9 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
           <button
             type="button"
             onClick={() => setOnlineDrawerOpen((v) => !v)}
-            className="inline-flex items-center gap-2 rounded-2xl px-3 py-1.5 min-h-[40px] text-xs font-mono font-bold bg-green-500/10 hover:bg-green-500/18 text-green-700 dark:text-green-400 border border-green-500/30 hover:border-green-500/55 transition-all cursor-pointer tabular-nums"
+            className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full px-3 py-1.5 min-h-[36px] text-xs font-mono font-bold bg-green-500/10 hover:bg-green-500/18 text-green-700 dark:text-green-400 border border-green-500/30 hover:border-green-500/55 active:scale-95 transition-all cursor-pointer tabular-nums whitespace-nowrap"
           >
-            <span className="h-2 w-2 rounded-full bg-green-500" />
+            <span className="h-2 w-2 rounded-full bg-green-500 shrink-0" />
             <span>
               {onlineUserIds.size} {t.onlineNow}
             </span>
@@ -975,7 +975,7 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
                 animate={{opacity: 1, y: 0, scale: 1}}
                 exit={{opacity: 0, y: 6, scale: 0.96}}
                 transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
-                className="ds-popover absolute top-full end-0 mt-2.5 w-72 max-w-[calc(100vw-2rem)] p-3 z-50"
+                className="ios-glass-menu absolute top-full end-0 mt-2.5 w-72 max-w-[calc(100vw-2rem)] p-3 z-50"
               >
                 <div className="flex items-center justify-between px-2 pb-2 mb-2 border-b border-black/10 dark:border-white/10">
                   <div className="flex items-center gap-2 text-xs font-extrabold text-[#171717] dark:text-white">
@@ -1106,7 +1106,7 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
         <div
           ref={feedRef}
           onScroll={handleFeedScroll}
-          className="h-full overflow-y-auto overscroll-contain px-3.5 py-5 sm:px-6 space-y-1.5"
+          className="ios-scroll-area h-full overflow-y-auto overflow-x-hidden px-3 pt-11 pb-4 sm:px-5 space-y-0.5"
         >
           {!loading && hasMoreOlder && messages.length > 0 && (
             <div className="flex justify-center pb-3">
@@ -1114,7 +1114,7 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
                 type="button"
                 disabled={loadingOlder}
                 onClick={handleLoadOlderMessages}
-                className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 min-h-[40px] text-xs font-bold bg-[#F7F7F7] dark:bg-[#171717] text-[#171717] dark:text-white border border-black/10 dark:border-white/10 hover:border-[#E6C200] dark:hover:border-[#F5D900] hover:text-[#B89B00] dark:hover:text-[#F5D900] transition-all cursor-pointer disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 min-h-[38px] text-xs font-bold bg-[#F7F7F7]/85 dark:bg-white/[0.06] backdrop-blur-md text-[#171717] dark:text-white border border-black/10 dark:border-white/12 hover:border-[#E6C200] dark:hover:border-[#F5D900] hover:text-[#B89B00] dark:hover:text-[#F5D900] transition-all cursor-pointer disabled:opacity-60"
               >
                 {loadingOlder ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-[#B89B00] dark:text-[#F5D900]" />
@@ -1131,7 +1131,7 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
               {[1, 2, 3, 4].map((i) => (
                 <div
                   key={i}
-                  className={`h-16 w-2/3 rounded-2xl bg-[#F7F7F7] dark:bg-[#171717] ${
+                  className={`h-14 w-2/3 rounded-[22px] bg-[#F7F7F7] dark:bg-[#171717] ${
                     i % 2 === 0 ? 'ms-auto' : ''
                   }`}
                 />
@@ -1160,14 +1160,23 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
               const parentMsg = msg.reply_to_id ? messageMap.get(msg.reply_to_id) || null : null;
               const parentSender = parentMsg ? authorMap.get(parentMsg.user_id) || null : null;
               const prevMsg = idx > 0 ? messages[idx - 1] : null;
+              const nextMsg = idx < messages.length - 1 ? messages[idx + 1] : null;
               const msgDate = new Date(msg.created_at);
               const prevDate = prevMsg ? new Date(prevMsg.created_at) : null;
+              const nextDate = nextMsg ? new Date(nextMsg.created_at) : null;
               const isNewDay =
                 !prevDate || msgDate.toDateString() !== prevDate.toDateString();
-              const isGrouped =
+              const sameAsPrev =
                 !isNewDay &&
                 prevMsg?.user_id === msg.user_id &&
                 msgDate.getTime() - new Date(prevMsg.created_at).getTime() < 3 * 60 * 1000;
+              const sameAsNext =
+                Boolean(nextMsg && nextDate) &&
+                msgDate.toDateString() === nextDate!.toDateString() &&
+                nextMsg!.user_id === msg.user_id &&
+                nextDate!.getTime() - msgDate.getTime() < 3 * 60 * 1000;
+              const isGroupStart = !sameAsPrev;
+              const isGroupEnd = !sameAsNext;
               const isEditing = editingMsgId === msg.id;
 
               return (
@@ -1181,7 +1190,8 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
                   currentUserRole={currentUser.role}
                   isOnline={onlineUserIds.has(msg.user_id)}
                   isNewDay={isNewDay}
-                  isGrouped={isGrouped}
+                  isGroupStart={isGroupStart}
+                  isGroupEnd={isGroupEnd}
                   isHighlighted={highlightedMsgId === msg.id}
                   showActionToolbar={activeActionMsgId === msg.id}
                   isEditing={isEditing}
@@ -1208,7 +1218,7 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
           <div ref={scrollEndRef} />
         </div>
 
-        {/* Floating Scroll-to-Bottom Button with Unread Counter */}
+        {/* Floating iOS Glass Scroll-to-Bottom Button */}
         <AnimatePresence>
           {!isNearBottom && (
             <motion.button
@@ -1216,10 +1226,10 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
               initial={{opacity: 0, y: 12, scale: 0.9}}
               animate={{opacity: 1, y: 0, scale: 1}}
               exit={{opacity: 0, y: 12, scale: 0.9}}
-              transition={{duration: 0.18}}
+              transition={{type: 'spring', stiffness: 420, damping: 28}}
               onClick={() => scrollToBottom('smooth')}
               aria-label={t.scrollToBottom}
-              className="ds-popover absolute bottom-4 end-4 z-20 inline-flex items-center gap-2 rounded-full min-h-[40px] min-w-[40px] px-3.5 border border-[#E6C200]/55 dark:border-[#F5D900]/55 text-[#171717] dark:text-white hover:scale-105 active:scale-95 transition-transform cursor-pointer"
+              className="ios-glass-menu absolute bottom-3.5 end-3.5 z-20 inline-flex items-center justify-center gap-1.5 rounded-full min-h-[40px] min-w-[40px] px-3 border border-[#E6C200]/45 dark:border-[#F5D900]/45 text-[#171717] dark:text-white hover:scale-105 active:scale-95 transition-transform cursor-pointer"
             >
               <ChevronDown className="h-4 w-4 text-[#B89B00] dark:text-[#F5D900]" />
               {unreadWhileScrolled > 0 && (
@@ -1239,7 +1249,7 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
             initial={{height: 0, opacity: 0}}
             animate={{height: 'auto', opacity: 1}}
             exit={{height: 0, opacity: 0}}
-            className="overflow-hidden px-5 py-1.5 bg-[#F7F7F7] dark:bg-[#171717] border-t border-black/10 dark:border-white/10 flex items-center gap-2 text-xs text-[#B89B00] dark:text-[#F5D900]"
+            className="ios-chat-bar overflow-hidden px-4 sm:px-5 py-1.5 border-t border-black/[0.08] dark:border-white/[0.08] flex items-center gap-2 text-xs text-[#B89B00] dark:text-[#F5D900]"
           >
             <span className="flex items-center gap-1" aria-hidden="true">
               <span className="h-1.5 w-1.5 rounded-full bg-[#E6C200] dark:bg-[#F5D900] animate-bounce [animation-delay:-0.25s]" />
@@ -1255,10 +1265,10 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
         )}
       </AnimatePresence>
 
-      {/* Composer */}
+      {/* Sleek Floating iOS Glass Composer */}
       <form
         onSubmit={handleSend}
-        className="p-3 md:p-4 border-t border-black/10 dark:border-white/10 space-y-2.5 bg-[#F7F7F7]/95 dark:bg-[#171717]/95 backdrop-blur-xl"
+        className="ios-chat-bar px-2.5 py-2 sm:px-4 sm:py-2.5 border-t border-black/[0.08] dark:border-white/[0.09] space-y-2"
       >
         {replyTo && (
           <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#E6C200]/12 dark:bg-[#F5D900]/12 border border-[#E6C200]/40 dark:border-[#F5D900]/35 px-3.5 py-2 text-xs">
@@ -1354,7 +1364,7 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
             </button>
           </div>
         ) : (
-          <div className="flex items-center gap-2">
+          <div className="ios-chat-composer rounded-[26px] p-1.5 flex items-center gap-1 min-w-0">
             {canUploadImages && (
               <>
                 <input
@@ -1370,7 +1380,7 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
                   disabled={uploadingImage || uploadingVoice}
                   aria-label={t.uploadImage}
                   title={t.uploadImage}
-                  className="ds-icon-btn min-h-[44px] min-w-[44px] rounded-2xl disabled:opacity-50"
+                  className="min-h-[40px] min-w-[40px] rounded-full flex items-center justify-center text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-90 transition-all disabled:opacity-50 cursor-pointer shrink-0"
                 >
                   {uploadingImage ? (
                     <Loader2 className="h-5 w-5 animate-spin text-[#B89B00] dark:text-[#F5D900]" />
@@ -1388,7 +1398,7 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
               disabled={uploadingVoice}
               aria-label={t.shareCodeSnippet}
               title={t.shareCodeSnippet}
-              className="ds-icon-btn min-h-[44px] min-w-[44px] rounded-2xl text-[#B89B00] dark:text-[#F5D900] disabled:opacity-50"
+              className="min-h-[40px] min-w-[40px] rounded-full flex items-center justify-center text-[#B89B00] dark:text-[#F5D900] hover:bg-[#E6C200]/14 dark:hover:bg-[#F5D900]/14 active:scale-90 transition-all disabled:opacity-50 cursor-pointer shrink-0"
             >
               <Code2 className="h-5 w-5" />
             </button>
@@ -1401,7 +1411,7 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
               onChange={(e) => handleComposerTextChange(e.target.value)}
               onPaste={handlePaste}
               placeholder={uploadingVoice ? t.uploadingVoice : t.messagePlaceholder}
-              className="ds-input flex-1 min-h-[44px] rounded-2xl px-4 text-base sm:text-sm disabled:opacity-70"
+              className="flex-1 min-w-0 min-h-[40px] bg-transparent px-2 text-base sm:text-sm text-[#171717] dark:text-white placeholder:text-[#777777] dark:placeholder:text-[#A3A3A3] focus:outline-none disabled:opacity-70"
             />
 
             {text.trim() || pendingImageUrl ? (
@@ -1409,7 +1419,7 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
                 type="submit"
                 disabled={sending || uploadingVoice}
                 aria-label={t.send}
-                className="liquid-btn liquid-btn-primary min-h-[44px] inline-flex items-center gap-2 rounded-2xl px-4 md:px-5 font-extrabold text-sm disabled:opacity-50 cursor-pointer shrink-0"
+                className="liquid-btn liquid-btn-primary min-h-[40px] min-w-[40px] inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 sm:px-4 font-extrabold text-xs sm:text-sm disabled:opacity-50 cursor-pointer shrink-0"
               >
                 {sending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -1425,12 +1435,12 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
                 disabled={uploadingVoice || sending}
                 aria-label={t.recordVoice}
                 title={t.recordVoice}
-                className="liquid-btn liquid-btn-primary min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-2 rounded-2xl px-3.5 md:px-4 font-extrabold text-sm disabled:opacity-60 cursor-pointer shrink-0"
+                className="liquid-btn liquid-btn-primary min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-full font-extrabold text-sm disabled:opacity-60 cursor-pointer shrink-0"
               >
                 {uploadingVoice ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <Mic className="h-5 w-5" />
+                  <Mic className="h-4.5 w-4.5" />
                 )}
               </button>
             )}

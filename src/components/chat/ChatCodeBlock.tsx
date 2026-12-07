@@ -160,19 +160,19 @@ export const ChatCodeBlock: React.FC<ChatCodeBlockProps> = ({
   return (
     <div
       dir="ltr"
-      className="my-1.5 rounded-2xl overflow-hidden bg-[#090909] border border-white/15 shadow-[0_12px_28px_-10px_rgba(0,0,0,0.7)] text-start"
+      className="ios-chat-code my-1.5 rounded-2xl overflow-hidden text-start max-w-full"
     >
-      <div className="flex items-center justify-between gap-2 px-3.5 py-2 bg-[#171717] border-b border-white/10">
-        <div className="flex items-center gap-2">
-          <Terminal className="h-3.5 w-3.5 text-[#F5D900]" />
-          <span className="font-mono text-[11px] font-bold tracking-wider text-[#F5D900]">
+      <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-white/[0.04] border-b border-white/[0.09]">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <Terminal className="h-3.5 w-3.5 text-[#F5D900] shrink-0" />
+          <span className="font-mono text-[10px] font-bold tracking-wider text-[#F5D900] truncate">
             {normalizedLang}
           </span>
         </div>
         <button
           type="button"
           onClick={handleCopy}
-          className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold bg-white/[0.06] hover:bg-[#F5D900]/15 text-[#E5E5E5] hover:text-[#F5D900] border border-white/10 hover:border-[#F5D900]/45 transition-all cursor-pointer"
+          className="min-h-[32px] inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-semibold bg-white/[0.06] hover:bg-[#F5D900]/16 text-[#E5E5E5] hover:text-[#F5D900] border border-white/[0.1] hover:border-[#F5D900]/40 active:scale-95 transition-all cursor-pointer shrink-0"
         >
           {copied ? (
             <>
@@ -188,12 +188,12 @@ export const ChatCodeBlock: React.FC<ChatCodeBlockProps> = ({
         </button>
       </div>
 
-      <div className="overflow-x-auto p-3 font-mono text-xs leading-relaxed">
+      <div className="overflow-x-auto px-3 py-2.5 font-mono text-[12px] leading-relaxed">
         <table className="w-full border-collapse">
           <tbody>
             {lines.map((line, idx) => (
               <tr key={idx} className="hover:bg-white/[0.03]">
-                <td className="select-none pe-3 text-end text-[10px] text-[#777777] tabular-nums align-top w-7">
+                <td className="select-none pe-3 text-end text-[10px] text-[#777777] tabular-nums align-top w-6">
                   {idx + 1}
                 </td>
                 <td className="whitespace-pre text-white">

@@ -1,7 +1,23 @@
-import React, {useEffect, useMemo, useState} from 'react';
-import {Download, ExternalLink, FileText, Globe, Loader2, RefreshCw} from 'lucide-react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import type * as pdfjsLib from 'pdfjs-dist';
+import {
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  Columns2,
+  Download,
+  FileText,
+  Globe,
+  LayoutGrid,
+  Loader2,
+  RefreshCw,
+  ScrollText,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
 import type {TranslationDict} from '../../i18n/translations';
-import {sanitizeHttpUrl} from '../../lib/sanitize';
+import {sanitizePdfUrl} from '../../lib/sanitize';
+import {downloadPdfFile, loadPdfDocument} from '../../lib/pdfRenderer';
 
 interface PdfLessonViewerProps {
   pdfUrl: string;
@@ -12,6 +28,238 @@ interface PdfLessonViewerProps {
   extraHeaderActions?: React.ReactNode;
 }
 
+interface PdfCanvasPageProps {
+  doc: pdfjsLib.PDFDocumentProxy;
+  pageNumber: number;
+  zoom: number;
+  containerWidth: number;
+  lazy?: boolean;
+  label?: string;
+}
+
+const PdfCanvasPage: React.FC<PdfCanvasPageProps> = ({
+  doc,
+  pageNumber,
+  zoom,
+  containerWidth,
+  lazy = false,
+  label,
+}) => {
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [visible, setVisible] = useState(!lazy);
+  const [rendering, setRendering] = useState(true);
+  const [pageRatio, setPageRatio] = useState(1.414);
+
+  useEffect(() => {
+    if (!lazy) {
+      setVisible(true);
+      return;
+    }
+    const el = wrapperRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      {rootMargin: '320px 0px'},
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [lazy]);
+
+  useEffect(() => {
+    if (!visible) return;
+    let cancelled = false;
+    let renderTask: pdfjsLib.RenderTask | null = null;
+    setRendering(true);
+
+    (async () => {
+      try {
+        const page = await doc.getPage(pageNumber);
+        if (cancelled) return;
+
+        const baseViewport = page.getViewport({scale: 1});
+        setPageRatio(baseViewport.height / Math.max(1, baseViewport.width));
+
+        const targetMaxWidth = Math.max(280, Math.min(920, containerWidth - 36));
+        const fitScale = targetMaxWidth / Math.max(1, baseViewport.width);
+        const cssScale = Math.max(0.4, fitScale * zoom);
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+
+        const cssViewport = page.getViewport({scale: cssScale});
+        const renderViewport = page.getViewport({scale: cssScale * dpr});
+
+        const canvas = canvasRef.current;
+        if (!canvas || cancelled) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        canvas.width = Math.max(1, Math.round(renderViewport.width));
+        canvas.height = Math.max(1, Math.round(renderViewport.height));
+        canvas.style.width = `${Math.round(cssViewport.width)}px`;
+        canvas.style.height = `${Math.round(cssViewport.height)}px`;
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        renderTask = page.render({
+          canvasContext: ctx,
+          canvas,
+          viewport: renderViewport,
+          background: '#ffffff',
+        });
+        await renderTask.promise;
+      } catch {
+        // Ignore cancelled renders on page/zoom change
+      } finally {
+        if (!cancelled) {
+          setRendering(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      if (renderTask) {
+        renderTask.cancel();
+      }
+    };
+  }, [doc, pageNumber, zoom, containerWidth, visible]);
+
+  const estimatedWidth = Math.max(260, Math.min(920, (containerWidth - 36) * zoom));
+
+  return (
+    <div ref={wrapperRef} className="flex flex-col items-center gap-2 w-full">
+      <div
+        className="relative rounded-2xl overflow-hidden bg-white shadow-[0_18px_40px_-14px_rgba(0,0,0,0.65)] ring-1 ring-black/15 dark:ring-white/15"
+        style={{
+          minHeight: rendering ? Math.round(estimatedWidth * pageRatio * 0.45) : undefined,
+        }}
+      >
+        <canvas ref={canvasRef} className="block max-w-full h-auto" />
+        {rendering && (
+          <div className="absolute inset-0 flex items-center justify-center bg-white/80 dark:bg-[#121216]/80">
+            <Loader2 className="h-6 w-6 animate-spin text-[#E6C200] dark:text-[#F5D900]" />
+          </div>
+        )}
+      </div>
+      {label && (
+        <span className="text-[11px] font-mono text-[#777777] dark:text-[#A3A3A3] tabular-nums">
+          {label}
+        </span>
+      )}
+    </div>
+  );
+};
+
+interface PdfThumbnailTileProps {
+  doc: pdfjsLib.PDFDocumentProxy;
+  pageNumber: number;
+  active: boolean;
+  onSelect: () => void;
+}
+
+const PdfThumbnailTile: React.FC<PdfThumbnailTileProps> = ({
+  doc,
+  pageNumber,
+  active,
+  onSelect,
+}) => {
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const el = buttonRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      {rootMargin: '120px'},
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!visible) return;
+    let cancelled = false;
+    let renderTask: pdfjsLib.RenderTask | null = null;
+
+    (async () => {
+      try {
+        const page = await doc.getPage(pageNumber);
+        if (cancelled) return;
+        const baseViewport = page.getViewport({scale: 1});
+        const scale = Math.min(0.45, 96 / Math.max(1, baseViewport.width));
+        const viewport = page.getViewport({scale});
+        const canvas = canvasRef.current;
+        if (!canvas || cancelled) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        canvas.width = Math.max(1, Math.round(viewport.width));
+        canvas.height = Math.max(1, Math.round(viewport.height));
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        renderTask = page.render({
+          canvasContext: ctx,
+          canvas,
+          viewport,
+          background: '#ffffff',
+        });
+        await renderTask.promise;
+      } catch {
+        // ignore cancel
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      if (renderTask) renderTask.cancel();
+    };
+  }, [doc, pageNumber, visible]);
+
+  return (
+    <button
+      ref={buttonRef}
+      type="button"
+      onClick={onSelect}
+      className={`shrink-0 flex flex-col items-center gap-1 rounded-xl p-1.5 transition-all cursor-pointer ${
+        active
+          ? 'bg-[#E6C200]/22 dark:bg-[#F5D900]/20 ring-2 ring-[#E6C200] dark:ring-[#F5D900]'
+          : 'bg-black/[0.04] dark:bg-white/[0.04] hover:bg-black/[0.08] dark:hover:bg-white/[0.08] border border-transparent'
+      }`}
+    >
+      <div className="w-14 aspect-[3/4] rounded-lg overflow-hidden bg-white shadow-sm flex items-center justify-center">
+        <canvas ref={canvasRef} className="w-full h-full object-cover block" />
+      </div>
+      <span
+        className={`text-[10px] font-mono font-bold tabular-nums ${
+          active ? 'text-[#9A7B00] dark:text-[#F5D900]' : 'text-[#777777] dark:text-[#A3A3A3]'
+        }`}
+      >
+        {pageNumber}
+      </span>
+    </button>
+  );
+};
+
 export const PdfLessonViewer: React.FC<PdfLessonViewerProps> = ({
   pdfUrl,
   title,
@@ -20,63 +268,97 @@ export const PdfLessonViewer: React.FC<PdfLessonViewerProps> = ({
   heightClassName = 'min-h-[420px] h-[65vh] sm:h-[74vh]',
   extraHeaderActions,
 }) => {
-  const safePdfUrl = useMemo(() => sanitizeHttpUrl(pdfUrl), [pdfUrl]);
+  const safePdfUrl = useMemo(() => sanitizePdfUrl(pdfUrl), [pdfUrl]);
+  const isHttpUrl = Boolean(
+    safePdfUrl && (safePdfUrl.startsWith('http://') || safePdfUrl.startsWith('https://')),
+  );
   const googleViewerUrl = useMemo(() => {
-    if (!safePdfUrl) return null;
+    if (!safePdfUrl || !isHttpUrl) return null;
     return `https://docs.google.com/gview?url=${encodeURIComponent(safePdfUrl)}&embedded=true`;
-  }, [safePdfUrl]);
+  }, [safePdfUrl, isHttpUrl]);
+  const resolvedDownloadName = (fileName && fileName.trim()) || `${title || 'document'}.pdf`;
 
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const [containerWidth, setContainerWidth] = useState(760);
+
+  const [pdfDoc, setPdfDoc] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
+  const [pdfBytes, setPdfBytes] = useState<ArrayBuffer | null>(null);
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
-  const [loadingBlob, setLoadingBlob] = useState(false);
-  const [viewerMode, setViewerMode] = useState<'blob' | 'google'>('blob');
-  const [blobFailed, setBlobFailed] = useState(false);
+  const [loadingPdf, setLoadingPdf] = useState(false);
+  const [readerEngine, setReaderEngine] = useState<'ebook' | 'blob' | 'google'>('ebook');
+  const [corsBlocked, setCorsBlocked] = useState(false);
+
+  const [numPages, setNumPages] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [readingMode, setReadingMode] = useState<'page' | 'scroll'>('page');
+  const [zoom, setZoom] = useState(1);
+  const [showThumbnails, setShowThumbnails] = useState(false);
   const [downloading, setDownloading] = useState(false);
+
+  // Measure viewport width cleanly for responsive crisp canvas scaling
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const updateWidth = () => {
+      if (el.clientWidth > 0) setContainerWidth(el.clientWidth);
+    };
+    updateWidth();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(updateWidth);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [showThumbnails, readerEngine]);
 
   useEffect(() => {
     if (!safePdfUrl) {
+      setPdfDoc(null);
+      setPdfBytes(null);
       setBlobUrl(null);
-      setLoadingBlob(false);
-      setBlobFailed(true);
+      setLoadingPdf(false);
+      setCorsBlocked(true);
+      setReaderEngine('google');
       return;
     }
 
     let cancelled = false;
-    let createdUrl: string | null = null;
+    let destroyDoc: (() => Promise<void>) | null = null;
+    let createdBlobUrl: string | null = null;
     const controller = new AbortController();
 
-    setLoadingBlob(true);
-    setBlobFailed(false);
-    setViewerMode('blob');
+    setLoadingPdf(true);
+    setCorsBlocked(false);
+    setReaderEngine('ebook');
+    setPdfDoc(null);
+    setPdfBytes(null);
     setBlobUrl(null);
+    setNumPages(0);
+    setCurrentPage(1);
+    setZoom(1);
 
     (async () => {
       try {
-        const res = await fetch(safePdfUrl, {
-          mode: 'cors',
-          credentials: 'omit',
-          signal: controller.signal,
-        });
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
+        const {doc, bytes, destroy} = await loadPdfDocument(safePdfUrl, controller.signal);
+        if (cancelled) {
+          void destroy().catch(() => {});
+          return;
         }
-        const rawBlob = await res.blob();
-        const pdfBlob =
-          rawBlob.type === 'application/pdf'
-            ? rawBlob
-            : new Blob([rawBlob], {type: 'application/pdf'});
+        destroyDoc = destroy;
+        const pdfBlob = new Blob([bytes], {type: 'application/pdf'});
+        createdBlobUrl = URL.createObjectURL(pdfBlob);
 
-        if (cancelled) return;
-        createdUrl = URL.createObjectURL(pdfBlob);
-        setBlobUrl(createdUrl);
+        setPdfDoc(doc);
+        setPdfBytes(bytes);
+        setBlobUrl(createdBlobUrl);
+        setNumPages(doc.numPages || 1);
       } catch (err) {
         if (cancelled || (err instanceof DOMException && err.name === 'AbortError')) {
           return;
         }
-        setBlobFailed(true);
-        setViewerMode('google');
+        setCorsBlocked(true);
+        setReaderEngine('google');
       } finally {
         if (!cancelled) {
-          setLoadingBlob(false);
+          setLoadingPdf(false);
         }
       }
     })();
@@ -84,173 +366,372 @@ export const PdfLessonViewer: React.FC<PdfLessonViewerProps> = ({
     return () => {
       cancelled = true;
       controller.abort();
-      if (createdUrl) {
-        URL.revokeObjectURL(createdUrl);
+      if (destroyDoc) {
+        void destroyDoc().catch(() => {});
+      }
+      if (createdBlobUrl) {
+        URL.revokeObjectURL(createdBlobUrl);
       }
     };
   }, [safePdfUrl]);
 
-  const handleDownload = async () => {
-    if (!safePdfUrl) return;
-    setDownloading(true);
-    try {
-      if (blobUrl) {
-        const anchor = document.createElement('a');
-        anchor.href = blobUrl;
-        anchor.download = fileName || `${title}.pdf`;
-        document.body.appendChild(anchor);
-        anchor.click();
-        anchor.remove();
+  // Arrow keys for fast page flipping in Page-by-Page mode
+  useEffect(() => {
+    if (readerEngine !== 'ebook' || readingMode !== 'page' || numPages <= 1) return;
+    const handleKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+      ) {
         return;
       }
+      const isRtl = document.documentElement.dir === 'rtl';
+      if (e.key === 'ArrowRight') {
+        setCurrentPage((p) => (isRtl ? Math.max(1, p - 1) : Math.min(numPages, p + 1)));
+      } else if (e.key === 'ArrowLeft') {
+        setCurrentPage((p) => (isRtl ? Math.min(numPages, p + 1) : Math.max(1, p - 1)));
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [readerEngine, readingMode, numPages]);
 
-      const response = await fetch(safePdfUrl, {mode: 'cors', credentials: 'omit'});
-      if (!response.ok) throw new Error('Download failed');
-      const rawBlob = await response.blob();
-      const pdfBlob =
-        rawBlob.type === 'application/pdf'
-          ? rawBlob
-          : new Blob([rawBlob], {type: 'application/pdf'});
-      const url = URL.createObjectURL(pdfBlob);
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = fileName || `${title}.pdf`;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      URL.revokeObjectURL(url);
-    } catch {
-      const anchor = document.createElement('a');
-      anchor.href = safePdfUrl;
-      anchor.target = '_blank';
-      anchor.rel = 'noopener noreferrer';
-      anchor.download = fileName || `${title}.pdf`;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
+  const handleDownload = useCallback(async () => {
+    if (!safePdfUrl || downloading) return;
+    setDownloading(true);
+    try {
+      await downloadPdfFile(safePdfUrl, title, fileName, pdfBytes);
     } finally {
       setDownloading(false);
     }
-  };
+  }, [safePdfUrl, downloading, title, fileName, pdfBytes]);
 
   if (!safePdfUrl) {
     return null;
   }
 
+  const pageNumbers = useMemo(
+    () => Array.from({length: Math.max(0, numPages)}, (_, i) => i + 1),
+    [numPages],
+  );
+
+  const pageStatusLabel =
+    numPages > 0
+      ? t.pageOfLabel
+          .replace('{current}', String(currentPage))
+          .replace('{total}', String(numPages))
+      : fileName || title;
+
   const activeIframeSrc =
-    viewerMode === 'google' ? googleViewerUrl : blobUrl || (blobFailed ? googleViewerUrl : null);
+    readerEngine === 'google'
+      ? googleViewerUrl
+      : blobUrl || (corsBlocked ? googleViewerUrl : null);
 
   return (
     <div className="flex flex-col">
-      {/* Top Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 sm:px-5 py-3 border-b border-black/10 dark:border-white/10 bg-[#F7F7F7] dark:bg-[#171717]">
-        <div className="flex items-center gap-2 min-w-0">
-          <FileText className="h-4 w-4 text-[#B89B00] dark:text-[#F5D900] shrink-0" />
-          <span className="text-xs font-mono text-[#777777] dark:text-[#A3A3A3] truncate max-w-[220px] sm:max-w-xs">
-            {fileName || title}
+      {/* Unified E-Book Reader Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 sm:px-5 py-3 border-b border-black/10 dark:border-white/10 bg-[#F7F7F7] dark:bg-[#141418]">
+        {/* Left: Book indicator + Page counter */}
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="h-8 w-8 rounded-xl bg-[#E6C200]/16 dark:bg-[#F5D900]/14 border border-[#E6C200]/35 dark:border-[#F5D900]/30 flex items-center justify-center text-[#B89B00] dark:text-[#F5D900] shrink-0">
+            <BookOpen className="h-4 w-4" />
           </span>
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-[#171717] dark:text-white truncate max-w-[180px] sm:max-w-xs">
+              {pageStatusLabel}
+            </p>
+            {fileName && (
+              <p className="text-[11px] font-mono text-[#777777] dark:text-[#A3A3A3] truncate max-w-[180px] sm:max-w-xs">
+                {fileName}
+              </p>
+            )}
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {!blobFailed && (
+        {/* Center/Right: E-Book Reading Controls + Fallback + Download */}
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          {readerEngine === 'ebook' && pdfDoc && (
+            <>
+              {/* Reading Mode Toggle: Page-by-Page vs Vertical Scroll */}
+              <div className="inline-flex items-center rounded-xl bg-black/[0.05] dark:bg-black/45 border border-black/[0.08] dark:border-white/[0.1] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setReadingMode('page')}
+                  title={t.pageReadingMode}
+                  className={`min-h-[34px] inline-flex items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                    readingMode === 'page'
+                      ? 'bg-[#E6C200] dark:bg-[#F5D900] text-[#171717] dark:text-[#090909]'
+                      : 'text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-white'
+                  }`}
+                >
+                  <Columns2 className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">{t.pageReadingMode}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReadingMode('scroll')}
+                  title={t.scrollReadingMode}
+                  className={`min-h-[34px] inline-flex items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                    readingMode === 'scroll'
+                      ? 'bg-[#E6C200] dark:bg-[#F5D900] text-[#171717] dark:text-[#090909]'
+                      : 'text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-white'
+                  }`}
+                >
+                  <ScrollText className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">{t.scrollReadingMode}</span>
+                </button>
+              </div>
+
+              {/* Zoom Controls */}
+              <div className="inline-flex items-center rounded-xl bg-black/[0.05] dark:bg-black/45 border border-black/[0.08] dark:border-white/[0.1] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.max(0.65, Number((z - 0.15).toFixed(2))))}
+                  disabled={zoom <= 0.65}
+                  title={t.zoomOutLabel}
+                  aria-label={t.zoomOutLabel}
+                  className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg text-[#171717] dark:text-[#E5E5E5] hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-35 cursor-pointer"
+                >
+                  <ZoomOut className="h-3.5 w-3.5" />
+                </button>
+                <span className="px-1.5 text-[11px] font-mono font-bold text-[#171717] dark:text-white tabular-nums">
+                  {Math.round(zoom * 100)}%
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.min(2.0, Number((z + 0.15).toFixed(2))))}
+                  disabled={zoom >= 2.0}
+                  title={t.zoomInLabel}
+                  aria-label={t.zoomInLabel}
+                  className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg text-[#171717] dark:text-[#E5E5E5] hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-35 cursor-pointer"
+                >
+                  <ZoomIn className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              {/* Page Thumbnails Toggle */}
+              {numPages > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setShowThumbnails((v) => !v)}
+                  title={t.thumbnailsToggle}
+                  className={`min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                    showThumbnails
+                      ? 'border-[#E6C200] dark:border-[#F5D900]/65 bg-[#E6C200]/18 dark:bg-[#F5D900]/16 text-[#9A7B00] dark:text-[#F5D900]'
+                      : 'border-black/10 dark:border-white/[0.12] bg-black/[0.04] dark:bg-white/[0.05] text-[#171717] dark:text-[#E5E5E5] hover:border-[#E6C200]/45'
+                  }`}
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" />
+                  <span className="hidden md:inline">{t.thumbnailsToggle}</span>
+                </button>
+              )}
+            </>
+          )}
+
+          {/* Switch to Google Viewer only for remote http(s) URLs */}
+          {!corsBlocked && isHttpUrl && (
             <button
               type="button"
-              onClick={() => setViewerMode((m) => (m === 'blob' ? 'google' : 'blob'))}
-              className="liquid-btn liquid-btn-glass min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap"
-              title={viewerMode === 'blob' ? t.googleViewerMode : t.directPdfMode}
+              onClick={() =>
+                setReaderEngine((prev) =>
+                  prev === 'ebook' ? 'google' : 'ebook',
+                )
+              }
+              className="liquid-btn liquid-btn-glass min-h-[38px] inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer"
+              title={readerEngine === 'ebook' ? t.googleViewerMode : t.ebookModeLabel}
             >
-              {viewerMode === 'blob' ? (
+              {readerEngine === 'ebook' ? (
                 <>
                   <Globe className="h-3.5 w-3.5 text-[#B89B00] dark:text-[#F5D900]" />
-                  <span>{t.googleViewerMode}</span>
+                  <span className="hidden xl:inline">{t.googleViewerMode}</span>
                 </>
               ) : (
                 <>
                   <RefreshCw className="h-3.5 w-3.5 text-[#B89B00] dark:text-[#F5D900]" />
-                  <span>{t.directPdfMode}</span>
+                  <span>{t.ebookModeLabel}</span>
                 </>
               )}
             </button>
           )}
 
-          <a
-            href={safePdfUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="liquid-btn liquid-btn-glass min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap"
-          >
-            <ExternalLink className="h-3.5 w-3.5" />
-            <span>{t.openInNewTab}</span>
-          </a>
-
-          <button
-            type="button"
-            onClick={() => void handleDownload()}
-            disabled={downloading}
-            className="liquid-btn liquid-btn-primary min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-bold disabled:opacity-60 whitespace-nowrap"
-          >
-            {downloading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
+          {blobUrl ? (
+            <a
+              href={blobUrl}
+              download={resolvedDownloadName}
+              className="liquid-btn liquid-btn-primary min-h-[38px] inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-extrabold whitespace-nowrap"
+            >
               <Download className="h-3.5 w-3.5" />
-            )}
-            <span>{t.downloadPdf}</span>
-          </button>
+              <span>{t.downloadPdf}</span>
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void handleDownload()}
+              disabled={downloading}
+              className="liquid-btn liquid-btn-primary min-h-[38px] inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-extrabold disabled:opacity-60 whitespace-nowrap cursor-pointer"
+            >
+              {downloading ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Download className="h-3.5 w-3.5" />
+              )}
+              <span>{t.downloadPdf}</span>
+            </button>
+          )}
 
           {extraHeaderActions}
         </div>
       </div>
 
-      {/* Sandboxed-free Iframe PDF Viewport (Blob primary, Google Docs Viewer fallback) */}
-      <div className={`relative bg-[#F7F7F7] dark:bg-[#090909] w-full ${heightClassName}`}>
-        {loadingBlob && viewerMode === 'blob' ? (
-          <div className="h-full w-full flex flex-col items-center justify-center gap-3 p-6 text-center">
+      {/* Main Reader Stage + Optional Thumbnail Strip */}
+      <div className={`relative flex flex-col bg-[#ECECEF] dark:bg-[#09090D] w-full ${heightClassName}`}>
+        {loadingPdf ? (
+          <div className="flex-1 flex flex-col items-center justify-center gap-3 p-6 text-center">
             <Loader2 className="h-8 w-8 animate-spin text-[#E6C200] dark:text-[#F5D900]" />
             <p className="text-xs font-semibold text-[#777777] dark:text-[#A3A3A3]">
               {t.loadingPdf}
             </p>
           </div>
+        ) : readerEngine === 'ebook' && pdfDoc ? (
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+            {/* Scrollable / Paged Canvas Area */}
+            <div
+              ref={viewportRef}
+              className="ios-scroll-area flex-1 min-h-0 overflow-y-auto overflow-x-auto px-3 sm:px-6 py-5"
+            >
+              {readingMode === 'page' ? (
+                <div className="min-h-full flex items-center justify-center">
+                  <PdfCanvasPage
+                    key={`page-${currentPage}-${zoom}`}
+                    doc={pdfDoc}
+                    pageNumber={currentPage}
+                    zoom={zoom}
+                    containerWidth={containerWidth}
+                  />
+                </div>
+              ) : (
+                <div className="flex flex-col items-center gap-6 pb-4">
+                  {pageNumbers.map((pg) => (
+                    <PdfCanvasPage
+                      key={`scroll-${pg}`}
+                      doc={pdfDoc}
+                      pageNumber={pg}
+                      zoom={zoom}
+                      containerWidth={containerWidth}
+                      lazy={pg > 2}
+                      label={t.pageOfLabel
+                        .replace('{current}', String(pg))
+                        .replace('{total}', String(numPages))}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Collapsible Thumbnail Rail */}
+            {showThumbnails && numPages > 1 && (
+              <div className="border-t border-black/10 dark:border-white/10 bg-[#F7F7F7]/95 dark:bg-[#121216]/95 px-3 py-2.5 flex items-center gap-2 overflow-x-auto ios-scroll-area">
+                {pageNumbers.map((pg) => (
+                  <PdfThumbnailTile
+                    key={`thumb-${pg}`}
+                    doc={pdfDoc}
+                    pageNumber={pg}
+                    active={currentPage === pg}
+                    onSelect={() => {
+                      setCurrentPage(pg);
+                      setReadingMode('page');
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
         ) : activeIframeSrc ? (
           <iframe
-            key={`${viewerMode}-${activeIframeSrc}`}
+            key={`${readerEngine}-${activeIframeSrc}`}
             title={title}
             src={activeIframeSrc}
             className="w-full h-full border-0 bg-[#FFFFFF] dark:bg-[#090909] block"
           />
         ) : (
-          <div className="h-full w-full flex flex-col items-center justify-center gap-3 p-6 text-center">
+          <div className="flex-1 flex flex-col items-center justify-center gap-3 p-6 text-center">
             <FileText className="h-10 w-10 text-[#E6C200] dark:text-[#F5D900]" />
             <p className="text-sm font-semibold text-[#171717] dark:text-white">
-              {fileName || title}
+              {resolvedDownloadName}
             </p>
+            <button
+              type="button"
+              onClick={() => void handleDownload()}
+              disabled={downloading}
+              className="liquid-btn liquid-btn-primary min-h-[42px] inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold cursor-pointer"
+            >
+              <Download className="h-4 w-4" />
+              <span>{t.downloadPdf}</span>
+            </button>
           </div>
         )}
       </div>
 
-      {/* Persistent Bottom Quick-Action Bar (Essential for Mobile & Blocked Embeds) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-3 border-t border-black/10 dark:border-white/10 bg-[#F7F7F7] dark:bg-[#171717]">
-        <span className="text-xs text-[#777777] dark:text-[#A3A3A3]">
-          {viewerMode === 'google' ? t.googleViewerHint : t.pdfFallbackHint}
-        </span>
+      {/* Bottom Reader Footer: Page Flip Controls (in Page Mode) + Direct Blob Download */}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-3 border-t border-black/10 dark:border-white/10 bg-[#F7F7F7] dark:bg-[#141418]">
+        {readerEngine === 'ebook' && pdfDoc && readingMode === 'page' && numPages > 1 ? (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={currentPage <= 1}
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              className="liquid-btn liquid-btn-glass min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold disabled:opacity-35 cursor-pointer"
+            >
+              <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
+              <span>{t.prevPageLabel}</span>
+            </button>
+
+            <span className="px-2 text-xs font-mono font-bold text-[#171717] dark:text-white tabular-nums">
+              {currentPage} / {numPages}
+            </span>
+
+            <button
+              type="button"
+              disabled={currentPage >= numPages}
+              onClick={() => setCurrentPage((p) => Math.min(numPages, p + 1))}
+              className="liquid-btn liquid-btn-glass min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold disabled:opacity-35 cursor-pointer"
+            >
+              <span>{t.nextPageLabel}</span>
+              <ChevronRight className="h-4 w-4 rtl:rotate-180" />
+            </button>
+          </div>
+        ) : (
+          <span className="text-xs text-[#777777] dark:text-[#A3A3A3]">
+            {readerEngine === 'google' ? t.googleViewerHint : t.pdfFallbackHint}
+          </span>
+        )}
+
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <a
-            href={safePdfUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="liquid-btn liquid-btn-glass min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap"
-          >
-            <ExternalLink className="h-3.5 w-3.5" />
-            <span>{t.openInNewTab}</span>
-          </a>
-          <button
-            type="button"
-            onClick={() => void handleDownload()}
-            disabled={downloading}
-            className="liquid-btn liquid-btn-primary min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-bold disabled:opacity-60 whitespace-nowrap"
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span>{t.downloadPdf}</span>
-          </button>
+          {blobUrl ? (
+            <a
+              href={blobUrl}
+              download={resolvedDownloadName}
+              className="liquid-btn liquid-btn-primary min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-bold whitespace-nowrap"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>{t.downloadPdf}</span>
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void handleDownload()}
+              disabled={downloading}
+              className="liquid-btn liquid-btn-primary min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-bold disabled:opacity-60 whitespace-nowrap cursor-pointer"
+            >
+              {downloading ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Download className="h-3.5 w-3.5" />
+              )}
+              <span>{t.downloadPdf}</span>
+            </button>
+          )}
         </div>
       </div>
     </div>

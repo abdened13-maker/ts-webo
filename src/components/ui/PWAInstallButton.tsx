@@ -15,9 +15,16 @@ export const PWAInstallButton: React.FC<{t: TranslationDict; compact?: boolean}>
       <button
         type="button"
         onClick={install}
-        className="liquid-btn liquid-btn-tint inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 min-h-[40px]"
+        title={t.installApp}
+        aria-label={t.installApp}
+        className={
+          compact
+            ? 'ios-glass-pill h-10 w-10 rounded-full inline-flex items-center justify-center text-[#F5D900] shrink-0 cursor-pointer'
+            : 'liquid-btn liquid-btn-tint inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 min-h-[40px]'
+        }
       >
-        <Download className="h-4 w-4 shrink-0" />
+        {compact && <span aria-hidden="true" className="ios-glass-sheen" />}
+        <Download className="relative z-10 h-4 w-4 shrink-0" />
         {!compact && <span>{t.installApp}</span>}
       </button>
     );
@@ -29,9 +36,16 @@ export const PWAInstallButton: React.FC<{t: TranslationDict; compact?: boolean}>
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className="liquid-btn liquid-btn-tint inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 min-h-[40px]"
+          title={t.installIOS}
+          aria-label={t.installIOS}
+          className={
+            compact
+              ? 'ios-glass-pill h-10 w-10 rounded-full inline-flex items-center justify-center text-[#F5D900] shrink-0 cursor-pointer'
+              : 'liquid-btn liquid-btn-tint inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 min-h-[40px]'
+          }
         >
-          <Smartphone className="h-4 w-4 shrink-0" />
+          {compact && <span aria-hidden="true" className="ios-glass-sheen" />}
+          <Smartphone className="relative z-10 h-4 w-4 shrink-0" />
           {!compact && <span>{t.installIOS}</span>}
         </button>
 

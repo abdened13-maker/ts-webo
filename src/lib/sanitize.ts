@@ -38,6 +38,30 @@ export function sanitizeHttpUrl(raw: string): string | null {
 }
 
 /**
+ * Validates PDF source URLs: allows http://, https://, blob:, and base64 PDF data URLs.
+ */
+export function sanitizePdfUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (/^data:application\/(?:pdf|octet-stream);base64,[A-Za-z0-9+/=\s]+$/i.test(trimmed)) {
+    return trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (
+      parsed.protocol === 'http:' ||
+      parsed.protocol === 'https:' ||
+      parsed.protocol === 'blob:'
+    ) {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Generates a collision-resistant safe filename for Supabase Storage uploads.
  */
 export function createSafeStorageFileName(originalName: string, fallbackExt: string): string {
