@@ -4,6 +4,7 @@ import path from 'path';
 import fs from 'fs';
 import {createClient, type SupabaseClient, type User} from '@supabase/supabase-js';
 import * as webpush from 'web-push';
+import {GoogleGenAI, Type} from '@google/genai';
 
 const PORT = Number(process.env.PORT) || 3000;
 const isProd = process.env.NODE_ENV === 'production';
@@ -848,6 +849,410 @@ async function startServer() {
       res.status(500).json({error: 'Server error deleting user'});
     }
   });
+
+  // AI Smart Lesson Scanner & Visual Study Note Generator (Gemini Vision)
+  const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+  app.post(
+    '/api/extensions/scan-lesson',
+    express.json({limit: '16mb'}),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = await getAuthedUserFromReq(req);
+        if (!auth) {
+          console.error('[scan-lesson error] 401 UNAUTHORIZED: missing or invalid Supabase bearer token');
+          res.status(401).json({
+            code: 'UNAUTHORIZED',
+            error: 'Unauthorized: missing or expired session token.',
+          });
+          return;
+        }
+
+        const geminiApiKey = (
+          process.env.GEMINI_API_KEY ||
+          process.env.VITE_GEMINI_API_KEY ||
+          ''
+        ).trim();
+        if (!geminiApiKey || geminiApiKey === 'MY_GEMINI_API_KEY') {
+          console.error('[scan-lesson error] 503 MISSING_KEY: GEMINI_API_KEY is not configured');
+          res.status(503).json({
+            code: 'MISSING_KEY',
+            error: 'GEMINI_API_KEY is not configured on the server.',
+          });
+          return;
+        }
+
+        const rawImageInput =
+          typeof req.body?.imageBase64 === 'string' ? req.body.imageBase64.trim() : '';
+        let inferredMime = '';
+        let rawBase64 = rawImageInput;
+
+        const dataUriMatch = rawImageInput.match(/^data:([^;]+);base64,([\s\S]+)$/i);
+        if (dataUriMatch) {
+          inferredMime = dataUriMatch[1].trim().toLowerCase();
+          rawBase64 = dataUriMatch[2].replace(/\s+/g, '');
+        } else {
+          rawBase64 = rawImageInput
+            .replace(/^data:[^;]+;base64,/i, '')
+            .replace(/\s+/g, '');
+        }
+
+        let normalizedMime = (
+          typeof req.body?.mimeType === 'string' && req.body.mimeType.trim()
+            ? req.body.mimeType.trim().toLowerCase()
+            : inferredMime
+        ).split(';')[0];
+
+        if (normalizedMime === 'image/jpg' || normalizedMime === 'image/pjpeg') {
+          normalizedMime = 'image/jpeg';
+        }
+        if (!normalizedMime || !ALLOWED_IMAGE_MIMES.has(normalizedMime)) {
+          if (inferredMime && ALLOWED_IMAGE_MIMES.has(inferredMime)) {
+            normalizedMime = inferredMime;
+          } else if (normalizedMime.startsWith('image/')) {
+            // Fallback to JPEG only if an uncommon browser MIME slipped through without data-URI header
+            normalizedMime = 'image/jpeg';
+          } else {
+            console.error('[scan-lesson error] 400 INVALID_IMAGE: unsupported mimeType', {
+              rawMime: req.body?.mimeType,
+              inferredMime,
+            });
+            res.status(400).json({
+              code: 'INVALID_IMAGE',
+              error: `Unsupported image format (${normalizedMime || 'unknown'}). Use JPEG, PNG, WebP, or GIF.`,
+            });
+            return;
+          }
+        }
+
+        if (!rawBase64 || rawBase64.length > 14_000_000 || !/^[A-Za-z0-9+/=]+$/.test(rawBase64)) {
+          console.error('[scan-lesson error] 400 INVALID_IMAGE: empty, oversized, or invalid base64 payload', {
+            length: rawBase64.length,
+          });
+          res.status(400).json({
+            code: 'INVALID_IMAGE',
+            error: 'Invalid or oversized image base64 payload.',
+          });
+          return;
+        }
+
+        const reqLang = req.body?.language;
+        const outputLanguage: 'ar' | 'en' | 'fr' =
+          reqLang === 'en' || reqLang === 'fr' ? reqLang : 'ar';
+
+        const langInstruction =
+          outputLanguage === 'ar'
+            ? 'Target output language: Arabic (العربية). Write 100% of the lesson title, overview, section headings, summaries, bullet point explanations, callout labels/text, diagramFlow titles/steps, code captions, and keyTakeaways in clear, natural Modern Standard Arabic. Keep all programming code snippets (codeBlock.code), HTML/CSS/JS/Java/SQL tags, syntax keywords, and technical identifiers exact and unmodified in clean English/code syntax.'
+            : outputLanguage === 'fr'
+              ? 'Target output language: French (Français). Write 100% of the lesson title, overview, section headings, summaries, bullet point explanations, callout labels/text, diagramFlow titles/steps, code captions, and keyTakeaways in clear, natural, academic French. Keep all programming code snippets (codeBlock.code), HTML/CSS/JS/Java/SQL tags, syntax keywords, and technical identifiers exact and unmodified.'
+              : 'Target output language: English. Write 100% of the lesson title, overview, section headings, summaries, bullet point explanations, callout labels/text, diagramFlow titles/steps, code captions, and keyTakeaways in clear, natural English. Keep all programming code snippets (codeBlock.code), HTML/CSS/JS/Java/SQL tags, syntax keywords, and technical identifiers exact and unmodified.';
+
+        const ai = new GoogleGenAI({
+          apiKey: geminiApiKey,
+        });
+
+        const response = await ai.models.generateContent({
+          model: 'gemini-3.5-flash-lite',
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  inlineData: {
+                    data: rawBase64,
+                    mimeType: normalizedMime,
+                  },
+                },
+                {
+                  text: `Analyze this lesson image (whiteboard, notebook, textbook, slides, or code sheet). Extract every key concept, fix any OCR/spelling errors, clean up and accurately format any code snippets, and produce a clean, well-structured visual study note sheet strictly following the target output language.\n\n${langInstruction}`,
+                },
+              ],
+            },
+          ],
+          config: {
+            systemInstruction:
+              'You are a master Computer Science and Web Development instructor creating crisp, scannable, visually structured study sheets (inspired by clean HTML & Java study notes). Be concise, accurate, and pedagogical. Never invent unrelated content; faithfully structure what is shown in the lesson image, strictly write all prose in the requested target language, and keep all programming code blocks and syntax keywords cleanly formatted in exact code syntax.',
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                title: {type: Type.STRING, description: 'Clear main lesson title'},
+                subjectTag: {
+                  type: Type.STRING,
+                  description: 'Short subject/topic tag like HTML, CSS, JavaScript, Java, SQL, Algorithms',
+                },
+                dateLabel: {
+                  type: Type.STRING,
+                  description: 'Detected date on board/notes or current lesson revision label',
+                },
+                overview: {
+                  type: Type.STRING,
+                  description: 'Concise 1-2 sentence overview of the lesson',
+                },
+                sections: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      number: {type: Type.STRING, description: 'Section number like 01, 02, 03'},
+                      heading: {type: Type.STRING, description: 'Section title'},
+                      summary: {type: Type.STRING, description: 'Short explanation of this section'},
+                      points: {
+                        type: Type.ARRAY,
+                        items: {
+                          type: Type.OBJECT,
+                          properties: {
+                            text: {type: Type.STRING, description: 'Scannable bullet explanation'},
+                            highlight: {
+                              type: Type.STRING,
+                              description: 'Optional key term or syntax keyword to highlight',
+                            },
+                          },
+                          required: ['text'],
+                        },
+                      },
+                      codeBlock: {
+                        type: Type.OBJECT,
+                        properties: {
+                          language: {type: Type.STRING, description: 'html, css, js, java, sql, python, or code'},
+                          caption: {type: Type.STRING, description: 'Optional short label for this snippet'},
+                          code: {type: Type.STRING, description: 'Cleanly indented source code'},
+                        },
+                        required: ['language', 'code'],
+                      },
+                      callout: {
+                        type: Type.OBJECT,
+                        properties: {
+                          label: {type: Type.STRING, description: 'Short label such as Note / ملاحظة مهمة'},
+                          text: {type: Type.STRING, description: 'Key rule, tip, or exam warning'},
+                        },
+                        required: ['label', 'text'],
+                      },
+                      diagramFlow: {
+                        type: Type.OBJECT,
+                        properties: {
+                          title: {type: Type.STRING, description: 'Optional process or hierarchy flow title'},
+                          steps: {
+                            type: Type.ARRAY,
+                            items: {type: Type.STRING},
+                          },
+                        },
+                        required: ['title', 'steps'],
+                      },
+                    },
+                    required: ['number', 'heading', 'points'],
+                  },
+                },
+                keyTakeaways: {
+                  type: Type.ARRAY,
+                  items: {type: Type.STRING},
+                  description: '2-5 crisp revision takeaways',
+                },
+              },
+              required: ['title', 'subjectTag', 'overview', 'sections', 'keyTakeaways'],
+            },
+          },
+        });
+
+        let rawText = (response.text || '').trim();
+        if (!rawText) {
+          const finishReason = response.candidates?.[0]?.finishReason;
+          console.error('[scan-lesson error] 422 UNREADABLE: empty response.text from Gemini', {
+            finishReason,
+          });
+          res.status(422).json({
+            code: 'UNREADABLE',
+            error: finishReason
+              ? `Gemini returned an empty response (finishReason: ${finishReason}).`
+              : 'Gemini returned an empty response for this image.',
+          });
+          return;
+        }
+
+        // Strip optional ```json ... ``` markdown fences if present
+        rawText = rawText
+          .replace(/^```(?:json)?\s*/i, '')
+          .replace(/\s*```$/i, '')
+          .trim();
+
+        let parsed: {
+          title?: string;
+          subjectTag?: string;
+          dateLabel?: string;
+          overview?: string;
+          sections?: Array<{
+            number?: string;
+            heading?: string;
+            summary?: string;
+            points?: Array<{text?: string; highlight?: string}>;
+            codeBlock?: {language?: string; caption?: string; code?: string};
+            callout?: {label?: string; text?: string};
+            diagramFlow?: {title?: string; steps?: string[]};
+          }>;
+          keyTakeaways?: string[];
+        };
+
+        try {
+          parsed = JSON.parse(rawText);
+        } catch (parseErr) {
+          const firstBrace = rawText.indexOf('{');
+          const lastBrace = rawText.lastIndexOf('}');
+          if (firstBrace !== -1 && lastBrace > firstBrace) {
+            try {
+              parsed = JSON.parse(rawText.slice(firstBrace, lastBrace + 1));
+            } catch {
+              console.error('[scan-lesson error] 422 UNREADABLE: malformed JSON from Gemini', {
+                parseErr,
+                preview: rawText.slice(0, 300),
+              });
+              res.status(422).json({
+                code: 'UNREADABLE',
+                error: 'Gemini returned malformed JSON that could not be parsed.',
+              });
+              return;
+            }
+          } else {
+            console.error('[scan-lesson error] 422 UNREADABLE: non-JSON text from Gemini', {
+              parseErr,
+              preview: rawText.slice(0, 300),
+            });
+            res.status(422).json({
+              code: 'UNREADABLE',
+              error: 'Gemini returned a non-JSON response.',
+            });
+            return;
+          }
+        }
+
+        const todayLabel = new Date().toLocaleDateString(
+          outputLanguage === 'ar' ? 'ar-DZ' : outputLanguage === 'fr' ? 'fr-FR' : 'en-US',
+        );
+
+        const normalizedNote = {
+          id: `note_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          title: String(parsed.title || 'Lesson Notes').trim(),
+          subjectTag: String(parsed.subjectTag || 'TS Webo').trim(),
+          dateLabel: String(parsed.dateLabel || todayLabel).trim(),
+          overview: String(parsed.overview || '').trim(),
+          language: outputLanguage,
+          sections: Array.isArray(parsed.sections)
+            ? parsed.sections.map((sec, idx) => ({
+                number: String(sec.number || String(idx + 1).padStart(2, '0')).trim(),
+                heading: String(sec.heading || `Section ${idx + 1}`).trim(),
+                summary: sec.summary ? String(sec.summary).trim() : undefined,
+                points: Array.isArray(sec.points)
+                  ? sec.points
+                      .filter((p) => p && typeof p.text === 'string' && p.text.trim())
+                      .map((p) => ({
+                        text: String(p.text).trim(),
+                        highlight: p.highlight ? String(p.highlight).trim() : undefined,
+                      }))
+                  : [],
+                codeBlock:
+                  sec.codeBlock && sec.codeBlock.code
+                    ? {
+                        language: String(sec.codeBlock.language || 'code').trim(),
+                        caption: sec.codeBlock.caption ? String(sec.codeBlock.caption).trim() : undefined,
+                        code: String(sec.codeBlock.code),
+                      }
+                    : undefined,
+                callout:
+                  sec.callout && sec.callout.text
+                    ? {
+                        label: String(sec.callout.label || 'Note').trim(),
+                        text: String(sec.callout.text).trim(),
+                      }
+                    : undefined,
+                diagramFlow:
+                  sec.diagramFlow && Array.isArray(sec.diagramFlow.steps) && sec.diagramFlow.steps.length > 0
+                    ? {
+                        title: String(sec.diagramFlow.title || '').trim(),
+                        steps: sec.diagramFlow.steps.map((s) => String(s).trim()).filter(Boolean),
+                      }
+                    : undefined,
+              }))
+            : [],
+          keyTakeaways: Array.isArray(parsed.keyTakeaways)
+            ? parsed.keyTakeaways.map((k) => String(k).trim()).filter(Boolean)
+            : [],
+          createdAt: new Date().toISOString(),
+        };
+
+        res.json({note: normalizedNote});
+      } catch (err: unknown) {
+        const msg =
+          err instanceof Error && err.message
+            ? err.message
+            : typeof err === 'string'
+              ? err
+              : 'Failed to analyze lesson image.';
+        const upper = msg.toUpperCase();
+        const statusNum =
+          typeof err === 'object' && err !== null && 'status' in err
+            ? Number((err as {status?: unknown}).status)
+            : 0;
+
+        console.error('[scan-lesson error] Gemini request failed:', {
+          statusNum,
+          message: msg,
+          err,
+        });
+
+        if (
+          statusNum === 401 ||
+          statusNum === 403 ||
+          upper.includes('API_KEY_INVALID') ||
+          upper.includes('API KEY NOT VALID') ||
+          upper.includes('PERMISSION_DENIED') ||
+          upper.includes('UNAUTHENTICATED')
+        ) {
+          res.status(401).json({code: 'INVALID_KEY', error: msg});
+          return;
+        }
+
+        if (
+          statusNum === 404 ||
+          upper.includes('NOT_FOUND') ||
+          (upper.includes('MODEL') && upper.includes('NOT FOUND'))
+        ) {
+          res.status(404).json({code: 'MODEL_NOT_FOUND', error: msg});
+          return;
+        }
+
+        if (
+          statusNum === 429 ||
+          upper.includes('RESOURCE_EXHAUSTED') ||
+          upper.includes('QUOTA') ||
+          upper.includes('RATE_LIMIT')
+        ) {
+          res.status(429).json({code: 'QUOTA_EXCEEDED', error: msg});
+          return;
+        }
+
+        if (
+          statusNum === 400 ||
+          upper.includes('INVALID_ARGUMENT') ||
+          upper.includes('UNABLE TO PROCESS INPUT IMAGE') ||
+          upper.includes('UNSUPPORTED MIME')
+        ) {
+          res.status(400).json({code: 'INVALID_IMAGE', error: msg});
+          return;
+        }
+
+        if (
+          upper.includes('FETCH FAILED') ||
+          upper.includes('ENOTFOUND') ||
+          upper.includes('ECONNREFUSED') ||
+          upper.includes('ETIMEDOUT') ||
+          upper.includes('NETWORK')
+        ) {
+          res.status(502).json({code: 'NETWORK_ERROR', error: msg});
+          return;
+        }
+
+        res.status(500).json({code: 'SERVER_ERROR', error: msg});
+      }
+    },
+  );
 
   if (!isProd) {
     const {createServer: createViteServer} = await import('vite');
