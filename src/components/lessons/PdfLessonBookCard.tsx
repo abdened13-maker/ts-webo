@@ -325,7 +325,7 @@ export const PdfLessonBookCard: React.FC<PdfLessonBookCardProps> = ({
 
           <p className="text-[11px] font-mono text-[#777777] dark:text-[#A3A3A3] tabular-nums truncate">
             {pageCount !== null ? `${pageCount} ${pageUnit} · ` : ''}
-            {formatBytes(lesson.file_size)} · {lesson.view_count} {t.viewsCount}
+            {formatBytes(lesson.file_size)}
           </p>
         </div>
       </div>

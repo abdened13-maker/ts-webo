@@ -21,15 +21,18 @@ import {
   RotateCcw,
   AlertCircle,
   Sparkles,
+  ListChecks,
 } from 'lucide-react';
-import type {Language, StudyNoteSection, VisualStudyNote} from '../../types';
+import type {Language, Lesson, StudyNoteSection, VisualStudyNote} from '../../types';
 import type {TranslationDict} from '../../i18n/translations';
 import {supabase} from '../../lib/supabase';
 import {ChatCodeBlock} from '../chat/ChatCodeBlock';
+import {LessonQuizGenerator} from './LessonQuizGenerator';
 
 interface ExtensionsViewProps {
   userId: string;
   uiLanguage: Language;
+  lessons?: Lesson[];
   t: TranslationDict;
   onNotify: (type: 'success' | 'error' | 'info', msg: string) => void;
 }
@@ -381,10 +384,12 @@ async function prepareImageFilePayload(
 export const ExtensionsView: React.FC<ExtensionsViewProps> = ({
   userId,
   uiLanguage,
+  lessons = [],
   t,
   onNotify,
 }) => {
   const storageKey = `tswebo_study_notes_${userId}`;
+  const [activeTool, setActiveTool] = useState<'quiz' | 'scanner'>('quiz');
 
   const [savedNotes, setSavedNotes] = useState<VisualStudyNote[]>(() => {
     try {
@@ -838,9 +843,80 @@ export const ExtensionsView: React.FC<ExtensionsViewProps> = ({
             {t.extSubtitle}
           </p>
         </div>
+
+        {/* Interactive Extensions Tool Switcher */}
+        <div
+          role="tablist"
+          aria-label={t.tabExtensions}
+          className="inline-flex items-center gap-1 rounded-2xl backdrop-blur-md bg-black/[0.06] dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.11] p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] overflow-x-auto max-w-full"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTool === 'quiz'}
+            onClick={() => setActiveTool('quiz')}
+            className={`relative min-h-[38px] px-3.5 py-1.5 rounded-xl inline-flex items-center gap-2 text-xs font-extrabold whitespace-nowrap transition-colors cursor-pointer ${
+              activeTool === 'quiz'
+                ? 'text-[#171717] dark:text-[#090909]'
+                : 'text-[#5C5C66] dark:text-[#B5B5C0] hover:text-[#171717] dark:hover:text-white'
+            }`}
+          >
+            {activeTool === 'quiz' && (
+              <motion.span
+                layoutId="extActiveToolTab"
+                transition={IOS_SPRING}
+                className="absolute inset-0 rounded-xl bg-[#E6C200] dark:bg-[#F5D900] shadow-sm"
+              />
+            )}
+            <ListChecks className="relative z-10 h-3.5 w-3.5 shrink-0" />
+            <span className="relative z-10">
+              {uiLanguage === 'ar'
+                ? 'مولّد اختبارات الدرس'
+                : uiLanguage === 'fr'
+                  ? 'Quiz Express (5 Q.)'
+                  : '5-Question Quiz'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTool === 'scanner'}
+            onClick={() => setActiveTool('scanner')}
+            className={`relative min-h-[38px] px-3.5 py-1.5 rounded-xl inline-flex items-center gap-2 text-xs font-extrabold whitespace-nowrap transition-colors cursor-pointer ${
+              activeTool === 'scanner'
+                ? 'text-[#171717] dark:text-[#090909]'
+                : 'text-[#5C5C66] dark:text-[#B5B5C0] hover:text-[#171717] dark:hover:text-white'
+            }`}
+          >
+            {activeTool === 'scanner' && (
+              <motion.span
+                layoutId="extActiveToolTab"
+                transition={IOS_SPRING}
+                className="absolute inset-0 rounded-xl bg-[#E6C200] dark:bg-[#F5D900] shadow-sm"
+              />
+            )}
+            <ScanLine className="relative z-10 h-3.5 w-3.5 shrink-0" />
+            <span className="relative z-10">
+              {uiLanguage === 'ar'
+                ? 'ماسح الدروس الذكي'
+                : uiLanguage === 'fr'
+                  ? 'Scanner de Cours'
+                  : 'Lesson Scanner'}
+            </span>
+          </button>
+        </div>
       </motion.div>
 
-      {/* Main Two-Zone Workspace */}
+      {activeTool === 'quiz' ? (
+        <LessonQuizGenerator
+          userId={userId}
+          uiLanguage={uiLanguage}
+          lessons={lessons}
+          onNotify={onNotify}
+        />
+      ) : (
+      /* Main Two-Zone Workspace */
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left / Capture & Saved Notes Column */}
         <motion.div
@@ -1546,6 +1622,7 @@ export const ExtensionsView: React.FC<ExtensionsViewProps> = ({
           </div>
         </motion.div>
       </div>
+      )}
 
       {/* Live Camera Capture Modal */}
       <AnimatePresence>

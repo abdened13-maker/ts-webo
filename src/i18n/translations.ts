@@ -34,6 +34,7 @@ export interface TranslationDict {
   tabAnnouncementsManager: string;
   tabAccounts: string;
   roleTeacher: string;
+  roleAdmin: string;
   roleStudent: string;
   // Topbar / Extras & Notifications
   searchPlaceholder: string;
@@ -420,6 +421,7 @@ export const translations: Record<Language, TranslationDict> = {
     tabAnnouncementsManager: 'إدارة الإعلانات',
     tabAccounts: 'الحسابات',
     roleTeacher: 'أستاذ',
+    roleAdmin: 'مدير',
     roleStudent: 'طالب',
     searchPlaceholder: 'ابحث في الدروس، المجلدات، البرامج...',
     searchShortcutHint: 'Ctrl+K',
@@ -793,6 +795,7 @@ export const translations: Record<Language, TranslationDict> = {
     tabAnnouncementsManager: 'Announcements',
     tabAccounts: 'Accounts',
     roleTeacher: 'Teacher',
+    roleAdmin: 'Admin',
     roleStudent: 'Student',
     searchPlaceholder: 'Search lessons, folders, tools...',
     searchShortcutHint: 'Ctrl+K',
@@ -1166,6 +1169,7 @@ export const translations: Record<Language, TranslationDict> = {
     tabAnnouncementsManager: 'Annonces',
     tabAccounts: 'Comptes',
     roleTeacher: 'Enseignant',
+    roleAdmin: 'Admin',
     roleStudent: 'Étudiant',
     searchPlaceholder: 'Rechercher cours, dossiers, logiciels...',
     searchShortcutHint: 'Ctrl+K',

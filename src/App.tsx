@@ -30,8 +30,15 @@ import type {
   ThemeMode,
   ToastItem,
 } from './types';
+import type {User as SupabaseUser} from '@supabase/supabase-js';
 import {translations} from './i18n/translations';
 import {isSupabaseConfigured, supabase} from './lib/supabase';
+import {isManagerRole} from './lib/roles';
+import {
+  clearPersistedProfileSession,
+  resolveOrCreateProfile,
+  savePersistedProfileSession,
+} from './lib/profileSession';
 import {bindAudioUnlockListener, playNotificationSound} from './lib/notificationSounds';
 import {
   DEFAULT_NOTIFICATION_PREFERENCES,
@@ -59,6 +66,7 @@ import {OfflineBanner, PWAInstallButton} from './components/ui/PWAInstallButton'
 import {type BrandAlertState, type BrandAlertType, WebDGhazwetLogo} from './components/ui/EmeraldGemLogo';
 import {TopNavbar} from './components/layout/TopNavbar';
 import {NotificationToastStack} from './components/notifications/NotificationToastStack';
+import {CodeRainBackground} from './components/ui/CodeRainBackground';
 
 interface NavTabItem {
   id: AppTabId;
@@ -140,6 +148,9 @@ export default function App() {
   notifPrefsRef.current = notifPrefs;
   const profileRef = useRef<Profile | null>(null);
   profileRef.current = profile;
+  const loginFlowActiveRef = useRef(false);
+  const explicitLogoutRef = useRef(false);
+  const inFlightSessionLoadRef = useRef<Promise<void> | null>(null);
 
   const t = translations[language];
 
@@ -206,6 +217,31 @@ export default function App() {
     const [cfg, state] = await Promise.all([fetchPushConfig(), getBrowserPushState()]);
     setPushConfig(cfg);
     setBrowserPush(state);
+  }, []);
+
+  const resetWorkspaceState = useCallback(() => {
+    setProfile(null);
+    setActiveTab('lessons');
+    setFolders([]);
+    setLessons([]);
+    setGrades([]);
+    setAnnouncements([]);
+    setProfiles([]);
+    setChatAuthors([]);
+    setNotifications([]);
+    setUnreadNotifs(0);
+    setUnreadChatCount(0);
+    setSelectedFolderId(null);
+    setSelectedLessonId(null);
+    setSelectedGradeId(null);
+    setLastRead(null);
+    setOnlineUserIds(new Set());
+    setCodeSnippets([]);
+    setPendingSnippet(null);
+    setSearchOpen(false);
+    setRealtimeAlertQueue([]);
+    setBrandAlert(null);
+    seenNotifIdsRef.current.clear();
   }, []);
 
   // Load workspace data
@@ -301,12 +337,13 @@ export default function App() {
               if (st?.is_deleted) return false;
               if (activeProf) {
                 if (n.actor_id && n.actor_id === activeProf.id) return false;
-                if (n.recipient_role === 'teacher' && activeProf.role !== 'teacher') return false;
-                if (n.recipient_role === 'student' && activeProf.role !== 'student') return false;
+                const isManager = isManagerRole(activeProf.role);
+                if (n.recipient_role === 'teacher' && !isManager) return false;
+                if (n.recipient_role === 'student' && isManager) return false;
                 if (
                   n.target_user_id &&
                   n.target_user_id !== activeProf.id &&
-                  activeProf.role !== 'teacher'
+                  !isManager
                 ) {
                   return false;
                 }
@@ -331,121 +368,182 @@ export default function App() {
     [notify],
   );
 
-  const loadSessionProfile = useCallback(async () => {
-    if (!isSupabaseConfigured) {
-      setProfile(null);
-      setAuthLoading(false);
-      return;
-    }
-
-    try {
-      const {data: sessionData} = await supabase.auth.getSession();
-      const user = sessionData.session?.user;
-      if (!user) {
-        setProfile(null);
+  const loadSessionProfile = useCallback(
+    async (explicitUser?: SupabaseUser, preResolvedProfile?: Profile) => {
+      if (!isSupabaseConfigured) {
+        resetWorkspaceState();
         setAuthLoading(false);
         return;
       }
 
-      let {data: prof, error} = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', user.id)
-        .maybeSingle();
-
-      if (!error && !prof) {
-        const {data: ensured, error: ensureErr} = await supabase.rpc('ensure_own_profile');
-        if (!ensureErr && ensured) {
-          prof = ensured;
-        }
-      }
-
-      if (error || !prof || prof.is_active === false) {
-        await supabase.auth.signOut();
-        setProfile(null);
-        setAuthLoading(false);
+      if (!explicitUser && inFlightSessionLoadRef.current) {
+        await inFlightSessionLoadRef.current;
         return;
       }
 
-      const typedProfile = prof as Profile;
-      setProfile(typedProfile);
-      setLanguage(typedProfile.language || 'ar');
-      setTheme(typedProfile.theme || 'dark');
-
-      const params = new URLSearchParams(window.location.search);
-      const deepTab = params.get('tab') as AppTabId | null;
-      const deepTargetId = params.get('targetId');
-      if (deepTab) {
-        setActiveTab(deepTab);
-        if (deepTab === 'grades' || deepTab === 'grades_manager') {
-          if (deepTargetId) setSelectedGradeId(deepTargetId);
+      const run = (async () => {
+        // Keep authLoading true only while restoring initial cold session (no active profile yet)
+        if (!profileRef.current && !preResolvedProfile) {
+          setAuthLoading(true);
         }
-        window.history.replaceState({}, '', window.location.pathname);
-      } else {
-        setActiveTab(typedProfile.role === 'teacher' ? 'lessons_manager' : 'lessons');
-      }
+        try {
+          let activeUser = explicitUser;
+          if (!activeUser && !preResolvedProfile) {
+            const {data: sessionData} = await supabase.auth.getSession();
+            activeUser = sessionData.session?.user ?? undefined;
+            if (!activeUser) {
+              // Brief retry in case persisted storage hydration is finishing on reload
+              await new Promise((r) => setTimeout(r, 120));
+              const {data: retrySession} = await supabase.auth.getSession();
+              activeUser = retrySession.session?.user ?? undefined;
+            }
+          }
 
-      try {
-        const savedLastRead = localStorage.getItem(`tswebo_last_read_${typedProfile.id}`);
-        if (savedLastRead) setLastRead(JSON.parse(savedLastRead));
-      } catch {
-        // ignore
-      }
+          if (!activeUser && !preResolvedProfile) {
+            if (profileRef.current && !explicitLogoutRef.current) {
+              console.warn(
+                '[TS Webo Auth] Session check returned empty while active profile exists; keeping current session.',
+              );
+              return;
+            }
+            resetWorkspaceState();
+            return;
+          }
 
-      // Load saved code snippets (Supabase primary, localStorage fallback)
-      try {
-        let loadedSnippets: CodeSnippet[] = [];
-        const {data: snippetRows, error: snippetErr} = await supabase
-          .from('code_snippets')
-          .select('id, name, html, css, js, updated_at')
-          .eq('user_id', typedProfile.id)
-          .order('updated_at', {ascending: false});
+          let typedProfile: Profile;
+          if (preResolvedProfile) {
+            typedProfile = preResolvedProfile;
+          } else if (activeUser) {
+            const resolved = await resolveOrCreateProfile(activeUser);
+            typedProfile = resolved.profile;
+          } else {
+            return;
+          }
 
-        if (!snippetErr && Array.isArray(snippetRows) && snippetRows.length > 0) {
-          loadedSnippets = snippetRows.map((row) => ({
-            id: String(row.id),
-            name: String(row.name || 'Snippet'),
-            html: String(row.html ?? ''),
-            css: String(row.css ?? ''),
-            js: String(row.js ?? ''),
-            updatedAt: String(row.updated_at || new Date().toISOString()),
-          }));
-        } else {
-          const localRaw = localStorage.getItem(`tswebo_snippets_${typedProfile.id}`);
-          if (localRaw) loadedSnippets = JSON.parse(localRaw) as CodeSnippet[];
+          explicitLogoutRef.current = false;
+          savePersistedProfileSession(typedProfile);
+
+          const hadActiveProfile = Boolean(profileRef.current);
+          const isManager = isManagerRole(typedProfile.role);
+          setProfile(typedProfile);
+          setLanguage(typedProfile.language || 'ar');
+          setTheme(typedProfile.theme || 'dark');
+
+          const params = new URLSearchParams(window.location.search);
+          const deepTab = params.get('tab') as AppTabId | null;
+          const deepTargetId = params.get('targetId');
+          if (deepTab) {
+            setActiveTab(deepTab);
+            if (deepTab === 'grades' || deepTab === 'grades_manager') {
+              if (deepTargetId) setSelectedGradeId(deepTargetId);
+            }
+            window.history.replaceState({}, '', window.location.pathname);
+          } else if (!hadActiveProfile) {
+            setActiveTab(isManager ? 'lessons_manager' : 'lessons');
+          }
+
+          try {
+            const savedLastRead = localStorage.getItem(`tswebo_last_read_${typedProfile.id}`);
+            if (savedLastRead) setLastRead(JSON.parse(savedLastRead));
+          } catch {
+            // ignore
+          }
+
+          // Load saved code snippets (Supabase primary, localStorage fallback)
+          try {
+            let loadedSnippets: CodeSnippet[] = [];
+            const {data: snippetRows, error: snippetErr} = await supabase
+              .from('code_snippets')
+              .select('id, name, html, css, js, updated_at')
+              .eq('user_id', typedProfile.id)
+              .order('updated_at', {ascending: false});
+
+            if (!snippetErr && Array.isArray(snippetRows) && snippetRows.length > 0) {
+              loadedSnippets = snippetRows.map((row) => ({
+                id: String(row.id),
+                name: String(row.name || 'Snippet'),
+                html: String(row.html ?? ''),
+                css: String(row.css ?? ''),
+                js: String(row.js ?? ''),
+                updatedAt: String(row.updated_at || new Date().toISOString()),
+              }));
+            } else {
+              const localRaw = localStorage.getItem(`tswebo_snippets_${typedProfile.id}`);
+              if (localRaw) loadedSnippets = JSON.parse(localRaw) as CodeSnippet[];
+            }
+            setCodeSnippets(loadedSnippets);
+          } catch {
+            // fallback cleanly
+          }
+
+          try {
+            const [loadedPrefs] = await Promise.all([
+              loadNotificationPreferences(typedProfile.id),
+              refreshPushStatus(),
+              fetchWorkspaceData(typedProfile),
+            ]);
+            setNotifPrefs(loadedPrefs);
+          } catch {
+            // Keep authenticated profile signed in even if a workspace query fails
+          }
+        } finally {
+          setAuthLoading(false);
+          inFlightSessionLoadRef.current = null;
         }
-        setCodeSnippets(loadedSnippets);
-      } catch {
-        // fallback cleanly
-      }
+      })();
 
-      const [loadedPrefs] = await Promise.all([
-        loadNotificationPreferences(typedProfile.id),
-        refreshPushStatus(),
-        fetchWorkspaceData(typedProfile),
-      ]);
-      setNotifPrefs(loadedPrefs);
-    } catch {
-      setProfile(null);
-    } finally {
-      setAuthLoading(false);
-    }
-  }, [fetchWorkspaceData, refreshPushStatus]);
+      inFlightSessionLoadRef.current = run;
+      await run;
+    },
+    [fetchWorkspaceData, refreshPushStatus, resetWorkspaceState],
+  );
+
+  const loadSessionProfileRef = useRef(loadSessionProfile);
+  loadSessionProfileRef.current = loadSessionProfile;
 
   useEffect(() => {
-    loadSessionProfile();
+    void loadSessionProfileRef.current();
     if (!isSupabaseConfigured) return;
 
-    const {data: authSub} = supabase.auth.onAuthStateChange((event) => {
+    const {data: authSub} = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
-        setProfile(null);
+        if (explicitLogoutRef.current) {
+          loginFlowActiveRef.current = false;
+          resetWorkspaceState();
+          setAuthLoading(false);
+          return;
+        }
+        if (loginFlowActiveRef.current) {
+          return;
+        }
+        if (profileRef.current) {
+          console.warn(
+            '[TS Webo Auth] Ignored unexpected background SIGNED_OUT event; keeping active session.',
+          );
+          return;
+        }
+        setAuthLoading(false);
+        return;
+      }
+
+      if (session?.user) {
+        if (loginFlowActiveRef.current) {
+          return;
+        }
+        if (
+          !profileRef.current ||
+          profileRef.current.id !== session.user.id ||
+          event === 'USER_UPDATED'
+        ) {
+          void loadSessionProfileRef.current(session.user);
+        }
       }
     });
 
     return () => {
       authSub.subscription.unsubscribe();
     };
-  }, [loadSessionProfile]);
+  }, [resetWorkspaceState]);
 
   // Global Ctrl+K shortcut for Command Palette
   useEffect(() => {
@@ -460,21 +558,22 @@ export default function App() {
   }, [profile]);
 
   // Supabase Realtime + Presence + last_seen heartbeat
+  const activeProfileId = profile?.id ?? null;
   useEffect(() => {
-    if (!profile || !isSupabaseConfigured) return;
+    if (!activeProfileId || !isSupabaseConfigured) return;
 
     const updateLastSeen = async () => {
       await supabase
         .from('profiles')
         .update({last_seen: new Date().toISOString()})
-        .eq('id', profile.id);
+        .eq('id', activeProfileId);
     };
 
-    updateLastSeen();
+    void updateLastSeen();
     const heartbeat = setInterval(updateLastSeen, 60_000);
 
     const presenceChannel = supabase.channel('tswebo-presence', {
-      config: {presence: {key: profile.id}},
+      config: {presence: {key: activeProfileId}},
     });
 
     presenceChannel
@@ -484,10 +583,11 @@ export default function App() {
       })
       .subscribe(async (status) => {
         if (status === 'SUBSCRIBED') {
+          const current = profileRef.current;
           await presenceChannel.track({
-            user_id: profile.id,
-            username: profile.username,
-            role: profile.role,
+            user_id: activeProfileId,
+            username: current?.username || '',
+            role: current?.role || 'student',
             online_at: new Date().toISOString(),
           });
         }
@@ -506,7 +606,7 @@ export default function App() {
         (payload) => {
           if (payload.eventType === 'INSERT') {
             const createdBy = (payload.new as {created_by?: string | null})?.created_by;
-            if (!createdBy || createdBy !== profile.id) {
+            if (!createdBy || createdBy !== activeProfileId) {
               triggerBrandAlert('lesson');
             }
           }
@@ -528,16 +628,19 @@ export default function App() {
         {event: 'INSERT', schema: 'public', table: 'notifications'},
         (payload) => {
           const raw = payload.new as NotificationItem;
+          const current = profileRef.current;
+          if (!current) return;
           // Exclude own actions & deduplicate
-          if (raw.actor_id && raw.actor_id === profile.id) return;
+          if (raw.actor_id && raw.actor_id === activeProfileId) return;
           if (seenNotifIdsRef.current.has(raw.id)) return;
+          const isManager = isManagerRole(current.role);
           // Role & target user filtering
-          if (raw.recipient_role === 'teacher' && profile.role !== 'teacher') return;
-          if (raw.recipient_role === 'student' && profile.role !== 'student') return;
+          if (raw.recipient_role === 'teacher' && !isManager) return;
+          if (raw.recipient_role === 'student' && isManager) return;
           if (
             raw.target_user_id &&
-            raw.target_user_id !== profile.id &&
-            profile.role !== 'teacher'
+            raw.target_user_id !== activeProfileId &&
+            !isManager
           ) {
             return;
           }
@@ -570,9 +673,42 @@ export default function App() {
         {event: 'INSERT', schema: 'public', table: 'messages'},
         (payload) => {
           const msg = payload.new as {user_id?: string};
-          if (msg.user_id !== profile.id) {
+          if (msg.user_id !== activeProfileId) {
             setUnreadChatCount((prev) => prev + 1);
             triggerBrandAlert('message');
+          }
+        },
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'profiles',
+          filter: `id=eq.${activeProfileId}`,
+        },
+        (payload) => {
+          const updated = payload.new as Profile;
+          const prev = profileRef.current;
+          if (!prev) return;
+          const hasMeaningfulChange =
+            prev.role !== updated.role ||
+            prev.display_name !== updated.display_name ||
+            prev.username !== updated.username ||
+            prev.avatar_url !== updated.avatar_url ||
+            prev.cover_url !== updated.cover_url ||
+            prev.section !== updated.section ||
+            prev.language !== updated.language ||
+            prev.theme !== updated.theme;
+          if (!hasMeaningfulChange) return;
+
+          const prevWasManager = isManagerRole(prev.role);
+          const nextIsManager = isManagerRole(updated.role);
+          savePersistedProfileSession(updated);
+          setProfile(updated);
+          if (prevWasManager !== nextIsManager) {
+            setActiveTab(nextIsManager ? 'lessons_manager' : 'lessons');
+            void fetchWorkspaceData(updated);
           }
         },
       )
@@ -583,7 +719,7 @@ export default function App() {
       supabase.removeChannel(presenceChannel);
       supabase.removeChannel(dataChannel);
     };
-  }, [profile, fetchWorkspaceData, triggerBrandAlert]);
+  }, [activeProfileId, fetchWorkspaceData, triggerBrandAlert]);
 
   // Listen for Service Worker notification click deep-links
   useEffect(() => {
@@ -606,11 +742,11 @@ export default function App() {
     return () => navigator.serviceWorker.removeEventListener('message', handleSwMessage);
   }, [profile]);
 
-  // Role guard: ensure students never access teacher-only tabs
+  // Role guard: ensure students never access teacher/admin-only tabs
   useEffect(() => {
     if (!profile) return;
     if (
-      profile.role === 'student' &&
+      !isManagerRole(profile.role) &&
       (activeTab === 'lessons_manager' ||
         activeTab === 'grades_manager' ||
         activeTab === 'announcements_manager' ||
@@ -635,7 +771,12 @@ export default function App() {
 
   const handleLanguageChange = async (lang: Language) => {
     setLanguage(lang);
-    setProfile((prev) => (prev ? {...prev, language: lang} : prev));
+    setProfile((prev) => {
+      if (!prev) return prev;
+      const next = {...prev, language: lang};
+      savePersistedProfileSession(next);
+      return next;
+    });
     if (profile && isSupabaseConfigured) {
       const {data} = await supabase
         .from('profiles')
@@ -643,13 +784,21 @@ export default function App() {
         .eq('id', profile.id)
         .select('*')
         .single();
-      if (data) setProfile(data as Profile);
+      if (data) {
+        savePersistedProfileSession(data as Profile);
+        setProfile(data as Profile);
+      }
     }
   };
 
   const handleThemeChange = async (nextTheme: ThemeMode) => {
     setTheme(nextTheme);
-    setProfile((prev) => (prev ? {...prev, theme: nextTheme} : prev));
+    setProfile((prev) => {
+      if (!prev) return prev;
+      const next = {...prev, theme: nextTheme};
+      savePersistedProfileSession(next);
+      return next;
+    });
     if (profile && isSupabaseConfigured) {
       const {data} = await supabase
         .from('profiles')
@@ -657,13 +806,24 @@ export default function App() {
         .eq('id', profile.id)
         .select('*')
         .single();
-      if (data) setProfile(data as Profile);
+      if (data) {
+        savePersistedProfileSession(data as Profile);
+        setProfile(data as Profile);
+      }
     }
   };
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
-    setProfile(null);
+    explicitLogoutRef.current = true;
+    clearPersistedProfileSession();
+    try {
+      await supabase.auth.signOut();
+    } catch {
+      // Ensure explicit sign-out still clears local UI state even offline
+    } finally {
+      resetWorkspaceState();
+      explicitLogoutRef.current = false;
+    }
   };
 
   const persistLocalNotifState = useCallback(
@@ -750,18 +910,18 @@ export default function App() {
     (n: NotificationItem) => {
       handleMarkNotificationRead(n.id);
       setRealtimeAlertQueue((prev) => prev.filter((x) => x.id !== n.id));
-      const role = profileRef.current?.role;
+      const isManager = isManagerRole(profileRef.current?.role);
 
       if (n.type === 'message' || n.type === 'comment') {
         setActiveTab('chat');
       } else if (n.type === 'lesson') {
-        setActiveTab(role === 'teacher' ? 'lessons_manager' : 'lessons');
+        setActiveTab(isManager ? 'lessons_manager' : 'lessons');
       } else if (n.type === 'grade') {
-        setActiveTab(role === 'teacher' ? 'grades_manager' : 'grades');
+        setActiveTab(isManager ? 'grades_manager' : 'grades');
         if (n.target_id) setSelectedGradeId(n.target_id);
       } else if (n.type === 'announcement') {
-        setActiveTab(role === 'teacher' ? 'announcements_manager' : 'announcements');
-      } else if (n.type === 'registration' && role === 'teacher') {
+        setActiveTab(isManager ? 'announcements_manager' : 'announcements');
+      } else if (n.type === 'registration' && isManager) {
         setActiveTab('accounts');
       } else if (n.type === 'contact' || n.type === 'support') {
         setActiveTab('settings');
@@ -812,7 +972,7 @@ export default function App() {
 
   const navItems: NavTabItem[] = useMemo(() => {
     if (!profile) return [];
-    if (profile.role === 'teacher') {
+    if (isManagerRole(profile.role)) {
       return [
         {id: 'lessons_manager', label: t.tabLessonsManager, icon: FolderKanban},
         {id: 'grades_manager', label: t.tabGradesManager, icon: Award},
@@ -835,7 +995,7 @@ export default function App() {
 
   const mobileNavItems: NavTabItem[] = useMemo(() => {
     if (!profile) return [];
-    if (profile.role === 'teacher') {
+    if (isManagerRole(profile.role)) {
       return [
         {id: 'lessons_manager', label: t.tabShortLessons, icon: FolderKanban},
         {id: 'chat', label: t.tabShortChat, icon: MessageSquare, badge: unreadChatCount},
@@ -878,6 +1038,9 @@ export default function App() {
           language={language}
           onChangeLanguage={handleLanguageChange}
           t={t}
+          onLoginFlowChange={(active) => {
+            loginFlowActiveRef.current = active;
+          }}
           onLoggedIn={loadSessionProfile}
         />
         <ToastContainer toasts={toasts} onDismiss={dismissToast} />
@@ -890,33 +1053,46 @@ export default function App() {
       initial={{opacity: 0}}
       animate={{opacity: 1}}
       transition={{duration: 0.22, ease: [0.16, 1, 0.3, 1]}}
-      className="min-h-screen bg-[#FAFAFA] dark:bg-[#09090B] text-[#141416] dark:text-[#F8F8FA] flex"
+      className="relative min-h-screen bg-[#FAFAFA] dark:bg-[#090A0F] text-[#141416] dark:text-[#F8F8FA] flex"
     >
+      <CodeRainBackground theme={theme} />
       <OfflineBanner t={t} />
 
-      {/* Desktop Floating Soft UI Sidebar */}
-      <aside className="hidden md:flex md:w-68 md:flex-col md:fixed md:inset-y-3 md:start-3 z-30 liquid-glass-panel rounded-3xl overflow-hidden">
-        <div className="px-5 py-4 flex items-center gap-3 border-b border-black/[0.08] dark:border-white/10">
-          <WebDGhazwetLogo
-            size="md"
-            alt={siteSettings.platform_name || 'Web D Ghazwet'}
-            alertEvent={brandAlert}
-          />
-          <motion.span
+      {/* Desktop Floating Solid Black Sidebar */}
+      <aside className="hidden md:flex md:w-68 md:flex-col md:fixed md:inset-y-3 md:start-3 z-30 bg-[#000000] border border-white/10 shadow-[0_24px_56px_-14px_rgba(0,0,0,0.92)] rounded-3xl overflow-hidden">
+        <div className="px-3 pt-3 pb-2 border-b border-white/10 bg-[#000000]">
+          <motion.button
+            type="button"
             key={brandAlert ? `sidebar-brand-${brandAlert.key}` : 'sidebar-brand-idle'}
+            onClick={() => {
+              setSelectedFolderId(null);
+              setSelectedLessonId(null);
+              setActiveTab(isManagerRole(profile.role) ? 'lessons_manager' : 'lessons');
+            }}
             animate={
               brandAlert && !prefersReducedMotion
-                ? {scale: [1, 1.03, 1]}
+                ? {scale: [1, 1.025, 1]}
                 : undefined
             }
-            transition={{duration: 0.6, ease: [0.16, 1, 0.3, 1]}}
-            className="text-lg font-extrabold tracking-tight text-[#171717] dark:text-[#FFFFFF] truncate"
+            whileHover={prefersReducedMotion ? undefined : {scale: 1.015}}
+            whileTap={prefersReducedMotion ? undefined : {scale: 0.975}}
+            transition={{type: 'spring', stiffness: 420, damping: 28}}
+            aria-label={siteSettings.platform_name || 'Web D Ghazaouet'}
+            className="w-full rounded-2xl overflow-hidden bg-[#000000] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5D900]/70 block"
           >
-            {siteSettings.platform_name || t.brandName}
-          </motion.span>
+            <img
+              src="/assets/aistudio/60af2ad1-bd0d-4653-bcaa-a8c2a203ecac_removalai_preview_b5e02c97.png"
+              alt={siteSettings.platform_name || 'Web D Ghazaouet'}
+              decoding="async"
+              loading="eager"
+              className={`w-full h-auto object-contain mx-auto block -mb-[34%] select-none ${
+                !prefersReducedMotion ? 'sidebar-banner-breathe' : ''
+              }`}
+            />
+          </motion.button>
         </div>
 
-        <nav className="flex-1 p-3 space-y-1.5 overflow-y-auto">
+        <nav className="flex-1 p-3 space-y-1.5 overflow-y-auto no-scrollbar bg-[#000000]">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -927,23 +1103,23 @@ export default function App() {
                 onClick={() => setActiveTab(item.id)}
                 className={`group relative w-full min-h-[46px] flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-bold transition-all duration-150 active:scale-[0.98] whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'text-[#141416] dark:text-[#F8F8FA]'
-                    : 'text-[#5C5C66] dark:text-[#A4A4B0] hover:text-[#141416] dark:hover:text-[#F8F8FA] hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
+                    ? 'text-[#FFFFFF]'
+                    : 'text-[#A4A4B0] hover:text-[#FFFFFF] hover:bg-white/[0.06]'
                 }`}
               >
                 {active && (
                   <motion.div
                     layoutId="sidebarActiveTab"
                     transition={{type: 'spring', stiffness: 400, damping: 30}}
-                    className="absolute inset-0 rounded-2xl liquid-nav-active"
+                    className="absolute inset-0 rounded-2xl bg-[#F5D900]/14 border border-[#F5D900]/38 shadow-[0_8px_20px_-10px_rgba(245,217,0,0.28)]"
                   />
                 )}
                 <span className="relative z-10 flex items-center gap-3 min-w-0">
                   <span
                     className={`h-8 w-8 rounded-xl flex items-center justify-center transition-colors shrink-0 ${
                       active
-                        ? 'bg-[#E6C200] dark:bg-[#F5D900] text-[#171717] dark:text-[#090909] shadow-sm'
-                        : 'bg-black/[0.05] dark:bg-white/[0.06] text-[#777777] dark:text-[#A3A3A3] group-hover:text-[#171717] dark:group-hover:text-[#F5D900]'
+                        ? 'bg-[#F5D900] text-[#090909] shadow-sm'
+                        : 'bg-white/[0.07] text-[#A3A3A3] group-hover:text-[#F5D900]'
                     }`}
                   >
                     <Icon className="h-4 w-4" />
@@ -951,7 +1127,7 @@ export default function App() {
                   <span className="truncate">{item.label}</span>
                 </span>
                 {item.badge && item.badge > 0 ? (
-                  <span className="relative z-10 min-w-[22px] h-5 px-1.5 rounded-full bg-[#E6C200] dark:bg-[#F5D900] text-[#171717] dark:text-[#090909] font-mono text-[11px] font-extrabold flex items-center justify-center tabular-nums">
+                  <span className="relative z-10 min-w-[22px] h-5 px-1.5 rounded-full bg-[#F5D900] text-[#090909] font-mono text-[11px] font-extrabold flex items-center justify-center tabular-nums">
                     {item.badge}
                   </span>
                 ) : null}
@@ -960,16 +1136,16 @@ export default function App() {
           })}
         </nav>
 
-        <div className="p-3.5 border-t border-black/[0.08] dark:border-white/10 space-y-2.5 bg-black/[0.02] dark:bg-black/25">
+        <div className="p-3.5 border-t border-white/10 space-y-2.5 bg-[#000000]">
           <PWAInstallButton t={t} />
           <button
             type="button"
             onClick={() => setActiveTab('settings')}
             aria-label={t.tabSettings}
-            className={`relative w-full flex items-center justify-between gap-3 rounded-2xl p-2.5 transition-all text-start ${
+            className={`relative w-full flex items-center justify-between gap-3 rounded-2xl p-2.5 transition-all active:scale-[0.98] text-start cursor-pointer ${
               activeTab === 'settings'
-                ? 'liquid-nav-active'
-                : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                ? 'bg-[#F5D900]/14 border border-[#F5D900]/38 shadow-[0_8px_20px_-10px_rgba(245,217,0,0.28)]'
+                : 'hover:bg-white/[0.06] border border-transparent'
             }`}
           >
             <div className="flex items-center gap-3 min-w-0">
@@ -978,66 +1154,51 @@ export default function App() {
                   src={profile.avatar_url}
                   alt={profile.display_name}
                   referrerPolicy="no-referrer"
-                  className="h-9 w-9 rounded-full object-cover border border-[#E6C200] dark:border-[#F5D900] shrink-0"
+                  className="h-9 w-9 rounded-full object-cover border border-[#F5D900] shrink-0"
                 />
               ) : (
-                <div className="h-9 w-9 rounded-full bg-[#E6C200]/20 dark:bg-[#F5D900]/20 text-[#171717] dark:text-[#F5D900] border border-[#E6C200]/50 dark:border-[#F5D900]/40 flex items-center justify-center text-xs font-extrabold shrink-0">
+                <div className="h-9 w-9 rounded-full bg-[#F5D900]/20 text-[#F5D900] border border-[#F5D900]/45 flex items-center justify-center text-xs font-extrabold shrink-0">
                   {profile.display_name.slice(0, 2).toUpperCase()}
                 </div>
               )}
               <div className="min-w-0">
-                <p className="text-xs font-bold text-[#171717] dark:text-[#FFFFFF] truncate">
+                <p className="text-xs font-bold text-[#FFFFFF] truncate">
                   {profile.display_name}
                 </p>
-                <p className="text-[11px] font-mono text-[#777777] dark:text-[#A3A3A3] truncate">
+                <p className="text-[11px] font-mono text-[#A3A3A3] truncate">
                   @{profile.username}
                 </p>
               </div>
             </div>
             <Settings
               className={`h-4 w-4 shrink-0 transition-colors ${
-                activeTab === 'settings'
-                  ? 'text-[#171717] dark:text-[#F5D900]'
-                  : 'text-[#777777] dark:text-[#A3A3A3]'
+                activeTab === 'settings' ? 'text-[#F5D900]' : 'text-[#A3A3A3]'
               }`}
             />
           </button>
         </div>
       </aside>
 
-      {/* Main Content Area */}
-      <div className="flex-1 md:ps-72 flex flex-col min-w-0">
+      {/* Main Content Area Floating Above Code Rain */}
+      <div className="relative z-10 flex-1 md:ps-72 flex flex-col min-w-0">
         <TopNavbar
-          profile={profile}
-          siteSettings={siteSettings}
-          activeTab={activeTab}
           notifications={notifications}
           unreadCount={unreadNotifs}
-          notifPrefs={notifPrefs}
-          brandAlert={brandAlert}
+          language={language}
           t={t}
           onOpenSearch={() => setSearchOpen(true)}
           onSelectNotification={handleSelectNotification}
           onMarkNotificationRead={handleMarkNotificationRead}
           onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
           onDeleteNotification={handleDeleteNotification}
-          onLanguageChange={handleLanguageChange}
-          onThemeChange={handleThemeChange}
-          onToggleSoundQuick={() =>
-            handleChangeNotifPrefs({
-              ...notifPrefs,
-              soundEnabled: !notifPrefs.soundEnabled,
-            })
-          }
           onOpenSettings={(scrollToNotifs) => {
             setActiveTab('settings');
             setScrollToNotifSettings(Boolean(scrollToNotifs));
           }}
-          onLogout={handleLogout}
         />
 
         {/* Page Viewport with Smooth GPU Transitions & Safe Top/Bottom Clearance */}
-        <main className="flex-1 px-3.5 sm:px-4 md:px-6 pt-5 sm:pt-6 md:pt-7 pb-[calc(6.75rem+env(safe-area-inset-bottom,0px))] md:pb-10 max-w-7xl w-full mx-auto min-w-0">
+        <main className="flex-1 px-3.5 sm:px-4 md:px-6 pt-3 sm:pt-4 md:pt-5 pb-[calc(6.75rem+env(safe-area-inset-bottom,0px))] md:pb-10 max-w-7xl w-full mx-auto min-w-0">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
@@ -1110,6 +1271,7 @@ export default function App() {
                 <ExtensionsView
                   userId={profile.id}
                   uiLanguage={language}
+                  lessons={lessons}
                   t={t}
                   onNotify={notify}
                 />
@@ -1126,7 +1288,10 @@ export default function App() {
                   onRefreshPushState={refreshPushStatus}
                   scrollToNotifSettings={scrollToNotifSettings}
                   onResetScrollToNotifSettings={() => setScrollToNotifSettings(false)}
-                  onProfileUpdated={(updated) => setProfile(updated)}
+                  onProfileUpdated={(updated) => {
+                    savePersistedProfileSession(updated);
+                    setProfile(updated);
+                  }}
                   onSiteSettingsUpdated={(updated) => setSiteSettings(updated)}
                   onLanguageChange={handleLanguageChange}
                   onThemeChange={handleThemeChange}
@@ -1137,7 +1302,7 @@ export default function App() {
                 />
               )}
 
-              {activeTab === 'lessons_manager' && profile.role === 'teacher' && (
+              {activeTab === 'lessons_manager' && isManagerRole(profile.role) && (
                 <LessonsManagerView
                   currentUser={profile}
                   folders={folders}
@@ -1148,7 +1313,7 @@ export default function App() {
                 />
               )}
 
-              {activeTab === 'grades_manager' && profile.role === 'teacher' && (
+              {activeTab === 'grades_manager' && isManagerRole(profile.role) && (
                 <GradesManagerView
                   currentUser={profile}
                   grades={grades}
@@ -1159,7 +1324,7 @@ export default function App() {
                 />
               )}
 
-              {activeTab === 'announcements_manager' && profile.role === 'teacher' && (
+              {activeTab === 'announcements_manager' && isManagerRole(profile.role) && (
                 <AnnouncementsManagerView
                   currentUser={profile}
                   announcements={announcements}
@@ -1169,12 +1334,11 @@ export default function App() {
                 />
               )}
 
-              {activeTab === 'accounts' && profile.role === 'teacher' && (
+              {activeTab === 'accounts' && isManagerRole(profile.role) && (
                 <AccountsManagerView
                   currentUser={profile}
                   profiles={profiles}
                   onlineUserIds={onlineUserIds}
-                  totalLessons={lessons.length}
                   onRefreshProfiles={fetchWorkspaceData}
                   t={t}
                   onNotify={notify}
@@ -1252,7 +1416,7 @@ export default function App() {
         announcements={announcements}
         snippets={codeSnippets}
         onSelectFolder={(fid) => {
-          setActiveTab(profile.role === 'teacher' ? 'lessons_manager' : 'lessons');
+          setActiveTab(isManagerRole(profile.role) ? 'lessons_manager' : 'lessons');
           setSelectedFolderId(fid);
           setSelectedLessonId(null);
         }}
@@ -1264,12 +1428,12 @@ export default function App() {
           handleOpenLesson(lesson, folderTitle);
         }}
         onSelectGrade={(grade) => {
-          setActiveTab(profile.role === 'teacher' ? 'grades_manager' : 'grades');
+          setActiveTab(isManagerRole(profile.role) ? 'grades_manager' : 'grades');
           setSelectedGradeId(grade.id);
         }}
         onSelectAnnouncement={() => {
           setActiveTab(
-            profile.role === 'teacher' ? 'announcements_manager' : 'announcements',
+            isManagerRole(profile.role) ? 'announcements_manager' : 'announcements',
           );
         }}
         onSelectSnippet={(snippet) => {

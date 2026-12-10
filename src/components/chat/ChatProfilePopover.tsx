@@ -3,6 +3,7 @@ import {AnimatePresence, motion} from 'motion/react';
 import {GraduationCap, ShieldCheck, X} from 'lucide-react';
 import type {ChatAuthor} from '../../types';
 import type {TranslationDict} from '../../i18n/translations';
+import {getRoleLabel, isManagerRole} from '../../lib/roles';
 
 interface ChatProfilePopoverProps {
   author: ChatAuthor | null;
@@ -90,10 +91,10 @@ export const ChatProfilePopover: React.FC<ChatProfilePopoverProps> = ({
                 </div>
 
                 {/* Role Badge */}
-                {author.role === 'teacher' ? (
+                {isManagerRole(author.role) ? (
                   <span className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold bg-[#E6C200] dark:bg-[#F5D900] text-[#171717] dark:text-[#090909]">
                     <ShieldCheck className="h-3.5 w-3.5" />
-                    <span>{t.roleTeacher}</span>
+                    <span>{getRoleLabel(author.role, t)}</span>
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold bg-[#F7F7F7] dark:bg-[#090909] text-[#171717] dark:text-[#E5E5E5] border border-black/10 dark:border-white/10">

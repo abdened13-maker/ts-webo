@@ -109,8 +109,17 @@ function canManageSection(allowedSections: unknown, targetSection: string): bool
   return list.includes(targetSection);
 }
 
+function isManagerRole(role: unknown): boolean {
+  return role === 'teacher' || role === 'admin';
+}
+
+function isAdminRole(role: unknown): boolean {
+  return role === 'admin';
+}
+
 interface AuthedRequest extends Request {
   teacherId?: string;
+  callerRole?: string;
   allowedSections?: string[];
   isFullScopeTeacher?: boolean;
 }
@@ -157,8 +166,8 @@ async function requireTeacher(req: AuthedRequest, res: Response, next: NextFunct
       .eq('id', userData.user.id)
       .single();
 
-    if (profileErr || !profile || profile.role !== 'teacher' || !profile.is_active) {
-      res.status(403).json({error: 'Teacher permissions required'});
+    if (profileErr || !profile || !isManagerRole(profile.role) || !profile.is_active) {
+      res.status(403).json({error: 'Teacher or admin permissions required'});
       return;
     }
 
@@ -167,8 +176,9 @@ async function requireTeacher(req: AuthedRequest, res: Response, next: NextFunct
       : ['*'];
 
     req.teacherId = userData.user.id;
+    req.callerRole = String(profile.role);
     req.allowedSections = allowed;
-    req.isFullScopeTeacher = allowed.includes('*');
+    req.isFullScopeTeacher = isAdminRole(profile.role) || allowed.includes('*');
     next();
   } catch (err) {
     console.error('Teacher auth error:', err);
@@ -431,7 +441,7 @@ async function startServer() {
           .select('role, is_active')
           .eq('id', auth.user.id)
           .maybeSingle();
-        if (!callerProfile || callerProfile.role !== 'teacher' || !callerProfile.is_active) {
+        if (!callerProfile || !isManagerRole(callerProfile.role) || !callerProfile.is_active) {
           res.status(403).json({error: 'Forbidden'});
           return;
         }
@@ -444,7 +454,7 @@ async function startServer() {
       } else {
         let profQuery = admin.from('profiles').select('id').eq('is_active', true);
         if (notif.recipient_role === 'teacher') {
-          profQuery = profQuery.eq('role', 'teacher');
+          profQuery = profQuery.in('role', ['teacher', 'admin']);
         } else if (notif.recipient_role === 'student') {
           profQuery = profQuery.eq('role', 'student');
         }
@@ -569,16 +579,22 @@ async function startServer() {
         return;
       }
 
+      const callerIsAdmin = isAdminRole(req.callerRole);
       const requestedRole =
         typeof req.body?.role === 'string' ? req.body.role.trim().toLowerCase() : 'student';
-      if (requestedRole === 'admin') {
-        res.status(403).json({error: 'Assigning admin role is strictly prohibited.'});
+      if (requestedRole === 'admin' && !callerIsAdmin) {
+        res.status(403).json({error: 'Only administrators can create admin accounts.'});
         return;
       }
 
-      const role = requestedRole === 'teacher' ? 'teacher' : 'student';
+      const role =
+        requestedRole === 'admin'
+          ? 'admin'
+          : requestedRole === 'teacher'
+            ? 'teacher'
+            : 'student';
       if (role === 'teacher' && !req.isFullScopeTeacher) {
-        res.status(403).json({error: 'Only full-scope teachers can create another teacher account.'});
+        res.status(403).json({error: 'Only full-scope teachers or admins can create another teacher account.'});
         return;
       }
 
@@ -650,7 +666,7 @@ async function startServer() {
           display_name: displayName,
           role,
           section,
-          allowed_sections: role === 'teacher' ? ['*'] : [],
+          allowed_sections: isManagerRole(role) ? ['*'] : [],
           is_active: true,
           language: 'ar',
           theme: 'dark',
@@ -706,11 +722,13 @@ async function startServer() {
       }
       if (
         targetProfile.id !== req.teacherId &&
-        (targetProfile.role === 'teacher'
-          ? !req.isFullScopeTeacher
-          : !canManageSection(req.allowedSections, targetProfile.section))
+        (isAdminRole(targetProfile.role)
+          ? !isAdminRole(req.callerRole)
+          : targetProfile.role === 'teacher'
+            ? !req.isFullScopeTeacher
+            : !canManageSection(req.allowedSections, targetProfile.section))
       ) {
-        res.status(403).json({error: 'You are not authorized to manage this student section.'});
+        res.status(403).json({error: 'You are not authorized to manage this account.'});
         return;
       }
 
@@ -755,6 +773,10 @@ async function startServer() {
 
       if (!targetProfile) {
         res.status(404).json({error: 'User not found'});
+        return;
+      }
+      if (isAdminRole(targetProfile.role) && !isAdminRole(req.callerRole)) {
+        res.status(403).json({error: 'Only administrators can modify admin accounts.'});
         return;
       }
       if (targetProfile.role === 'teacher' && !req.isFullScopeTeacher) {
@@ -823,6 +845,10 @@ async function startServer() {
 
       if (!targetProfile) {
         res.status(404).json({error: 'User not found'});
+        return;
+      }
+      if (isAdminRole(targetProfile.role) && !isAdminRole(req.callerRole)) {
+        res.status(403).json({error: 'Only administrators can delete admin accounts.'});
         return;
       }
       if (targetProfile.role === 'teacher' && !req.isFullScopeTeacher) {
@@ -1253,6 +1279,208 @@ async function startServer() {
       }
     },
   );
+
+  // Instant 5-Question Lesson Quiz Generator (Gemini 4 Hydrogen)
+  app.post('/api/extensions/generate-quiz', async (req: Request, res: Response) => {
+    try {
+      const auth = await getAuthedUserFromReq(req);
+      if (!auth) {
+        res.status(401).json({
+          code: 'UNAUTHORIZED',
+          error: 'Unauthorized: missing or expired session token.',
+        });
+        return;
+      }
+
+      const geminiApiKey = (
+        process.env.GEMINI_API_KEY ||
+        process.env.VITE_GEMINI_API_KEY ||
+        ''
+      ).trim();
+
+      if (!geminiApiKey || geminiApiKey === 'MY_GEMINI_API_KEY') {
+        res.status(503).json({
+          code: 'MISSING_KEY',
+          error: 'GEMINI_API_KEY is not configured on the server.',
+        });
+        return;
+      }
+
+      const lessonTitle =
+        typeof req.body?.lessonTitle === 'string' ? req.body.lessonTitle.trim().slice(0, 140) : '';
+      if (!lessonTitle) {
+        res.status(400).json({
+          code: 'INVALID_INPUT',
+          error: 'Lesson title is required.',
+        });
+        return;
+      }
+
+      const lessonDescription =
+        typeof req.body?.lessonDescription === 'string'
+          ? req.body.lessonDescription.trim().slice(0, 500)
+          : '';
+      const reqLang = req.body?.language;
+      const outputLanguage: 'ar' | 'en' | 'fr' =
+        reqLang === 'en' || reqLang === 'fr' ? reqLang : 'ar';
+
+      const rawSeen: unknown[] = Array.isArray(req.body?.seenQuestions)
+        ? req.body.seenQuestions
+        : [];
+      const seenQuestions: string[] = rawSeen
+        .filter((item: unknown): item is string => typeof item === 'string' && item.trim().length > 0)
+        .map((item: string) => item.trim().slice(0, 220))
+        .slice(-35);
+
+      const batchSeed =
+        typeof req.body?.batchIndex === 'number' && Number.isFinite(req.body.batchIndex)
+          ? Math.max(1, Math.floor(req.body.batchIndex))
+          : Math.floor(Math.random() * 1000) + 1;
+
+      const langRule =
+        outputLanguage === 'ar'
+          ? 'Write 100% of every question, option (A, B, C), focusTag, and explanation in crisp, natural Modern Standard Arabic. Keep code tokens/syntax identifiers in clean English code formatting.'
+          : outputLanguage === 'fr'
+            ? 'Write 100% of every question, option (A, B, C), focusTag, and explanation in crisp, natural French. Keep code tokens/syntax identifiers intact.'
+            : 'Write 100% of every question, option (A, B, C), focusTag, and explanation in clear, natural English.';
+
+      const avoidBlock =
+        seenQuestions.length > 0
+          ? `\nCRITICAL ANTI-REPEAT RULE: Do NOT repeat, paraphrase, or overlap with any of these previously asked questions:\n${seenQuestions.map((q: string, idx: number) => `${idx + 1}. ${q}`).join('\n')}`
+          : '';
+
+      const contextBlock = lessonDescription
+        ? `\nLesson context summary: ${lessonDescription}`
+        : '';
+
+      const ai = new GoogleGenAI({
+        apiKey: geminiApiKey,
+        httpOptions: {
+          headers: {
+            'User-Agent': 'aistudio-build',
+          },
+        },
+      });
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: `Generate exactly 5 fresh, distinct, non-repeating multiple-choice questions (with options A, B, and C only) for the lesson titled: "${lessonTitle}".${contextBlock}
+Generation batch number: ${batchSeed}.
+Ensure the 5 questions cover different angles of the lesson: (1) core concept, (2) practical code/syntax usage, (3) edge cases, (4) common student pitfalls/debugging, and (5) real-world best practices.
+Vary which letter (A, B, or C) holds the correct answer evenly across the 5 questions.
+Each explanation must be 1–2 crisp sentences explaining why the correct choice is right.
+${langRule}${avoidBlock}`,
+        config: {
+          systemInstruction:
+            'You are a Computer Science & Web Development professor creating concise, high-signal 5-question multiple-choice quizzes with exactly 3 options (A, B, C) per question.',
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              questions: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    question: {type: Type.STRING},
+                    optionA: {type: Type.STRING},
+                    optionB: {type: Type.STRING},
+                    optionC: {type: Type.STRING},
+                    correctOption: {
+                      type: Type.STRING,
+                      description: 'Must be exactly A, B, or C',
+                    },
+                    explanation: {type: Type.STRING},
+                    focusTag: {type: Type.STRING},
+                  },
+                  required: [
+                    'question',
+                    'optionA',
+                    'optionB',
+                    'optionC',
+                    'correctOption',
+                    'explanation',
+                    'focusTag',
+                  ],
+                },
+              },
+            },
+            required: ['questions'],
+          },
+        },
+      });
+
+      let rawText = (response.text ?? '').trim();
+      rawText = rawText
+        .replace(/^```(?:json)?\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
+
+      if (!rawText) {
+        res.status(422).json({code: 'EMPTY_RESPONSE', error: 'Empty quiz response from Gemini.'});
+        return;
+      }
+
+      const parsed = JSON.parse(rawText) as {
+        questions?: Array<{
+          question?: string;
+          optionA?: string;
+          optionB?: string;
+          optionC?: string;
+          correctOption?: string;
+          explanation?: string;
+          focusTag?: string;
+        }>;
+      };
+
+      const rawList = Array.isArray(parsed.questions) ? parsed.questions : [];
+      const normalized = rawList
+        .filter(
+          (q) =>
+            q &&
+            typeof q.question === 'string' &&
+            q.question.trim() &&
+            typeof q.optionA === 'string' &&
+            typeof q.optionB === 'string' &&
+            typeof q.optionC === 'string',
+        )
+        .slice(0, 5)
+        .map((q, idx) => {
+          const rawCorrect = String(q.correctOption || 'A')
+            .trim()
+            .toUpperCase();
+          const correctOption: 'A' | 'B' | 'C' =
+            rawCorrect === 'B' ? 'B' : rawCorrect === 'C' ? 'C' : 'A';
+          return {
+            id: `gq_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 7)}`,
+            question: String(q.question).trim(),
+            options: {
+              A: String(q.optionA).trim(),
+              B: String(q.optionB).trim(),
+              C: String(q.optionC).trim(),
+            },
+            correctOption,
+            explanation: String(q.explanation || '').trim(),
+            focusTag: String(q.focusTag || '').trim(),
+          };
+        });
+
+      if (normalized.length < 5) {
+        res.status(422).json({
+          code: 'INCOMPLETE_QUIZ',
+          error: 'Quiz generator returned fewer than 5 valid questions.',
+        });
+        return;
+      }
+
+      res.json({questions: normalized, source: 'gemini'});
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error && err.message ? err.message : 'Failed to generate lesson quiz.';
+      console.error('[generate-quiz error]', msg);
+      res.status(500).json({code: 'QUIZ_SERVER_ERROR', error: msg});
+    }
+  });
 
   if (!isProd) {
     const {createServer: createViteServer} = await import('vite');

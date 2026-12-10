@@ -12,8 +12,9 @@ import {
   SmilePlus,
   Trash2,
 } from 'lucide-react';
-import type {ChatAuthor, ChatMessage} from '../../types';
+import type {ChatAuthor, ChatMessage, UserRole} from '../../types';
 import type {TranslationDict} from '../../i18n/translations';
+import {getRoleLabel, isManagerRole} from '../../lib/roles';
 import {sanitizeHttpUrl} from '../../lib/sanitize';
 import {MessageContentRenderer} from './ChatCodeBlock';
 import {VoiceMessagePlayer} from './VoiceMessagePlayer';
@@ -56,7 +57,7 @@ interface ChatMessageItemProps {
   parentMsg: ChatMessage | null;
   parentSender: ChatAuthor | null;
   currentUserId: string;
-  currentUserRole: 'teacher' | 'student';
+  currentUserRole: UserRole;
   isOnline: boolean;
   isNewDay: boolean;
   isGroupStart: boolean;
@@ -115,10 +116,10 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = React.memo(
     onOpenLightbox,
   }) => {
     const isOwn = msg.user_id === currentUserId;
-    const isTeacherSender = sender.role === 'teacher';
-    const canDelete = currentUserRole === 'teacher' || isOwn;
+    const isTeacherSender = isManagerRole(sender.role);
+    const canDelete = isManagerRole(currentUserRole) || isOwn;
     const canEdit = isOwn && Boolean(msg.content);
-    const canPin = currentUserRole === 'teacher';
+    const canPin = isManagerRole(currentUserRole);
     const safeImgUrl = msg.image_url ? sanitizeHttpUrl(msg.image_url) : null;
     const safeAudioUrl = msg.audio_url ? sanitizeHttpUrl(msg.audio_url) : null;
     const reactionsEntries = Object.entries(msg.reactions || {}).filter(
@@ -215,7 +216,7 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = React.memo(
                   {isTeacherSender ? (
                     <span className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-extrabold bg-[#E6C200] dark:bg-[#F5D900] text-[#171717] dark:text-[#090909] shrink-0">
                       <ShieldCheck className="h-2.5 w-2.5" />
-                      <span>{t.roleTeacher}</span>
+                      <span>{getRoleLabel(sender.role, t)}</span>
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#777777] dark:text-[#A3A3A3] shrink-0">

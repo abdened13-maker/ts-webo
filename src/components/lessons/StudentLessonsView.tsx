@@ -2,8 +2,6 @@ import React, {useEffect, useMemo, useState} from 'react';
 import {AnimatePresence, motion} from 'motion/react';
 import {
   ArrowLeft,
-  Eye,
-  FolderOpen,
   BookOpen,
   X,
 } from 'lucide-react';
@@ -101,10 +99,6 @@ export const StudentLessonsView: React.FC<StudentLessonsViewProps> = ({
               )}
             </div>
           </div>
-
-          <span className="text-xs font-mono font-semibold text-[#777777] dark:text-[#A3A3A3] tabular-nums shrink-0">
-            {folderLessons.length} {t.lessonsCount}
-          </span>
         </div>
 
         {folderLessons.length === 0 ? (
@@ -238,11 +232,6 @@ export const StudentLessonsView: React.FC<StudentLessonsViewProps> = ({
             .slice()
             .sort((a, b) => a.sort_order - b.sort_order)
             .map((folder, index) => {
-              const count = lessons.filter((l) => l.folder_id === folder.id).length;
-              const views = lessons
-                .filter((l) => l.folder_id === folder.id)
-                .reduce((acc, l) => acc + (l.view_count || 0), 0);
-
               return (
                 <TiltCard
                   key={folder.id}
@@ -256,17 +245,7 @@ export const StudentLessonsView: React.FC<StudentLessonsViewProps> = ({
                       fallbackIndex={index}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-                    <div className="absolute bottom-3 start-4 end-4 flex items-center justify-between text-xs text-white font-mono tabular-nums">
-                      <span className="inline-flex items-center gap-1.5">
-                        <FolderOpen className="h-3.5 w-3.5 text-[#F5D900]" />
-                        {count} {t.lessonsCount}
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-white/90">
-                        <Eye className="h-3.5 w-3.5" />
-                        {views}
-                      </span>
-                    </div>
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
                   </div>
                   <div className="p-5">
                     <h3 className="text-lg font-bold text-[#171717] dark:text-white group-hover:text-[#B89B00] dark:group-hover:text-[#F5D900] transition-colors">

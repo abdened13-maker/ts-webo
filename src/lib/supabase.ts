@@ -11,6 +11,60 @@ export const isSupabaseConfigured = Boolean(
     !supabaseAnonKey.includes('your-supabase-anon-key'),
 );
 
+const memoryStorage = new Map<string, string>();
+
+const safeAuthStorage = {
+  getItem(key: string): string | null {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        return window.localStorage.getItem(key);
+      }
+    } catch {
+      // Fallback when localStorage is blocked in restricted iframe contexts
+    }
+    return memoryStorage.get(key) ?? null;
+  },
+  setItem(key: string, value: string): void {
+    memoryStorage.set(key, value);
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(key, value);
+      }
+    } catch {
+      // Keep in-memory fallback
+    }
+  },
+  removeItem(key: string): void {
+    memoryStorage.delete(key);
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.removeItem(key);
+      }
+    } catch {
+      // Ignore storage removal errors
+    }
+  },
+};
+
+const inTabLockQueues = new Map<string, Promise<unknown>>();
+
+async function resilientInTabLock<R>(
+  name: string,
+  _acquireTimeout: number,
+  fn: () => Promise<R>,
+): Promise<R> {
+  const previous = inTabLockQueues.get(name) ?? Promise.resolve();
+  const next = previous.catch(() => undefined).then(() => fn());
+  inTabLockQueues.set(name, next);
+  try {
+    return await next;
+  } finally {
+    if (inTabLockQueues.get(name) === next) {
+      inTabLockQueues.delete(name);
+    }
+  }
+}
+
 export const supabase: SupabaseClient = createClient(
   supabaseUrl || 'https://placeholder.supabase.co',
   supabaseAnonKey || 'placeholder-anon-key',
@@ -19,6 +73,8 @@ export const supabase: SupabaseClient = createClient(
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: true,
+      storage: safeAuthStorage,
+      lock: resilientInTabLock,
     },
     realtime: {
       params: {

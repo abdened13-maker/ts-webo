@@ -334,7 +334,6 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {orderedFolders.map((folder, index) => {
-                const count = lessons.filter((l) => l.folder_id === folder.id).length;
                 return (
                   <div
                     key={folder.id}
@@ -367,9 +366,6 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
                         <h3 className="text-base font-bold text-[#171717] dark:text-white group-hover:text-[#B89B00] dark:group-hover:text-[#F5D900] transition-colors">
                           {folder.title}
                         </h3>
-                        <p className="mt-1 text-xs font-mono text-[#777777] dark:text-[#A3A3A3] tabular-nums">
-                          {count} {t.lessonsCount}
-                        </p>
                       </div>
                     </div>
 

@@ -10,21 +10,19 @@ import {
   X,
   Loader2,
   Users,
-  Activity,
-  BookOpen,
   Eye,
   EyeOff,
 } from 'lucide-react';
 import type {Profile, UserRole} from '../../types';
 import type {TranslationDict} from '../../i18n/translations';
 import {supabase} from '../../lib/supabase';
+import {getRoleLabel, isAdminRole, isManagerRole} from '../../lib/roles';
 import {normalizeUsername, sanitizeText} from '../../lib/sanitize';
 
 interface AccountsManagerViewProps {
   currentUser: Profile;
   profiles: Profile[];
   onlineUserIds: Set<string>;
-  totalLessons: number;
   onRefreshProfiles: () => Promise<void>;
   t: TranslationDict;
   onNotify: (type: 'success' | 'error' | 'info', msg: string) => void;
@@ -45,7 +43,6 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
   currentUser,
   profiles,
   onlineUserIds,
-  totalLessons,
   onRefreshProfiles,
   t,
   onNotify,
@@ -59,7 +56,8 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
     return Array.isArray(raw) && raw.length > 0 ? raw : ['*'];
   }, [currentUser.allowed_sections]);
 
-  const isFullScopeTeacher = allowedSections.includes('*');
+  const callerIsAdmin = isAdminRole(currentUser.role);
+  const isFullScopeTeacher = callerIsAdmin || allowedSections.includes('*');
 
   const sectionOptions = useMemo(() => {
     if (!isFullScopeTeacher) {
@@ -88,17 +86,6 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
   // Reset Password Modal
   const [resetTarget, setResetTarget] = useState<Profile | null>(null);
   const [resetPasswordVal, setResetPasswordVal] = useState('');
-
-  const stats = useMemo(() => {
-    const studentCount = profiles.filter((p) => p.role === 'student').length;
-    const now = Date.now();
-    const activeToday = profiles.filter((p) => {
-      if (onlineUserIds.has(p.id)) return true;
-      const seenMs = new Date(p.last_seen).getTime();
-      return Number.isFinite(seenMs) && now - seenMs <= 24 * 60 * 60 * 1000;
-    }).length;
-    return {studentCount, activeToday, totalLessons};
-  }, [profiles, onlineUserIds, totalLessons]);
 
   const filteredProfiles = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -355,51 +342,6 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
         </button>
       </div>
 
-      {/* Stats Strip (computed directly from real Supabase rows + presence) */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="glass-card rounded-3xl p-5 flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold text-[#777777] dark:text-[#A3A3A3]">
-              {t.totalStudents}
-            </p>
-            <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-[#171717] dark:text-white">
-              {stats.studentCount}
-            </p>
-          </div>
-          <div className="h-11 w-11 rounded-2xl bg-[#E6C200]/16 dark:bg-[#F5D900]/14 text-[#B89B00] dark:text-[#F5D900] flex items-center justify-center shrink-0">
-            <Users className="h-5 w-5" />
-          </div>
-        </div>
-
-        <div className="glass-card rounded-3xl p-5 flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold text-[#777777] dark:text-[#A3A3A3]">
-              {t.activeToday}
-            </p>
-            <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-[#171717] dark:text-white">
-              {stats.activeToday}
-            </p>
-          </div>
-          <div className="h-11 w-11 rounded-2xl bg-green-500/15 text-green-600 dark:text-green-400 flex items-center justify-center shrink-0">
-            <Activity className="h-5 w-5" />
-          </div>
-        </div>
-
-        <div className="glass-card rounded-3xl p-5 flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold text-[#777777] dark:text-[#A3A3A3]">
-              {t.totalLessonsStat}
-            </p>
-            <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-[#171717] dark:text-white">
-              {stats.totalLessons}
-            </p>
-          </div>
-          <div className="h-11 w-11 rounded-2xl bg-[#E6C200]/16 dark:bg-[#F5D900]/14 text-[#B89B00] dark:text-[#F5D900] flex items-center justify-center shrink-0">
-            <BookOpen className="h-5 w-5" />
-          </div>
-        </div>
-      </div>
-
       {/* Search & Filters */}
       <div className="glass-toolbar rounded-3xl p-3 flex flex-wrap items-center justify-between gap-3">
         <div className="relative flex-1 min-w-[200px]">
@@ -493,12 +435,12 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
                 <div className="flex flex-wrap items-center gap-2">
                   <span
                     className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-semibold ${
-                      user.role === 'teacher'
+                      isManagerRole(user.role)
                         ? 'bg-[#E6C200]/18 dark:bg-[#F5D900]/16 text-[#171717] dark:text-[#F5D900]'
                         : 'bg-black/5 dark:bg-white/10 text-[#777777] dark:text-[#A3A3A3]'
                     }`}
                   >
-                    {user.role === 'teacher' ? t.roleTeacher : t.roleStudent}
+                    {getRoleLabel(user.role, t)}
                   </span>
                   {user.section && (
                     <span className="text-[#777777] dark:text-[#A3A3A3] font-medium">
@@ -514,19 +456,21 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
                 </div>
 
                 <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setResetTarget(user);
-                      setResetPasswordVal('');
-                    }}
-                    title={t.resetPassword}
-                    aria-label={t.resetPassword}
-                    className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-                  >
-                    <KeyRound className="h-4 w-4" />
-                  </button>
-                  {!isSelf && (
+                  {(!isAdminRole(user.role) || callerIsAdmin) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setResetTarget(user);
+                        setResetPasswordVal('');
+                      }}
+                      title={t.resetPassword}
+                      aria-label={t.resetPassword}
+                      className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+                    >
+                      <KeyRound className="h-4 w-4" />
+                    </button>
+                  )}
+                  {!isSelf && (!isAdminRole(user.role) || callerIsAdmin) && (
                     <>
                       <button
                         type="button"
@@ -614,12 +558,12 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
                       <div className="inline-flex items-center gap-1.5">
                         <span
                           className={`inline-flex items-center rounded-full px-2.5 py-0.5 ${
-                            user.role === 'teacher'
+                            isManagerRole(user.role)
                               ? 'bg-[#E6C200]/18 dark:bg-[#F5D900]/16 text-[#171717] dark:text-[#F5D900]'
                               : 'bg-black/5 dark:bg-white/10 text-[#777777] dark:text-[#A3A3A3]'
                           }`}
                         >
-                          {user.role === 'teacher' ? t.roleTeacher : t.roleStudent}
+                          {getRoleLabel(user.role, t)}
                         </span>
                         <span
                           className={`inline-flex items-center rounded-full px-2.5 py-0.5 ${
@@ -648,19 +592,21 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
 
                     <td className="py-3 px-4">
                       <div className="flex items-center justify-end gap-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setResetTarget(user);
-                            setResetPasswordVal('');
-                          }}
-                          title={t.resetPassword}
-                          aria-label={t.resetPassword}
-                          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-                        >
-                          <KeyRound className="h-4 w-4" />
-                        </button>
-                        {!isSelf && (
+                        {(!isAdminRole(user.role) || callerIsAdmin) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setResetTarget(user);
+                              setResetPasswordVal('');
+                            }}
+                            title={t.resetPassword}
+                            aria-label={t.resetPassword}
+                            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+                          >
+                            <KeyRound className="h-4 w-4" />
+                          </button>
+                        )}
+                        {!isSelf && (!isAdminRole(user.role) || callerIsAdmin) && (
                           <>
                             <button
                               type="button"
@@ -834,6 +780,7 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
                 >
                   <option value="student">{t.roleStudent}</option>
                   <option value="teacher">{t.roleTeacher}</option>
+                  {callerIsAdmin && <option value="admin">{t.roleAdmin}</option>}
                 </select>
               </div>
             )}

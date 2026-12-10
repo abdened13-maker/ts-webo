@@ -30,6 +30,7 @@ import {
 import {testNotificationSound} from '../../lib/notificationSounds';
 import {getNotificationEventMeta} from '../../lib/notificationMeta';
 import {isSupabaseConfigured, supabase} from '../../lib/supabase';
+import {isManagerRole} from '../../lib/roles';
 import {sanitizeText} from '../../lib/sanitize';
 
 interface NotificationSettingsSectionProps {
@@ -73,7 +74,7 @@ export const NotificationSettingsSection: React.FC<NotificationSettingsSectionPr
   const [sendingSupport, setSendingSupport] = useState(false);
 
   const visibleEvents =
-    profile.role === 'teacher'
+    isManagerRole(profile.role)
       ? CONFIGURABLE_EVENTS
       : CONFIGURABLE_EVENTS.filter((e) => e !== 'registration' && e !== 'contact' && e !== 'support');
 

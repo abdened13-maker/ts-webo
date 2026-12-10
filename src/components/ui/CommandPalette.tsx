@@ -168,9 +168,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                             {lesson.title}
                           </span>
                         </div>
-                        <span className="text-xs font-mono text-[#777777] dark:text-[#A3A3A3] tabular-nums shrink-0">
-                          {lesson.view_count} {t.viewsCount}
-                        </span>
                       </button>
                     ))}
                   </div>

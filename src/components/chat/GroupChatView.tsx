@@ -25,6 +25,7 @@ import type {
 import type {TranslationDict} from '../../i18n/translations';
 import {supabase, uploadToStorageWithProgress} from '../../lib/supabase';
 import {dispatchServerPush} from '../../lib/pushClient';
+import {getRoleLabel, isManagerRole} from '../../lib/roles';
 import {sanitizeText} from '../../lib/sanitize';
 import {ChatProfilePopover} from './ChatProfilePopover';
 import {ChatMessageItem, getMessagePreviewText} from './ChatMessageItem';
@@ -166,8 +167,10 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
         .map((id) => authorMap.get(id))
         .filter((a): a is ChatAuthor => Boolean(a))
         .sort((a, b) => {
-          if (a.role === 'teacher' && b.role !== 'teacher') return -1;
-          if (a.role !== 'teacher' && b.role === 'teacher') return 1;
+          const aMgr = isManagerRole(a.role);
+          const bMgr = isManagerRole(b.role);
+          if (aMgr && !bMgr) return -1;
+          if (!aMgr && bMgr) return 1;
           return a.display_name.localeCompare(b.display_name);
         }),
     [onlineUserIds, authorMap],
@@ -179,7 +182,7 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
   );
 
   const canUploadImages =
-    currentUser.role === 'teacher' || siteSettings.allow_student_chat_images;
+    isManagerRole(currentUser.role) || siteSettings.allow_student_chat_images;
 
   useEffect(() => {
     onMessagesSeen();
@@ -831,7 +834,7 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
 
   const handleTogglePin = useCallback(
     async (msg: ChatMessage) => {
-      if (currentUser.role !== 'teacher') return;
+      if (!isManagerRole(currentUser.role)) return;
       const nextPinned = !msg.is_pinned;
       setMessages((prev) =>
         prev.map((m) => (m.id === msg.id ? {...m, is_pinned: nextPinned} : m)),
@@ -1035,12 +1038,12 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
                       </div>
                       <span
                         className={`text-[10px] font-bold shrink-0 ${
-                          member.role === 'teacher'
+                          isManagerRole(member.role)
                             ? 'text-[#B89B00] dark:text-[#F5D900]'
                             : 'text-[#777777] dark:text-[#A3A3A3]'
                         }`}
                       >
-                        {member.role === 'teacher' ? t.roleTeacher : t.roleStudent}
+                        {getRoleLabel(member.role, t)}
                       </span>
                     </button>
                   ))}
@@ -1084,7 +1087,7 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
                       </p>
                     </div>
                   </button>
-                  {currentUser.role === 'teacher' && (
+                  {isManagerRole(currentUser.role) && (
                     <button
                       type="button"
                       onClick={() => handleTogglePin(pinned)}

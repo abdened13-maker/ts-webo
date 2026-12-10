@@ -40,7 +40,7 @@ export const LanguageCycleButton: React.FC<LanguageCycleButtonProps> = ({
         onClick={handleCycle}
         aria-label={`${current.native} — ${next.code}`}
         title={`${current.native} → ${next.native}`}
-        className={`group relative inline-flex items-center gap-2.5 min-h-[44px] rounded-2xl px-4 py-2 bg-[#171717]/95 backdrop-blur-xl border border-white/12 shadow-[var(--shadow-md)] hover:border-[#F5D900]/55 active:scale-95 transition-all duration-200 cursor-pointer ${className}`}
+        className={`group relative inline-flex items-center gap-2.5 min-h-[42px] rounded-full px-4 py-1.5 bg-[#121620]/70 backdrop-blur-2xl backdrop-saturate-150 border border-white/[0.15] shadow-[0_12px_30px_-10px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.16)] hover:border-white/30 hover:bg-[#161B28]/80 active:scale-95 transition-all duration-200 cursor-pointer ${className}`}
       >
         <span className="relative flex h-6 w-6 items-center justify-center text-white/85 transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-45">
           <LanguageOrbitStudioIcon className="h-5 w-5" />

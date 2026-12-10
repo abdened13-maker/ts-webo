@@ -25,6 +25,7 @@ import type {
 import type {TranslationDict} from '../../i18n/translations';
 import type {BrowserPushState} from '../../lib/pushClient';
 import {supabase, uploadToStorageWithProgress} from '../../lib/supabase';
+import {getRoleLabel, isManagerRole} from '../../lib/roles';
 import {sanitizeText} from '../../lib/sanitize';
 import {PWAInstallButton} from '../ui/PWAInstallButton';
 import {LanguageCycleButton} from '../ui/LanguageCycleButton';
@@ -673,7 +674,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <span aria-hidden="true">·</span>
               <span className="inline-flex items-center gap-1.5 font-semibold text-[#171717] dark:text-white">
                 <ShieldCheck className="h-3.5 w-3.5 text-[#B89B00] dark:text-[#F5D900]" />
-                {profile.role === 'teacher' ? t.roleTeacher : t.roleStudent}
+                {getRoleLabel(profile.role, t)}
               </span>
               {profile.section ? (
                 <>
@@ -774,7 +775,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   {t.accountRole}
                 </p>
                 <p className="mt-0.5 text-sm font-bold text-[#171717] dark:text-white truncate">
-                  {profile.role === 'teacher' ? t.roleTeacher : t.roleStudent}
+                  {getRoleLabel(profile.role, t)}
                   {profile.section ? ` · ${profile.section}` : ''}
                 </p>
               </div>
@@ -884,8 +885,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       </SpotlightCard>
 
-      {/* 4. TEACHER-ONLY PLATFORM SETTINGS */}
-      {profile.role === 'teacher' && (
+      {/* 4. TEACHER / ADMIN PLATFORM SETTINGS */}
+      {isManagerRole(profile.role) && (
         <SpotlightCard className="p-6 sm:p-7">
           <form onSubmit={handleSaveSiteSettings} className="space-y-5">
             <div className="flex items-center gap-3">

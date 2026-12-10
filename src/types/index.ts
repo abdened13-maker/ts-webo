@@ -1,4 +1,4 @@
-export type UserRole = 'teacher' | 'student';
+export type UserRole = 'student' | 'teacher' | 'admin';
 export type Language = 'ar' | 'en' | 'fr';
 export type ThemeMode = 'dark' | 'light';
 
