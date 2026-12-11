@@ -132,7 +132,6 @@ export const VoiceMessagePlayer: React.FC<VoiceMessagePlayerProps> = React.memo(
         if (audio.src !== playableUrl) {
           setActiveSrc(playableUrl);
           audio.src = playableUrl;
-          audio.load();
         }
         await audio.play();
         setIsPlaying(true);
@@ -162,7 +161,7 @@ export const VoiceMessagePlayer: React.FC<VoiceMessagePlayerProps> = React.memo(
         onClick={(e) => e.stopPropagation()}
         className={`flex items-center gap-3 rounded-2xl px-3 py-2 min-w-[195px] sm:min-w-[250px] max-w-full border transition-colors ${
           isOwn
-            ? 'bg-[#FFFFFF]/80 dark:bg-[#090909]/65 border-[#E6C200]/45 dark:border-[#F5D900]/35'
+            ? 'bg-slate-950/32 border-white/24 backdrop-blur-md'
             : 'bg-[#FFFFFF]/90 dark:bg-[#090909]/75 border-black/10 dark:border-white/10'
         }`}
       >
@@ -170,6 +169,7 @@ export const VoiceMessagePlayer: React.FC<VoiceMessagePlayerProps> = React.memo(
           ref={audioRef}
           src={activeSrc || undefined}
           preload="none"
+          playsInline
           onLoadedMetadata={(e) => {
             const d = e.currentTarget.duration;
             if (Number.isFinite(d) && d > 0) {
@@ -201,7 +201,7 @@ export const VoiceMessagePlayer: React.FC<VoiceMessagePlayerProps> = React.memo(
           aria-label={label}
           className={`min-h-[40px] min-w-[40px] h-10 w-10 rounded-full flex items-center justify-center shrink-0 transition-transform active:scale-95 cursor-pointer ${
             isOwn
-              ? 'bg-[#E6C200] dark:bg-[#F5D900] text-[#171717] dark:text-[#090909] shadow-xs'
+              ? 'bg-white text-blue-600 shadow-sm hover:bg-blue-50'
               : 'bg-[#E6C200]/18 dark:bg-[#F5D900]/18 text-[#171717] dark:text-[#F5D900] border border-[#E6C200]/45 dark:border-[#F5D900]/40 hover:bg-[#E6C200]/28'
           }`}
         >
@@ -216,9 +216,15 @@ export const VoiceMessagePlayer: React.FC<VoiceMessagePlayerProps> = React.memo(
 
         <div className="flex-1 min-w-0 flex flex-col gap-1">
           <div className="relative h-5 flex items-center">
-            <div className="w-full h-1.5 rounded-full bg-black/12 dark:bg-white/15 overflow-hidden">
+            <div
+              className={`w-full h-1.5 rounded-full overflow-hidden ${
+                isOwn ? 'bg-white/25' : 'bg-black/12 dark:bg-white/15'
+              }`}
+            >
               <div
-                className="h-full rounded-full bg-[#E6C200] dark:bg-[#F5D900] transition-[width] duration-75"
+                className={`h-full rounded-full transition-[width] duration-75 ${
+                  isOwn ? 'bg-white' : 'bg-[#E6C200] dark:bg-[#F5D900]'
+                }`}
                 style={{width: `${progressPct}%`}}
               />
             </div>
@@ -235,10 +241,14 @@ export const VoiceMessagePlayer: React.FC<VoiceMessagePlayerProps> = React.memo(
             />
           </div>
 
-          <div className="flex items-center justify-between text-[10px] font-mono text-[#777777] dark:text-[#A3A3A3] tabular-nums leading-none">
+          <div
+            className={`flex items-center justify-between text-[10px] font-mono tabular-nums leading-none ${
+              isOwn ? 'text-blue-50/90' : 'text-[#777777] dark:text-[#A3A3A3]'
+            }`}
+          >
             <span>{formatAudioSeconds(isPlaying || currentTime > 0 ? currentTime : duration)}</span>
             {duration > 0 && (isPlaying || currentTime > 0) && (
-              <span className="opacity-70">{formatAudioSeconds(duration)}</span>
+              <span className="opacity-75">{formatAudioSeconds(duration)}</span>
             )}
           </div>
         </div>

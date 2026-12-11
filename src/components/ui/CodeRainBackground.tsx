@@ -7,14 +7,16 @@ interface CodeRainBackgroundProps {
 }
 
 const CODE_TOKENS = [
+  'HTML',
+  'CSS',
+  'JS',
+  '{}',
   '<html>',
   '<div>',
   'const',
   '=>',
   'fetch()',
-  '{ }',
   '</>',
-  'CSS',
   'API',
   '01',
   'async',
@@ -23,26 +25,26 @@ const CODE_TOKENS = [
   'flex',
   'grid',
   'JSON',
-  'npm',
   'TS',
   'useState',
   '<script>',
-  'border',
   'export',
 ];
 
 const SYNTAX_PALETTE_DARK = [
-  '#F59E0B', // Warm Gold
-  '#10B981', // Emerald Green
   '#38BDF8', // Cyan
+  '#F59E0B', // Warm Gold
   '#A78BFA', // Soft Violet
+  '#10B981', // Emerald Green
+  '#FB7185', // Coral Rose
 ];
 
 const SYNTAX_PALETTE_LIGHT = [
-  '#B45309', // Muted Amber
-  '#047857', // Deep Emerald
   '#0369A1', // Deep Cyan
+  '#B45309', // Muted Amber
   '#6D28D9', // Deep Violet
+  '#047857', // Deep Emerald
+  '#BE123C', // Deep Coral
 ];
 
 interface RainDrop {

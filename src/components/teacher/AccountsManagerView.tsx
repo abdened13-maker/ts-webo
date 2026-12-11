@@ -12,6 +12,7 @@ import {
   Users,
   Eye,
   EyeOff,
+  RefreshCw,
 } from 'lucide-react';
 import type {Profile, UserRole} from '../../types';
 import type {TranslationDict} from '../../i18n/translations';
@@ -389,258 +390,279 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
         </div>
       </div>
 
-      {/* Mobile Cards (< md) */}
-      <div className="md:hidden space-y-3">
-        {filteredProfiles.map((user) => {
-          const isOnline = onlineUserIds.has(user.id);
-          const isSelf = user.id === currentUser.id;
-          return (
-            <div key={user.id} className="glass-card rounded-2xl p-4 space-y-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  {user.avatar_url ? (
-                    <img
-                      src={user.avatar_url}
-                      alt={user.display_name}
-                      referrerPolicy="no-referrer"
-                      className="h-10 w-10 rounded-full object-cover border border-black/10 dark:border-white/15 shrink-0"
-                    />
-                  ) : (
-                    <div className="h-10 w-10 rounded-full bg-[#E6C200]/18 dark:bg-[#F5D900]/16 text-[#171717] dark:text-[#F5D900] border border-[#E6C200]/45 dark:border-[#F5D900]/40 flex items-center justify-center text-xs font-bold shrink-0">
-                      {user.display_name.slice(0, 2).toUpperCase()}
-                    </div>
-                  )}
-                  <div className="min-w-0">
-                    <p className="font-semibold text-sm text-[#171717] dark:text-white truncate">
-                      {user.display_name}
-                    </p>
-                    <p className="text-xs font-mono text-[#777777] dark:text-[#A3A3A3] truncate">
-                      @{user.username}
-                    </p>
-                  </div>
-                </div>
-
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold shrink-0 ${
-                    user.is_active
-                      ? 'bg-green-500/15 text-green-700 dark:text-green-400'
-                      : 'bg-red-500/15 text-red-600 dark:text-red-400'
-                  }`}
-                >
-                  {user.is_active ? t.statusActive : t.statusDisabled}
-                </span>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-2 border-t border-black/8 dark:border-white/10">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-semibold ${
-                      isManagerRole(user.role)
-                        ? 'bg-[#E6C200]/18 dark:bg-[#F5D900]/16 text-[#171717] dark:text-[#F5D900]'
-                        : 'bg-black/5 dark:bg-white/10 text-[#777777] dark:text-[#A3A3A3]'
-                    }`}
-                  >
-                    {getRoleLabel(user.role, t)}
-                  </span>
-                  {user.section && (
-                    <span className="text-[#777777] dark:text-[#A3A3A3] font-medium">
-                      {user.section}
-                    </span>
-                  )}
-                  {isOnline && (
-                    <span className="inline-flex items-center gap-1 text-green-600 dark:text-green-400 font-semibold">
-                      <span className="h-2 w-2 rounded-full bg-green-500" />
-                      {t.onlineNow}
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-1">
-                  {(!isAdminRole(user.role) || callerIsAdmin) && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setResetTarget(user);
-                        setResetPasswordVal('');
-                      }}
-                      title={t.resetPassword}
-                      aria-label={t.resetPassword}
-                      className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-                    >
-                      <KeyRound className="h-4 w-4" />
-                    </button>
-                  )}
-                  {!isSelf && (!isAdminRole(user.role) || callerIsAdmin) && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => handleToggleStatus(user)}
-                        title={user.is_active ? t.disableAccount : t.enableAccount}
-                        aria-label={user.is_active ? t.disableAccount : t.enableAccount}
-                        className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-amber-500 hover:bg-amber-500/10 transition-colors"
-                      >
-                        {user.is_active ? (
-                          <Ban className="h-4 w-4" />
-                        ) : (
-                          <CheckCircle2 className="h-4 w-4 text-green-500" />
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteUser(user)}
-                        title={t.deleteAccount}
-                        aria-label={t.deleteAccount}
-                        className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-red-500 hover:bg-red-500/10 transition-colors"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Desktop Users Table (>= md) */}
-      <div className="hidden md:block glass-surface rounded-3xl overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-start border-collapse">
-            <thead>
-              <tr className="border-b border-black/10 dark:border-white/10 text-xs font-semibold text-[#777777] dark:text-[#A3A3A3]">
-                <th className="py-3.5 px-4 text-start">{t.displayName}</th>
-                <th className="py-3.5 px-4 text-start">{t.classSection}</th>
-                <th className="py-3.5 px-4 text-start">{t.accountRole}</th>
-                <th className="py-3.5 px-4 text-start">{t.onlineNow}</th>
-                <th className="py-3.5 px-4 text-end">{t.actions}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-black/8 dark:divide-white/10 text-sm">
-              {filteredProfiles.map((user) => {
-                const isOnline = onlineUserIds.has(user.id);
-                const isSelf = user.id === currentUser.id;
-                return (
-                  <tr
-                    key={user.id}
-                    className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors"
-                  >
-                    <td className="py-3 px-4">
-                      <div className="flex items-center gap-3">
-                        {user.avatar_url ? (
-                          <img
-                            src={user.avatar_url}
-                            alt={user.display_name}
-                            referrerPolicy="no-referrer"
-                            className="h-9 w-9 rounded-full object-cover border border-black/10 dark:border-white/15 shrink-0"
-                          />
-                        ) : (
-                          <div className="h-9 w-9 rounded-full bg-[#E6C200]/18 dark:bg-[#F5D900]/16 text-[#171717] dark:text-[#F5D900] border border-[#E6C200]/45 dark:border-[#F5D900]/40 flex items-center justify-center text-xs font-bold shrink-0">
-                            {user.display_name.slice(0, 2).toUpperCase()}
-                          </div>
-                        )}
-                        <div className="min-w-0">
-                          <p className="font-semibold text-[#171717] dark:text-white truncate">
-                            {user.display_name}
-                          </p>
-                          <p className="text-xs font-mono text-[#777777] dark:text-[#A3A3A3]">
-                            @{user.username}
-                          </p>
+      {filteredProfiles.length === 0 ? (
+        <div className="glass-surface rounded-3xl p-8 text-center space-y-3">
+          <div className="mx-auto h-12 w-12 rounded-2xl bg-[#F5D900]/14 border border-[#F5D900]/30 text-[#B89B00] dark:text-[#F5D900] flex items-center justify-center">
+            <Users className="h-5 w-5" />
+          </div>
+          <p className="text-sm font-semibold text-[#171717] dark:text-white">
+            {t.noAccountsFound}
+          </p>
+          <button
+            type="button"
+            onClick={() => void onRefreshProfiles()}
+            className="liquid-btn liquid-btn-glass min-h-[42px] inline-flex items-center gap-2 rounded-xl px-4 text-xs font-bold cursor-pointer"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            <span>{t.refreshList}</span>
+          </button>
+        </div>
+      ) : (
+        <>
+          {/* Mobile Cards (< md) */}
+          <div className="md:hidden space-y-3">
+            {filteredProfiles.map((user) => {
+              const isOnline = onlineUserIds.has(user.id);
+              const isSelf = user.id === currentUser.id;
+              return (
+                <div key={user.id} className="glass-card rounded-2xl p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {user.avatar_url ? (
+                        <img
+                          src={user.avatar_url}
+                          alt={user.display_name}
+                          referrerPolicy="no-referrer"
+                          className="h-10 w-10 rounded-full object-cover border border-black/10 dark:border-white/15 shrink-0"
+                        />
+                      ) : (
+                        <div className="h-10 w-10 rounded-full bg-[#E6C200]/18 dark:bg-[#F5D900]/16 text-[#171717] dark:text-[#F5D900] border border-[#E6C200]/45 dark:border-[#F5D900]/40 flex items-center justify-center text-xs font-bold shrink-0">
+                          {user.display_name.slice(0, 2).toUpperCase()}
                         </div>
+                      )}
+                      <div className="min-w-0">
+                        <p className="font-semibold text-sm text-[#171717] dark:text-white truncate">
+                          {user.display_name}
+                        </p>
+                        <p className="text-xs font-mono text-[#777777] dark:text-[#A3A3A3] truncate">
+                          @{user.username}
+                        </p>
                       </div>
-                    </td>
+                    </div>
 
-                    <td className="py-3 px-4 text-xs font-medium text-[#171717] dark:text-[#A3A3A3]">
-                      {user.section || '—'}
-                    </td>
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold shrink-0 ${
+                        user.is_active
+                          ? 'bg-green-500/15 text-green-700 dark:text-green-400'
+                          : 'bg-red-500/15 text-red-600 dark:text-red-400'
+                      }`}
+                    >
+                      {user.is_active ? t.statusActive : t.statusDisabled}
+                    </span>
+                  </div>
 
-                    <td className="py-3 px-4 text-xs font-semibold whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
-                        <span
-                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 ${
-                            isManagerRole(user.role)
-                              ? 'bg-[#E6C200]/18 dark:bg-[#F5D900]/16 text-[#171717] dark:text-[#F5D900]'
-                              : 'bg-black/5 dark:bg-white/10 text-[#777777] dark:text-[#A3A3A3]'
-                          }`}
-                        >
-                          {getRoleLabel(user.role, t)}
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-2 border-t border-black/8 dark:border-white/10">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-semibold ${
+                          isManagerRole(user.role)
+                            ? 'bg-[#E6C200]/18 dark:bg-[#F5D900]/16 text-[#171717] dark:text-[#F5D900]'
+                            : 'bg-black/5 dark:bg-white/10 text-[#777777] dark:text-[#A3A3A3]'
+                        }`}
+                      >
+                        {getRoleLabel(user.role, t)}
+                      </span>
+                      {user.section && (
+                        <span className="text-[#777777] dark:text-[#A3A3A3] font-medium">
+                          {user.section}
                         </span>
-                        <span
-                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 ${
-                            user.is_active
-                              ? 'bg-green-500/15 text-green-700 dark:text-green-400'
-                              : 'bg-red-500/15 text-red-600 dark:text-red-400'
-                          }`}
-                        >
-                          {user.is_active ? t.statusActive : t.statusDisabled}
-                        </span>
-                      </div>
-                    </td>
-
-                    <td className="py-3 px-4 text-xs font-mono tabular-nums whitespace-nowrap">
-                      {isOnline ? (
-                        <span className="inline-flex items-center gap-1.5 text-green-600 dark:text-green-400 font-semibold">
+                      )}
+                      {isOnline && (
+                        <span className="inline-flex items-center gap-1 text-green-600 dark:text-green-400 font-semibold">
                           <span className="h-2 w-2 rounded-full bg-green-500" />
                           {t.onlineNow}
                         </span>
-                      ) : (
-                        <span className="text-[#777777] dark:text-[#A3A3A3]">
-                          {new Date(user.last_seen).toLocaleString()}
-                        </span>
                       )}
-                    </td>
+                    </div>
 
-                    <td className="py-3 px-4">
-                      <div className="flex items-center justify-end gap-1">
-                        {(!isAdminRole(user.role) || callerIsAdmin) && (
+                    <div className="flex items-center gap-1">
+                      {(!isAdminRole(user.role) || callerIsAdmin) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setResetTarget(user);
+                            setResetPasswordVal('');
+                          }}
+                          title={t.resetPassword}
+                          aria-label={t.resetPassword}
+                          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+                        >
+                          <KeyRound className="h-4 w-4" />
+                        </button>
+                      )}
+                      {!isSelf && (!isAdminRole(user.role) || callerIsAdmin) && (
+                        <>
                           <button
                             type="button"
-                            onClick={() => {
-                              setResetTarget(user);
-                              setResetPasswordVal('');
-                            }}
-                            title={t.resetPassword}
-                            aria-label={t.resetPassword}
-                            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+                            onClick={() => handleToggleStatus(user)}
+                            title={user.is_active ? t.disableAccount : t.enableAccount}
+                            aria-label={user.is_active ? t.disableAccount : t.enableAccount}
+                            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-amber-500 hover:bg-amber-500/10 transition-colors"
                           >
-                            <KeyRound className="h-4 w-4" />
+                            {user.is_active ? (
+                              <Ban className="h-4 w-4" />
+                            ) : (
+                              <CheckCircle2 className="h-4 w-4 text-green-500" />
+                            )}
                           </button>
-                        )}
-                        {!isSelf && (!isAdminRole(user.role) || callerIsAdmin) && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => handleToggleStatus(user)}
-                              title={user.is_active ? t.disableAccount : t.enableAccount}
-                              aria-label={user.is_active ? t.disableAccount : t.enableAccount}
-                              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-amber-500 hover:bg-amber-500/10 transition-colors"
-                            >
-                              {user.is_active ? (
-                                <Ban className="h-4 w-4" />
-                              ) : (
-                                <CheckCircle2 className="h-4 w-4 text-green-500" />
-                              )}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteUser(user)}
-                              title={t.deleteAccount}
-                              aria-label={t.deleteAccount}
-                              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-red-500 hover:bg-red-500/10 transition-colors"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </td>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteUser(user)}
+                            title={t.deleteAccount}
+                            aria-label={t.deleteAccount}
+                            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-red-500 hover:bg-red-500/10 transition-colors"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop Users Table (>= md) */}
+          <div className="hidden md:block glass-surface rounded-3xl overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-start border-collapse">
+                <thead>
+                  <tr className="border-b border-black/10 dark:border-white/10 text-xs font-semibold text-[#777777] dark:text-[#A3A3A3]">
+                    <th className="py-3.5 px-4 text-start">{t.displayName}</th>
+                    <th className="py-3.5 px-4 text-start">{t.classSection}</th>
+                    <th className="py-3.5 px-4 text-start">{t.accountRole}</th>
+                    <th className="py-3.5 px-4 text-start">{t.onlineNow}</th>
+                    <th className="py-3.5 px-4 text-end">{t.actions}</th>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                </thead>
+                <tbody className="divide-y divide-black/8 dark:divide-white/10 text-sm">
+                  {filteredProfiles.map((user) => {
+                    const isOnline = onlineUserIds.has(user.id);
+                    const isSelf = user.id === currentUser.id;
+                    return (
+                      <tr
+                        key={user.id}
+                        className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors"
+                      >
+                        <td className="py-3 px-4">
+                          <div className="flex items-center gap-3">
+                            {user.avatar_url ? (
+                              <img
+                                src={user.avatar_url}
+                                alt={user.display_name}
+                                referrerPolicy="no-referrer"
+                                className="h-9 w-9 rounded-full object-cover border border-black/10 dark:border-white/15 shrink-0"
+                              />
+                            ) : (
+                              <div className="h-9 w-9 rounded-full bg-[#E6C200]/18 dark:bg-[#F5D900]/16 text-[#171717] dark:text-[#F5D900] border border-[#E6C200]/45 dark:border-[#F5D900]/40 flex items-center justify-center text-xs font-bold shrink-0">
+                                {user.display_name.slice(0, 2).toUpperCase()}
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <p className="font-semibold text-[#171717] dark:text-white truncate">
+                                {user.display_name}
+                              </p>
+                              <p className="text-xs font-mono text-[#777777] dark:text-[#A3A3A3]">
+                                @{user.username}
+                              </p>
+                            </div>
+                          </div>
+                        </td>
+
+                        <td className="py-3 px-4 text-xs font-medium text-[#171717] dark:text-[#A3A3A3]">
+                          {user.section || '—'}
+                        </td>
+
+                        <td className="py-3 px-4 text-xs font-semibold whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            <span
+                              className={`inline-flex items-center rounded-full px-2.5 py-0.5 ${
+                                isManagerRole(user.role)
+                                  ? 'bg-[#E6C200]/18 dark:bg-[#F5D900]/16 text-[#171717] dark:text-[#F5D900]'
+                                  : 'bg-black/5 dark:bg-white/10 text-[#777777] dark:text-[#A3A3A3]'
+                              }`}
+                            >
+                              {getRoleLabel(user.role, t)}
+                            </span>
+                            <span
+                              className={`inline-flex items-center rounded-full px-2.5 py-0.5 ${
+                                user.is_active
+                                  ? 'bg-green-500/15 text-green-700 dark:text-green-400'
+                                  : 'bg-red-500/15 text-red-600 dark:text-red-400'
+                              }`}
+                            >
+                              {user.is_active ? t.statusActive : t.statusDisabled}
+                            </span>
+                          </div>
+                        </td>
+
+                        <td className="py-3 px-4 text-xs font-mono tabular-nums whitespace-nowrap">
+                          {isOnline ? (
+                            <span className="inline-flex items-center gap-1.5 text-green-600 dark:text-green-400 font-semibold">
+                              <span className="h-2 w-2 rounded-full bg-green-500" />
+                              {t.onlineNow}
+                            </span>
+                          ) : (
+                            <span className="text-[#777777] dark:text-[#A3A3A3]">
+                              {new Date(user.last_seen).toLocaleString()}
+                            </span>
+                          )}
+                        </td>
+
+                        <td className="py-3 px-4">
+                          <div className="flex items-center justify-end gap-1">
+                            {(!isAdminRole(user.role) || callerIsAdmin) && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setResetTarget(user);
+                                  setResetPasswordVal('');
+                                }}
+                                title={t.resetPassword}
+                                aria-label={t.resetPassword}
+                                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+                              >
+                                <KeyRound className="h-4 w-4" />
+                              </button>
+                            )}
+                            {!isSelf && (!isAdminRole(user.role) || callerIsAdmin) && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleStatus(user)}
+                                  title={user.is_active ? t.disableAccount : t.enableAccount}
+                                  aria-label={user.is_active ? t.disableAccount : t.enableAccount}
+                                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-amber-500 hover:bg-amber-500/10 transition-colors"
+                                >
+                                  {user.is_active ? (
+                                    <Ban className="h-4 w-4" />
+                                  ) : (
+                                    <CheckCircle2 className="h-4 w-4 text-green-500" />
+                                  )}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteUser(user)}
+                                  title={t.deleteAccount}
+                                  aria-label={t.deleteAccount}
+                                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-red-500 hover:bg-red-500/10 transition-colors"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Create Account Modal */}
       <AnimatePresence>

@@ -32,7 +32,7 @@ import type {
 } from './types';
 import type {User as SupabaseUser} from '@supabase/supabase-js';
 import {translations} from './i18n/translations';
-import {isSupabaseConfigured, supabase} from './lib/supabase';
+import {isSupabaseConfigured, supabase, usernameToEmail} from './lib/supabase';
 import {isManagerRole} from './lib/roles';
 import {
   clearPersistedProfileSession,
@@ -87,6 +87,7 @@ const DEFAULT_SITE_SETTINGS: SiteSettings = {
 export default function App() {
   const [authLoading, setAuthLoading] = useState(true);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [authEmail, setAuthEmail] = useState<string | null>(null);
 
   const [language, setLanguage] = useState<Language>(() => {
     const saved = localStorage.getItem('tswebo_lang') as Language | null;
@@ -221,6 +222,7 @@ export default function App() {
 
   const resetWorkspaceState = useCallback(() => {
     setProfile(null);
+    setAuthEmail(null);
     setActiveTab('lessons');
     setFolders([]);
     setLessons([]);
@@ -277,10 +279,54 @@ export default function App() {
         if (lessonsRes.data) setLessons(lessonsRes.data as Lesson[]);
         if (gradesRes.data) setGrades(gradesRes.data as GradeRecord[]);
         if (annRes.data) setAnnouncements(annRes.data as Announcement[]);
-        if (profilesRes.data) setProfiles(profilesRes.data as Profile[]);
-        if (authorsRes.data && Array.isArray(authorsRes.data)) {
-          setChatAuthors(authorsRes.data as ChatAuthor[]);
-        } else if (profilesRes.data) {
+
+        if (profilesRes.error) {
+          console.warn(
+            '[TS Webo Data] Unable to query public.profiles directly (check RLS policies):',
+            profilesRes.error.message,
+          );
+        }
+
+        const fetchedAuthors =
+          authorsRes.data && Array.isArray(authorsRes.data)
+            ? (authorsRes.data as ChatAuthor[])
+            : [];
+
+        if (profilesRes.data && profilesRes.data.length > 0) {
+          const list = profilesRes.data as Profile[];
+          if (activeProf && !list.some((p) => p.id === activeProf.id)) {
+            setProfiles([activeProf, ...list]);
+          } else {
+            setProfiles(list);
+          }
+        } else if (fetchedAuthors.length > 0) {
+          // Graceful fallback so teacher accounts never see an empty Accounts view
+          const mappedFromAuthors: Profile[] = fetchedAuthors.map((a) => ({
+            id: a.id,
+            username: a.username || a.display_name || a.id.slice(0, 8),
+            display_name: a.display_name,
+            role: a.role,
+            section: a.section || '',
+            allowed_sections: a.role === 'student' ? [] : ['*'],
+            avatar_url: a.avatar_url || '',
+            cover_url: a.cover_url || '',
+            language: 'ar',
+            theme: 'dark',
+            is_active: true,
+            last_seen: new Date().toISOString(),
+            created_at: new Date().toISOString(),
+          }));
+          if (activeProf && !mappedFromAuthors.some((p) => p.id === activeProf.id)) {
+            mappedFromAuthors.unshift(activeProf);
+          }
+          setProfiles(mappedFromAuthors);
+        } else if (activeProf) {
+          setProfiles([activeProf]);
+        }
+
+        if (fetchedAuthors.length > 0) {
+          setChatAuthors(fetchedAuthors);
+        } else if (profilesRes.data && profilesRes.data.length > 0) {
           setChatAuthors(
             (profilesRes.data as Profile[]).map((p) => ({
               id: p.id,
@@ -292,6 +338,18 @@ export default function App() {
               section: p.section,
             })),
           );
+        } else if (activeProf) {
+          setChatAuthors([
+            {
+              id: activeProf.id,
+              username: activeProf.username,
+              display_name: activeProf.display_name,
+              role: activeProf.role,
+              avatar_url: activeProf.avatar_url,
+              cover_url: activeProf.cover_url,
+              section: activeProf.section,
+            },
+          ]);
         }
         if (siteRes.data) setSiteSettings(siteRes.data as SiteSettings);
 
@@ -421,6 +479,7 @@ export default function App() {
           }
 
           explicitLogoutRef.current = false;
+          setAuthEmail(activeUser?.email || usernameToEmail(typedProfile.username));
           savePersistedProfileSession(typedProfile);
 
           const hadActiveProfile = Boolean(profileRef.current);
@@ -1182,6 +1241,8 @@ export default function App() {
       {/* Main Content Area Floating Above Code Rain */}
       <div className="relative z-10 flex-1 md:ps-72 flex flex-col min-w-0">
         <TopNavbar
+          profile={profile}
+          userEmail={authEmail || usernameToEmail(profile.username)}
           notifications={notifications}
           unreadCount={unreadNotifs}
           language={language}
@@ -1195,6 +1256,8 @@ export default function App() {
             setActiveTab('settings');
             setScrollToNotifSettings(Boolean(scrollToNotifs));
           }}
+          onChangeLanguage={handleLanguageChange}
+          onLogout={handleLogout}
         />
 
         {/* Page Viewport with Smooth GPU Transitions & Safe Top/Bottom Clearance */}

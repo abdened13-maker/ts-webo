@@ -1,6 +1,6 @@
 {
   "name": "TS Webo",
   "description": "منصة تعليمية تفاعلية لطلاب تطوير الويب وأستاذهم — دروس، برمجيات، محرر أكواد حي، ودردشة فورية.",
-  "requestFramePermissions": ["camera"],
+  "requestFramePermissions": ["camera", "microphone"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

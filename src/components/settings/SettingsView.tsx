@@ -1084,12 +1084,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               type="button"
               disabled={loggingOut}
               onClick={handleLogoutClick}
-              className="liquid-btn liquid-btn-danger group/logout min-h-[46px] inline-flex items-center justify-center gap-2.5 rounded-2xl px-6 py-2.5 text-xs font-extrabold cursor-pointer disabled:opacity-50 whitespace-nowrap"
+              className="ios-liquid-glass-red-btn group/logout min-h-[46px] inline-flex items-center justify-center gap-2.5 rounded-2xl px-6 py-2.5 text-xs font-extrabold cursor-pointer disabled:opacity-50 whitespace-nowrap !text-[#DC2626] dark:!text-[#FF6B6B]"
             >
               {loggingOut ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <SignOutStudioIcon className="h-4 w-4 transition-transform duration-200 group-hover/logout:translate-x-0.5 rtl:group-hover/logout:-translate-x-0.5" />
+                <SignOutStudioIcon className="h-4 w-4 transition-transform duration-200 group-hover/logout:translate-x-0.5 rtl:group-hover/logout:-translate-x-0.5 drop-shadow-[0_0_8px_rgba(239,68,68,0.45)]" />
               )}
               <span>{t.logout}</span>
             </button>

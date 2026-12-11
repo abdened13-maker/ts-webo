@@ -133,7 +133,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         />
       </motion.div>
 
-      {/* Flagship iOS Dark Frosted Glass Login Card */}
+      {/* Flagship Dark iOS Liquid Glass Login Card */}
       <motion.div
         initial={prefersReducedMotion ? {opacity: 0} : {opacity: 0, y: 18, scale: 0.98}}
         animate={
@@ -152,21 +152,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         }
         className="relative z-10 w-full max-w-[416px] will-change-transform"
       >
-        <div
-          className="relative overflow-hidden rounded-[30px] border border-white/[0.14] backdrop-blur-2xl backdrop-saturate-150 p-6 sm:p-8 shadow-[0_32px_72px_-16px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.16)]"
-          style={{
-            background:
-              'linear-gradient(168deg, rgba(22, 26, 37, 0.74) 0%, rgba(12, 15, 22, 0.68) 55%, rgba(8, 10, 16, 0.78) 100%)',
-          }}
-        >
-          {/* Crisp iOS top specular rim highlight */}
+        <div className="ios-liquid-glass-login-card relative overflow-hidden p-6 sm:p-8">
+          {/* Crisp iOS top specular rim highlight & subtle liquid glass refraction sheen */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent"
+            className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/45 to-transparent"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_70%_at_50%_0%,rgba(255,255,255,0.08)_0%,rgba(245,217,0,0.03)_38%,transparent_72%)]"
           />
 
           {/* Existing Web D Ghazaouet emblem unchanged, with subtle GPU levitation */}
-          <div className="flex flex-col items-center text-center mb-6">
+          <div className="relative z-10 flex flex-col items-center text-center mb-6">
             <motion.div
               animate={
                 prefersReducedMotion || loginSuccess
@@ -195,7 +193,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           </div>
 
           {!isSupabaseConfigured && (
-            <div className="mb-5 rounded-2xl border border-amber-400/30 bg-amber-500/10 p-3.5 text-xs text-amber-200 space-y-2.5">
+            <div className="relative z-10 mb-5 rounded-2xl border border-amber-400/30 bg-amber-500/10 backdrop-blur-md p-3.5 text-xs text-amber-200 space-y-2.5">
               <div className="flex items-start gap-2.5">
                 <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
                 <p className="leading-relaxed">{t.supabaseMissingBanner}</p>
@@ -216,23 +214,23 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               role="alert"
               initial={prefersReducedMotion ? {opacity: 0} : {opacity: 0, y: -4}}
               animate={prefersReducedMotion ? {opacity: 1} : {opacity: 1, y: 0}}
-              className="mb-5 flex items-center gap-2.5 rounded-2xl border border-red-400/30 bg-red-500/12 px-4 py-3 text-sm text-red-200"
+              className="relative z-10 mb-5 flex items-center gap-2.5 rounded-2xl border border-red-400/35 bg-red-500/14 backdrop-blur-md px-4 py-3 text-sm text-red-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
             >
               <AlertTriangle className="h-4 w-4 text-red-400 shrink-0" />
               <span>{errorMsg}</span>
             </motion.div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="relative z-10 space-y-4">
             <div>
               <label
                 htmlFor="login-username"
-                className="block text-xs font-semibold text-white/75 mb-1.5 px-1"
+                className="block text-xs font-semibold text-white/80 mb-1.5 px-1"
               >
                 {t.username}
               </label>
               <div className="relative group">
-                <User className="pointer-events-none absolute top-1/2 -translate-y-1/2 start-3.5 h-4 w-4 text-white/45 group-focus-within:text-[#F5D900] transition-colors" />
+                <User className="pointer-events-none absolute top-1/2 -translate-y-1/2 start-3.5 z-10 h-4 w-4 text-white/45 group-focus-within:text-[#F5D900] transition-colors" />
                 <input
                   id="login-username"
                   type="text"
@@ -243,7 +241,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder={t.usernamePlaceholder}
-                  className="w-full min-h-[48px] rounded-2xl bg-[#07090D]/70 border border-white/[0.12] ps-10 pe-4 text-base sm:text-[15px] text-white placeholder:text-white/35 font-mono shadow-[inset_0_1px_2px_rgba(0,0,0,0.45)] transition-all duration-200 focus:bg-[#0A0D13]/90 focus:border-[#F5D900]/80 focus:outline-none focus:ring-[3px] focus:ring-[#F5D900]/20 disabled:opacity-65"
+                  className="ios-liquid-glass-input w-full min-h-[48px] rounded-2xl ps-10 pe-4 text-base sm:text-[15px] text-white placeholder:text-white/40 font-mono disabled:opacity-65"
                 />
               </div>
             </div>
@@ -251,12 +249,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <div>
               <label
                 htmlFor="login-password"
-                className="block text-xs font-semibold text-white/75 mb-1.5 px-1"
+                className="block text-xs font-semibold text-white/80 mb-1.5 px-1"
               >
                 {t.password}
               </label>
               <div className="relative group">
-                <Lock className="pointer-events-none absolute top-1/2 -translate-y-1/2 start-3.5 h-4 w-4 text-white/45 group-focus-within:text-[#F5D900] transition-colors" />
+                <Lock className="pointer-events-none absolute top-1/2 -translate-y-1/2 start-3.5 z-10 h-4 w-4 text-white/45 group-focus-within:text-[#F5D900] transition-colors" />
                 <input
                   id="login-password"
                   type={showPassword ? 'text' : 'password'}
@@ -267,13 +265,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={t.passwordPlaceholder}
-                  className="w-full min-h-[48px] rounded-2xl bg-[#07090D]/70 border border-white/[0.12] ps-10 pe-12 text-base sm:text-[15px] text-white placeholder:text-white/35 shadow-[inset_0_1px_2px_rgba(0,0,0,0.45)] transition-all duration-200 focus:bg-[#0A0D13]/90 focus:border-[#F5D900]/80 focus:outline-none focus:ring-[3px] focus:ring-[#F5D900]/20 disabled:opacity-65"
+                  className="ios-liquid-glass-input w-full min-h-[48px] rounded-2xl ps-10 pe-12 text-base sm:text-[15px] text-white placeholder:text-white/40 disabled:opacity-65"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
                   aria-label={showPassword ? t.hidePassword : t.showPassword}
-                  className="absolute top-1/2 -translate-y-1/2 end-1.5 min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-white/50 hover:text-white hover:bg-white/[0.08] active:scale-95 transition-all cursor-pointer"
+                  className="absolute top-1/2 -translate-y-1/2 end-1.5 min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-white/50 hover:text-white hover:bg-white/[0.1] active:scale-95 transition-[transform,opacity,background-color,color] duration-150 cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -284,22 +282,22 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <motion.button
               type="submit"
               disabled={loading || loginSuccess}
-              whileTap={prefersReducedMotion ? undefined : {scale: 0.975}}
+              whileTap={prefersReducedMotion ? undefined : {scale: 0.95}}
               transition={{type: 'spring', stiffness: 460, damping: 28}}
-              className="mt-2 w-full min-h-[52px] rounded-2xl bg-gradient-to-b from-[#FFE033] to-[#F5C600] text-[#090B10] border border-[#FFF28A]/60 font-bold text-[15px] shadow-[0_14px_32px_-10px_rgba(245,217,0,0.48),inset_0_1px_0_rgba(255,255,255,0.65)] hover:brightness-105 flex items-center justify-center gap-2.5 cursor-pointer transition-[filter,box-shadow,opacity] duration-150 disabled:opacity-75 disabled:cursor-not-allowed will-change-transform"
+              className="ios-liquid-glass-gold-cta ext-btn-sheen mt-2 w-full min-h-[52px] rounded-2xl text-[#090B10] font-extrabold text-[15px] flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed"
             >
               {loginSuccess ? (
-                <span className="inline-flex items-center gap-2">
+                <span className="relative z-10 inline-flex items-center gap-2">
                   <Check className="h-4 w-4 stroke-[2.5]" />
                   <span>{t.signIn}</span>
                 </span>
               ) : loading ? (
-                <span className="inline-flex items-center gap-2">
+                <span className="relative z-10 inline-flex items-center gap-2">
                   <Loader2 className="h-4 w-4 animate-spin" />
                   <span>{t.signingIn}</span>
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-2">
+                <span className="relative z-10 inline-flex items-center gap-2">
                   <span>{t.signIn}</span>
                   <ArrowRight className="h-4 w-4 rtl:rotate-180" />
                 </span>

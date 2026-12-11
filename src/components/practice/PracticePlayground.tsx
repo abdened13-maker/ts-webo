@@ -1,406 +1,53 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import Editor, {type BeforeMount, type OnMount} from '@monaco-editor/react';
-import {AnimatePresence, motion} from 'motion/react';
+import {AnimatePresence, motion, useReducedMotion} from 'motion/react';
 import {
-  Play,
-  RotateCcw,
-  Maximize2,
-  Minimize2,
-  Download,
-  BookmarkPlus,
-  FolderCode,
-  Trash2,
-  Code2,
-  Eye,
-  Columns2,
-  Terminal,
-  Sparkles,
-  Wand2,
-  Smartphone,
-  Monitor,
-  ChevronDown,
-  ChevronUp,
-  Save,
-  X,
   AlertCircle,
   AlertTriangle,
-  Info,
-  Zap,
+  BookmarkPlus,
+  ChevronDown,
+  ChevronUp,
   ClipboardPaste,
+  Code2,
+  Columns2,
+  Download,
+  Eye,
+  FolderCode,
+  Info,
+  Play,
+  RotateCcw,
+  Rows2,
+  Save,
+  Sparkles,
+  Terminal,
+  Trash2,
+  Wand2,
+  X,
+  Zap,
 } from 'lucide-react';
 import type {CodeSnippet, ThemeMode} from '../../types';
 import type {TranslationDict} from '../../i18n/translations';
 import {isSupabaseConfigured, supabase} from '../../lib/supabase';
-
-const DEFAULT_HTML = `<main class="studio-card">
-  <span class="badge">TS WEBO · HIGHFIELD LAB</span>
-  <h1>Build &amp; Preview Live</h1>
-  <p>Edit HTML, CSS, and JS in real time or inspect logs in the console drawer below.</p>
-  <button id="counterBtn" type="button">Clicked 0 times</button>
-</main>`;
-
-const DEFAULT_CSS = `:root {
-  color-scheme: dark;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  padding: 1.5rem;
-  display: grid;
-  place-items: center;
-  background: radial-gradient(circle at top right, rgba(245, 217, 0, 0.14), transparent 48%),
-    #090909;
-  color: #ffffff;
-  font-family: system-ui, -apple-system, sans-serif;
-}
-
-.studio-card {
-  width: min(100%, 420px);
-  padding: 2rem;
-  border-radius: 1.5rem;
-  border: 1px solid rgba(245, 217, 0, 0.35);
-  background: #171717;
-  box-shadow: 0 24px 48px -18px rgba(0, 0, 0, 0.6);
-  text-align: center;
-}
-
-.badge {
-  display: inline-block;
-  padding: 0.3rem 0.75rem;
-  border-radius: 999px;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #f5d900;
-  background: rgba(245, 217, 0, 0.14);
-  border: 1px solid rgba(245, 217, 0, 0.35);
-}
-
-h1 {
-  margin: 1rem 0 0.5rem;
-  font-size: 1.5rem;
-}
-
-p {
-  margin: 0;
-  color: #a3a3a3;
-  font-size: 0.92rem;
-  line-height: 1.6;
-}
-
-button {
-  margin-top: 1.25rem;
-  padding: 0.75rem 1.4rem;
-  border: 0;
-  border-radius: 0.875rem;
-  background: #f5d900;
-  color: #090909;
-  font-weight: 700;
-  cursor: pointer;
-  transition: transform 150ms ease, box-shadow 150ms ease;
-}
-
-button:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 10px 24px -8px rgba(245, 217, 0, 0.45);
-}`;
-
-const DEFAULT_JS = `let count = 0;
-const btn = document.getElementById('counterBtn');
-
-console.log('Highfield Playground ready');
-
-btn?.addEventListener('click', () => {
-  count += 1;
-  btn.textContent = \`Clicked \${count} times\`;
-  console.log('Button clicked:', { count });
-});`;
-
-interface StarterTemplate {
-  id: string;
-  key: 'templateGlassCard' | 'templateCounter' | 'templateTodo';
-  html: string;
-  css: string;
-  js: string;
-}
-
-const STARTER_TEMPLATES: StarterTemplate[] = [
-  {
-    id: 'glass-card',
-    key: 'templateGlassCard',
-    html: `<section class="profile-glass">
-  <div class="avatar">TW</div>
-  <h2>Highfield UI Card</h2>
-  <p class="role">Frontend Developer · TS Webo</p>
-  <div class="stats">
-    <div><strong>24</strong><span>Labs</span></div>
-    <div><strong>98%</strong><span>Score</span></div>
-    <div><strong>JS</strong><span>Track</span></div>
-  </div>
-  <button id="glowToggle" type="button">Toggle Accent Glow</button>
-</section>`,
-    css: `* { box-sizing: border-box; }
-body {
-  margin: 0;
-  min-height: 100vh;
-  padding: 1.5rem;
-  display: grid;
-  place-items: center;
-  background: #090909;
-  color: #ffffff;
-  font-family: system-ui, sans-serif;
-}
-.profile-glass {
-  width: min(100%, 360px);
-  padding: 1.75rem;
-  border-radius: 1.5rem;
-  background: #171717;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  text-align: center;
-  transition: box-shadow 220ms ease, border-color 220ms ease;
-}
-.profile-glass.glow {
-  border-color: rgba(245, 217, 0, 0.75);
-  box-shadow: 0 0 36px -6px rgba(245, 217, 0, 0.4);
-}
-.avatar {
-  width: 60px;
-  height: 60px;
-  margin: 0 auto 1rem;
-  border-radius: 1rem;
-  display: grid;
-  place-items: center;
-  font-weight: 800;
-  background: #f5d900;
-  color: #090909;
-}
-.role { color: #a3a3a3; font-size: 0.875rem; margin-top: 0.25rem; }
-.stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.5rem;
-  margin: 1.25rem 0;
-  padding: 0.75rem;
-  border-radius: 1rem;
-  background: rgba(255, 255, 255, 0.04);
-}
-.stats strong { display: block; color: #f5d900; }
-.stats span { font-size: 0.75rem; color: #a3a3a3; }
-button {
-  width: 100%;
-  padding: 0.75rem 1rem;
-  border: 0;
-  border-radius: 0.875rem;
-  background: #f5d900;
-  color: #090909;
-  font-weight: 700;
-  cursor: pointer;
-}`,
-    js: `const card = document.querySelector('.profile-glass');
-const btn = document.getElementById('glowToggle');
-btn?.addEventListener('click', () => {
-  const active = card?.classList.toggle('glow');
-  console.log('Glow state:', active);
-});`,
-  },
-  {
-    id: 'interactive-counter',
-    key: 'templateCounter',
-    html: `<div class="counter-box">
-  <span class="label">STATE COUNTER</span>
-  <div id="value" class="value">0</div>
-  <div class="actions">
-    <button id="decBtn" type="button">-1</button>
-    <button id="resetBtn" type="button" class="muted">Reset</button>
-    <button id="incBtn" type="button">+1</button>
-  </div>
-</div>`,
-    css: `* { box-sizing: border-box; }
-body {
-  margin: 0;
-  min-height: 100vh;
-  padding: 1.5rem;
-  display: grid;
-  place-items: center;
-  background: #090909;
-  color: #ffffff;
-  font-family: system-ui, sans-serif;
-}
-.counter-box {
-  width: min(100%, 340px);
-  padding: 2rem;
-  border-radius: 1.5rem;
-  background: #171717;
-  border: 1px solid rgba(245, 217, 0, 0.3);
-  text-align: center;
-}
-.label {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  color: #a3a3a3;
-}
-.value {
-  font-size: 4rem;
-  font-weight: 800;
-  margin: 0.75rem 0 1.25rem;
-  color: #f5d900;
-  font-variant-numeric: tabular-nums;
-}
-.actions {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.5rem;
-}
-button {
-  padding: 0.7rem;
-  border: 0;
-  border-radius: 0.75rem;
-  font-weight: 700;
-  cursor: pointer;
-  background: #f5d900;
-  color: #090909;
-}
-button.muted {
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
-}`,
-    js: `let count = 0;
-const el = document.getElementById('value');
-const render = () => {
-  if (el) el.textContent = String(count);
-};
-document.getElementById('incBtn')?.addEventListener('click', () => {
-  count += 1;
-  render();
-  console.log('Incremented ->', count);
-});
-document.getElementById('decBtn')?.addEventListener('click', () => {
-  count -= 1;
-  render();
-  console.log('Decremented ->', count);
-});
-document.getElementById('resetBtn')?.addEventListener('click', () => {
-  count = 0;
-  render();
-  console.info('Counter reset');
-});`,
-  },
-  {
-    id: 'dom-todo',
-    key: 'templateTodo',
-    html: `<main class="todo-app">
-  <h2>DOM Task Board</h2>
-  <form id="todoForm">
-    <input id="todoInput" type="text" placeholder="Add a web dev task..." required />
-    <button type="submit">Add</button>
-  </form>
-  <ul id="todoList"></ul>
-</main>`,
-    css: `* { box-sizing: border-box; }
-body {
-  margin: 0;
-  min-height: 100vh;
-  padding: 1.5rem;
-  display: grid;
-  place-items: center;
-  background: #090909;
-  color: #ffffff;
-  font-family: system-ui, sans-serif;
-}
-.todo-app {
-  width: min(100%, 400px);
-  padding: 1.5rem;
-  border-radius: 1.5rem;
-  background: #171717;
-  border: 1px solid rgba(245, 217, 0, 0.3);
-}
-h2 { margin: 0 0 1rem; font-size: 1.2rem; }
-form { display: flex; gap: 0.5rem; }
-input {
-  flex: 1;
-  min-width: 0;
-  padding: 0.65rem 0.85rem;
-  border-radius: 0.75rem;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  background: #090909;
-  color: #ffffff;
-}
-button {
-  padding: 0.65rem 1rem;
-  border: 0;
-  border-radius: 0.75rem;
-  background: #f5d900;
-  color: #090909;
-  font-weight: 700;
-  cursor: pointer;
-}
-ul {
-  list-style: none;
-  padding: 0;
-  margin: 1rem 0 0;
-  display: grid;
-  gap: 0.5rem;
-}
-li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.65rem 0.85rem;
-  border-radius: 0.75rem;
-  background: rgba(255, 255, 255, 0.04);
-  font-size: 0.9rem;
-}
-li.done span {
-  text-decoration: line-through;
-  color: #777777;
-}`,
-    js: `const form = document.getElementById('todoForm');
-const input = document.getElementById('todoInput');
-const list = document.getElementById('todoList');
-
-const addTask = (text) => {
-  const li = document.createElement('li');
-  const label = document.createElement('span');
-  label.textContent = text;
-  label.style.cursor = 'pointer';
-  label.addEventListener('click', () => li.classList.toggle('done'));
-
-  const del = document.createElement('button');
-  del.textContent = '×';
-  del.type = 'button';
-  del.style.padding = '0.2rem 0.55rem';
-  del.addEventListener('click', () => li.remove());
-
-  li.append(label, del);
-  list?.appendChild(li);
-};
-
-['Build responsive layout', 'Test console logger'].forEach(addTask);
-
-form?.addEventListener('submit', (e) => {
-  e.preventDefault();
-  const value = input?.value.trim();
-  if (!value) return;
-  addTask(value);
-  console.log('Added task:', value);
-  input.value = '';
-});`,
-  },
-];
-
-export interface ConsoleEntry {
-  id: string;
-  level: 'log' | 'info' | 'warn' | 'error';
-  message: string;
-  timestamp: string;
-}
+import {MobileCodeEditor} from './MobileCodeEditor';
+import {PreviewStage} from './PreviewStage';
+import {
+  buildPlaygroundSrcDoc,
+  type ConsoleEntry,
+  DEFAULT_CSS,
+  DEFAULT_HTML,
+  DEFAULT_JS,
+  type DeviceOrientation,
+  type DevicePreset,
+  type EditorTab,
+  formatSimpleCssOrJs,
+  formatSimpleHtml,
+  type PreviewZoom,
+  smartSplitHtmlDocument,
+  STARTER_TEMPLATES,
+  stripLegacyPlaygroundBadge,
+  type StarterTemplate,
+  type StudioLayoutMode,
+} from './playgroundUtils';
 
 interface PracticePlaygroundProps {
   userId: string;
@@ -413,102 +60,6 @@ interface PracticePlaygroundProps {
   onConsumeExternalSnippet?: () => void;
 }
 
-type EditorTab = 'html' | 'css' | 'js';
-type ViewMode = 'code' | 'split' | 'preview';
-type PreviewViewport = 'full' | 'mobile';
-
-const CONSOLE_BRIDGE_SCRIPT = `<script>
-(function(){
-  if (window.__tsweboConsoleHooked) return;
-  window.__tsweboConsoleHooked = true;
-  function formatArg(val) {
-    if (val instanceof Error) return val.stack || val.message;
-    if (typeof val === 'string') return val;
-    if (typeof val === 'undefined') return 'undefined';
-    try { return JSON.stringify(val, null, 2); } catch (_) { return String(val); }
-  }
-  function send(level, args) {
-    try {
-      window.parent.postMessage({
-        source: 'tswebo-playground',
-        level: level,
-        message: Array.prototype.slice.call(args).map(formatArg).join(' ')
-      }, '*');
-    } catch (_) {}
-  }
-  ['log', 'info', 'warn', 'error'].forEach(function(fn) {
-    var orig = console[fn];
-    console[fn] = function() {
-      send(fn, arguments);
-      if (orig) orig.apply(console, arguments);
-    };
-  });
-  window.addEventListener('error', function(e) {
-    send('error', [e.message + (e.lineno ? ' (line ' + e.lineno + ')' : '')]);
-  });
-  window.addEventListener('unhandledrejection', function(e) {
-    send('error', ['Unhandled Promise Rejection: ' + formatArg(e.reason)]);
-  });
-})();
-</script>`;
-
-function formatSimpleHtml(raw: string): string {
-  const voidTags = new Set([
-    'area',
-    'base',
-    'br',
-    'col',
-    'embed',
-    'hr',
-    'img',
-    'input',
-    'link',
-    'meta',
-    'param',
-    'source',
-    'track',
-    'wbr',
-  ]);
-  const tokens = raw.replace(/>\s+</g, '><').replace(/</g, '\n<').replace(/>/g, '>\n').split('\n');
-  let indent = 0;
-  const lines: string[] = [];
-  for (const token of tokens) {
-    const trimmed = token.trim();
-    if (!trimmed) continue;
-    if (/^<\/[^>]+>$/.test(trimmed)) {
-      indent = Math.max(0, indent - 1);
-      lines.push(`${'  '.repeat(indent)}${trimmed}`);
-    } else if (/^<[^!?/][^>]*>$/.test(trimmed)) {
-      const tagName = trimmed.match(/^<([a-zA-Z0-9-]+)/)?.[1]?.toLowerCase() || '';
-      const selfClosing = trimmed.endsWith('/>') || voidTags.has(tagName);
-      lines.push(`${'  '.repeat(indent)}${trimmed}`);
-      if (!selfClosing) indent += 1;
-    } else {
-      lines.push(`${'  '.repeat(indent)}${trimmed}`);
-    }
-  }
-  return lines.join('\n');
-}
-
-function formatSimpleCssOrJs(raw: string): string {
-  const normalized = raw
-    .replace(/\r\n/g, '\n')
-    .replace(/\{\s*/g, ' {\n')
-    .replace(/\s*\}/g, '\n}\n')
-    .replace(/;\s*(?=[^\n}])/g, ';\n');
-  const rawLines = normalized.split('\n');
-  let indent = 0;
-  const output: string[] = [];
-  for (const rawLine of rawLines) {
-    const line = rawLine.trim();
-    if (!line) continue;
-    if (line.startsWith('}')) indent = Math.max(0, indent - 1);
-    output.push(`${'  '.repeat(indent)}${line}`);
-    if (line.endsWith('{')) indent += 1;
-  }
-  return output.join('\n').replace(/\n\}\n(?=[a-zA-Z.#[:@])/g, '\n}\n\n');
-}
-
 export const PracticePlayground: React.FC<PracticePlaygroundProps> = ({
   userId,
   theme,
@@ -519,13 +70,17 @@ export const PracticePlayground: React.FC<PracticePlaygroundProps> = ({
   externalSnippet,
   onConsumeExternalSnippet,
 }) => {
+  const prefersReducedMotion = useReducedMotion();
   const storageKey = `tswebo_snippets_${userId}`;
   const draftKey = `tswebo_draft_${userId}`;
 
   const [html, setHtml] = useState<string>(() => {
     try {
       const saved = localStorage.getItem(draftKey);
-      if (saved) return String(JSON.parse(saved).html ?? DEFAULT_HTML);
+      if (saved) {
+        const raw = String(JSON.parse(saved).html ?? DEFAULT_HTML);
+        return stripLegacyPlaygroundBadge(raw) || DEFAULT_HTML;
+      }
     } catch {
       // ignore storage errors
     }
@@ -543,7 +98,10 @@ export const PracticePlayground: React.FC<PracticePlaygroundProps> = ({
   const [js, setJs] = useState<string>(() => {
     try {
       const saved = localStorage.getItem(draftKey);
-      if (saved) return String(JSON.parse(saved).js ?? DEFAULT_JS);
+      if (saved) {
+        const rawJs = String(JSON.parse(saved).js ?? DEFAULT_JS);
+        return rawJs.replace(/Highfield Playground ready/g, 'TS Webo Studio ready');
+      }
     } catch {
       // ignore
     }
@@ -551,11 +109,14 @@ export const PracticePlayground: React.FC<PracticePlaygroundProps> = ({
   });
 
   const [activeTab, setActiveTab] = useState<EditorTab>('html');
-  const [viewMode, setViewMode] = useState<ViewMode>(() =>
-    typeof window !== 'undefined' && window.innerWidth < 768 ? 'code' : 'split',
-  );
+  // Signature Stacked Studio layout (Top Preview + Bottom Editor) on both Desktop & Mobile
+  const [layoutMode, setLayoutMode] = useState<StudioLayoutMode>('stacked');
   const [autoRun, setAutoRun] = useState(true);
-  const [previewViewport, setPreviewViewport] = useState<PreviewViewport>('full');
+  const [devicePreset, setDevicePreset] = useState<DevicePreset>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 768 ? 'phone' : 'desktop',
+  );
+  const [orientation, setOrientation] = useState<DeviceOrientation>('portrait');
+  const [zoom, setZoom] = useState<PreviewZoom>('fit');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [compiledDoc, setCompiledDoc] = useState('');
 
@@ -592,14 +153,16 @@ export const PracticePlayground: React.FC<PracticePlaygroundProps> = ({
   const [consoleLogs, setConsoleLogs] = useState<ConsoleEntry[]>([]);
   const runCounterRef = useRef(0);
 
-  // Mobile touch-editor & soft-keyboard viewport awareness
   const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth < 768 : false,
   );
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
+
   const mobileTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const mobileSelectionRef = useRef<{start: number; end: number} | null>(null);
   const desktopEditorRef = useRef<Parameters<OnMount>[0] | null>(null);
+  const snippetInputRef = useRef<HTMLInputElement | null>(null);
+
   const latestCodeRef = useRef({html, css, js});
   latestCodeRef.current = {html, css, js};
   const activeTabRef = useRef<EditorTab>(activeTab);
@@ -703,63 +266,10 @@ export const PracticePlayground: React.FC<PracticePlaygroundProps> = ({
     return () => window.removeEventListener('message', onMessage);
   }, []);
 
-  // Build sandboxed srcDoc with guaranteed viewport meta tag, referrer policy, isolation base CSS & console interceptor
-  const buildDocument = useCallback((h: string, c: string, j: string, runTag?: number) => {
-    const hasFullHtml = /<html[\s>]/i.test(h) || /<!doctype/i.test(h);
-    const hasViewport = /<meta[^>]+name=["']viewport["']/i.test(h);
-    const viewportMeta = '<meta name="viewport" content="width=device-width, initial-scale=1.0" />';
-    const referrerMeta = '<meta name="referrer" content="no-referrer" />';
-    const isolationBaseCss = `<style data-tswebo-isolation="true">
-html, body { max-width: 100%; overflow-x: auto; box-sizing: border-box; }
-img, video, canvas, svg { max-width: 100%; height: auto; }
-</style>`;
-
-    const userJsBlock = `<script>
-try {
-${j}
-} catch (err) {
-  console.error(err);
-}
-</script>`;
-
-    if (hasFullHtml) {
-      let doc = h;
-      const headInject = `${!hasViewport ? `${viewportMeta}\n` : ''}${referrerMeta}\n${CONSOLE_BRIDGE_SCRIPT}\n${isolationBaseCss}\n<style>${c}</style>`;
-      if (/<head[^>]*>/i.test(doc)) {
-        doc = doc.replace(/<head([^>]*)>/i, `<head$1>\n${headInject}`);
-      } else {
-        doc = doc.replace(/<html([^>]*)>/i, `<html$1>\n<head>${headInject}</head>`);
-      }
-      if (/<\/body>/i.test(doc)) {
-        doc = doc.replace(/<\/body>/i, `${userJsBlock}\n</body>`);
-      } else {
-        doc = `${doc}\n${userJsBlock}`;
-      }
-      return `${doc}\n<!-- run:${runTag ?? 0} -->`;
-    }
-
-    return `<!doctype html>
-<html>
-<head>
-<meta charset="utf-8" />
-${viewportMeta}
-${referrerMeta}
-${CONSOLE_BRIDGE_SCRIPT}
-${isolationBaseCss}
-<style>${c}</style>
-</head>
-<body>
-${h}
-${userJsBlock}
-</body>
-</html>
-<!-- run:${runTag ?? 0} -->`;
-  }, []);
-
   // Initial mount compile
   useEffect(() => {
     runCounterRef.current += 1;
-    setCompiledDoc(buildDocument(html, css, js, runCounterRef.current));
+    setCompiledDoc(buildPlaygroundSrcDoc(html, css, js, runCounterRef.current));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -773,27 +283,28 @@ ${userJsBlock}
     if (!autoRun) return;
     const timer = setTimeout(() => {
       runCounterRef.current += 1;
-      setCompiledDoc(buildDocument(html, css, js, runCounterRef.current));
+      setCompiledDoc(buildPlaygroundSrcDoc(html, css, js, runCounterRef.current));
     }, 320);
     return () => clearTimeout(timer);
-  }, [html, css, js, autoRun, buildDocument, draftKey]);
+  }, [html, css, js, autoRun, draftKey]);
 
   const runNow = useCallback(() => {
     setConsoleLogs([]);
     runCounterRef.current += 1;
     const {html: curHtml, css: curCss, js: curJs} = latestCodeRef.current;
-    setCompiledDoc(buildDocument(curHtml, curCss, curJs, runCounterRef.current));
-  }, [buildDocument]);
+    setCompiledDoc(buildPlaygroundSrcDoc(curHtml, curCss, curJs, runCounterRef.current));
+  }, []);
 
   const flushPreviewImmediately = useCallback(
     (nextHtml: string, nextCss: string, nextJs: string) => {
       runCounterRef.current += 1;
-      setCompiledDoc(buildDocument(nextHtml, nextCss, nextJs, runCounterRef.current));
+      setCompiledDoc(buildPlaygroundSrcDoc(nextHtml, nextCss, nextJs, runCounterRef.current));
     },
-    [buildDocument],
+    [],
   );
 
-  const handlePasteAndRun = useCallback(async () => {
+  // Smart Paste: auto-detects and splits full HTML documents into HTML / CSS / JS tabs
+  const handleSmartPaste = useCallback(async () => {
     if (
       typeof navigator === 'undefined' ||
       !navigator.clipboard ||
@@ -821,13 +332,29 @@ ${userJsBlock}
         return;
       }
 
+      const splitResult = smartSplitHtmlDocument(pasted);
+      if (splitResult.didSplitFullDocument) {
+        setHtml(splitResult.html);
+        setCss(splitResult.css);
+        setJs(splitResult.js);
+        setActiveTab('html');
+        latestCodeRef.current = {
+          html: splitResult.html,
+          css: splitResult.css,
+          js: splitResult.js,
+        };
+        setConsoleLogs([]);
+        flushPreviewImmediately(splitResult.html, splitResult.css, splitResult.js);
+        onNotify('success', t.smartPastedSplit);
+        return;
+      }
+
       let nextHtml = latestCodeRef.current.html;
       let nextCss = latestCodeRef.current.css;
       let nextJs = latestCodeRef.current.js;
 
       const applyInsertion = (current: string, defaultTemplate: string): string => {
-        const isFullDoc = /<html[\s>]|<!doctype/i.test(pasted);
-        if (isFullDoc || !current.trim() || current.trim() === defaultTemplate.trim()) {
+        if (!current.trim() || current.trim() === defaultTemplate.trim()) {
           return pasted;
         }
         const sel = mobileSelectionRef.current;
@@ -844,21 +371,15 @@ ${userJsBlock}
         const current = model.getValue();
         const defaultTpl =
           activeTab === 'html' ? DEFAULT_HTML : activeTab === 'css' ? DEFAULT_CSS : DEFAULT_JS;
-        const isFullDoc = /<html[\s>]|<!doctype/i.test(pasted);
-        const shouldReplaceAll =
-          isFullDoc || !current.trim() || current.trim() === defaultTpl.trim();
+        const shouldReplaceAll = !current.trim() || current.trim() === defaultTpl.trim();
         const targetRange = shouldReplaceAll
           ? model.getFullModelRange()
           : editor.getSelection() || model.getFullModelRange();
 
         editor.focus();
         editor.pushUndoStop();
-        editor.executeEdits('tswebo-desktop-paste', [
-          {
-            range: targetRange,
-            text: pasted,
-            forceMoveMarkers: true,
-          },
+        editor.executeEdits('tswebo-smart-paste', [
+          {range: targetRange, text: pasted, forceMoveMarkers: true},
         ]);
         editor.pushUndoStop();
 
@@ -889,10 +410,6 @@ ${userJsBlock}
       latestCodeRef.current = {html: nextHtml, css: nextCss, js: nextJs};
       setConsoleLogs([]);
       flushPreviewImmediately(nextHtml, nextCss, nextJs);
-
-      if (isMobileViewport && viewMode === 'code') {
-        setViewMode('preview');
-      }
       onNotify('success', t.pastedAndUpdated);
     } catch {
       if (isMobileViewport) {
@@ -909,7 +426,7 @@ ${userJsBlock}
     onNotify,
     t.pastePermissionHint,
     t.pastedAndUpdated,
-    viewMode,
+    t.smartPastedSplit,
   ]);
 
   const handleReset = useCallback(() => {
@@ -920,8 +437,10 @@ ${userJsBlock}
     setActiveSnippetId(null);
     setSnippetName('');
     runCounterRef.current += 1;
-    setCompiledDoc(buildDocument(DEFAULT_HTML, DEFAULT_CSS, DEFAULT_JS, runCounterRef.current));
-  }, [buildDocument]);
+    setCompiledDoc(
+      buildPlaygroundSrcDoc(DEFAULT_HTML, DEFAULT_CSS, DEFAULT_JS, runCounterRef.current),
+    );
+  }, []);
 
   const handleFormat = useCallback(() => {
     if (activeTab === 'html') {
@@ -943,7 +462,7 @@ ${userJsBlock}
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TS Webo Project</title>
+  <title>${snippetName.trim() || 'TS Webo Project'}</title>
   <style>\n${css}\n  </style>
 </head>
 <body>
@@ -967,7 +486,7 @@ ${html}
       const targetId = updateExisting && activeSnippetId ? activeSnippetId : null;
       const existing = targetId ? snippets.find((s) => s.id === targetId) : null;
       const title =
-        snippetName.trim() || existing?.name || `Snippet ${snippets.length + 1}`;
+        snippetName.trim() || existing?.name || `Project ${snippets.length + 1}`;
       const nowIso = new Date().toISOString();
 
       setSavingSnippet(true);
@@ -1067,6 +586,19 @@ ${html}
     ],
   );
 
+  const handleQuickSaveAction = () => {
+    if (activeSnippetId) {
+      void handleSaveSnippet(true);
+      return;
+    }
+    if (snippetName.trim()) {
+      void handleSaveSnippet(false);
+      return;
+    }
+    setShowSnippetsDrawer(true);
+    setTimeout(() => snippetInputRef.current?.focus(), 140);
+  };
+
   const handleLoadSnippet = (item: CodeSnippet) => {
     setConsoleLogs([]);
     setHtml(item.html);
@@ -1076,7 +608,9 @@ ${html}
     setSnippetName(item.name);
     setShowSnippetsDrawer(false);
     runCounterRef.current += 1;
-    setCompiledDoc(buildDocument(item.html, item.css, item.js, runCounterRef.current));
+    setCompiledDoc(
+      buildPlaygroundSrcDoc(item.html, item.css, item.js, runCounterRef.current),
+    );
     onNotify('info', item.name);
   };
 
@@ -1089,7 +623,9 @@ ${html}
     setSnippetName('');
     setShowSnippetsDrawer(false);
     runCounterRef.current += 1;
-    setCompiledDoc(buildDocument(tpl.html, tpl.css, tpl.js, runCounterRef.current));
+    setCompiledDoc(
+      buildPlaygroundSrcDoc(tpl.html, tpl.css, tpl.js, runCounterRef.current),
+    );
     onNotify('info', t[tpl.key]);
   };
 
@@ -1120,45 +656,45 @@ ${html}
   }, [runNow, handleSaveSnippet, activeSnippetId]);
 
   const handleBeforeMount: BeforeMount = useCallback((monaco) => {
-    monaco.editor.defineTheme('highfield-dark', {
+    monaco.editor.defineTheme('tswebo-dark', {
       base: 'vs-dark',
       inherit: true,
       rules: [
-        {token: 'comment', foreground: '777777', fontStyle: 'italic'},
+        {token: 'comment', foreground: '6B7280', fontStyle: 'italic'},
         {token: 'keyword', foreground: 'F5D900', fontStyle: 'bold'},
         {token: 'tag', foreground: 'FDE68A'},
-        {token: 'attribute.name', foreground: 'F5D900'},
+        {token: 'attribute.name', foreground: '38BDF8'},
         {token: 'attribute.value', foreground: '4ADE80'},
         {token: 'string', foreground: '4ADE80'},
         {token: 'number', foreground: 'FBBF24'},
       ],
       colors: {
-        'editor.background': '#090909',
-        'editor.foreground': '#FFFFFF',
-        'editor.lineHighlightBackground': '#171717',
-        'editorLineNumber.foreground': '#777777',
+        'editor.background': '#0B0E16',
+        'editor.foreground': '#F8FAFC',
+        'editor.lineHighlightBackground': '#141926',
+        'editorLineNumber.foreground': '#64748B',
         'editorLineNumber.activeForeground': '#F5D900',
         'editor.selectionBackground': '#F5D90033',
         'editorCursor.foreground': '#F5D900',
-        'editorGutter.background': '#090909',
+        'editorGutter.background': '#0B0E16',
       },
     });
 
-    monaco.editor.defineTheme('highfield-light', {
+    monaco.editor.defineTheme('tswebo-light', {
       base: 'vs',
       inherit: true,
       rules: [
-        {token: 'comment', foreground: '777777', fontStyle: 'italic'},
+        {token: 'comment', foreground: '64748B', fontStyle: 'italic'},
         {token: 'keyword', foreground: '9A7B00', fontStyle: 'bold'},
-        {token: 'tag', foreground: '171717'},
-        {token: 'attribute.name', foreground: '9A7B00'},
+        {token: 'tag', foreground: '0F172A'},
+        {token: 'attribute.name', foreground: '0284C7'},
         {token: 'string', foreground: '15803D'},
       ],
       colors: {
         'editor.background': '#FFFFFF',
         'editor.foreground': '#171717',
-        'editor.lineHighlightBackground': '#F7F7F7',
-        'editorLineNumber.foreground': '#777777',
+        'editor.lineHighlightBackground': '#F7F7F9',
+        'editorLineNumber.foreground': '#94A3B8',
         'editorLineNumber.activeForeground': '#B89B00',
         'editor.selectionBackground': '#E6C2002E',
         'editorCursor.foreground': '#B89B00',
@@ -1171,6 +707,11 @@ ${html}
     if (activeTab === 'css') return css;
     return js;
   }, [activeTab, html, css, js]);
+
+  const activeLineCount = useMemo(
+    () => (activeValue ? Math.max(1, activeValue.split('\n').length) : 1),
+    [activeValue],
+  );
 
   const activeLang = activeTab === 'js' ? 'javascript' : activeTab;
   const errorCount = useMemo(
@@ -1186,7 +727,6 @@ ${html}
   };
 
   const handleMobileTextareaPaste = () => {
-    // Allow native paste to commit cleanly, then immediately flush preview without waiting for 320ms debounce
     setTimeout(() => {
       const el = mobileTextareaRef.current;
       if (!el) return;
@@ -1217,26 +757,47 @@ ${html}
     }
   };
 
-  const showEditorPane = viewMode === 'code' || viewMode === 'split';
-  const showPreviewPane = viewMode === 'preview' || viewMode === 'split';
+  const showPreviewPane = layoutMode !== 'code';
+  const showEditorPane = layoutMode !== 'preview';
 
-  const paneHeightClass = isFullscreen
-    ? 'h-full min-h-[240px]'
-    : viewMode === 'split' && isMobileViewport
-      ? 'h-[35dvh] min-h-[210px]'
-      : isKeyboardOpen && isMobileViewport
-        ? 'h-[calc(100dvh-10.5rem)] min-h-[210px]'
-        : 'h-[calc(100dvh-16.5rem)] min-h-[260px] md:h-[calc(100vh-15.5rem)] md:min-h-[440px]';
+  const previewHeightClass = isFullscreen
+    ? layoutMode === 'stacked'
+      ? 'h-[45dvh] min-h-[220px]'
+      : 'h-full min-h-[260px]'
+    : layoutMode === 'stacked'
+      ? isMobileViewport && isKeyboardOpen
+        ? 'h-[28dvh] min-h-[180px]'
+        : 'h-[46dvh] min-h-[300px] sm:h-[430px] md:h-[460px]'
+      : layoutMode === 'preview'
+        ? 'h-[66dvh] min-h-[340px] md:h-[calc(100vh-15rem)] md:min-h-[480px]'
+        : 'h-[44dvh] min-h-[280px] md:h-[calc(100vh-15.5rem)] md:min-h-[480px]';
+
+  const editorHeightClass = isFullscreen
+    ? layoutMode === 'stacked'
+      ? 'flex-1 min-h-[220px]'
+      : 'h-full min-h-[260px]'
+    : layoutMode === 'stacked'
+      ? isMobileViewport && isKeyboardOpen
+        ? 'h-[calc(100dvh-14rem)] min-h-[220px]'
+        : 'h-[360px] sm:h-[380px] md:h-[410px]'
+      : layoutMode === 'code'
+        ? 'h-[64dvh] min-h-[340px] md:h-[calc(100vh-15rem)] md:min-h-[480px]'
+        : 'h-[44dvh] min-h-[280px] md:h-[calc(100vh-15.5rem)] md:min-h-[480px]';
+
+  const gridContainerClass =
+    layoutMode === 'split'
+      ? 'grid grid-cols-1 md:grid-cols-2 gap-3.5 items-stretch min-w-0'
+      : 'flex flex-col gap-3.5 min-w-0';
 
   return (
     <div
       className={
         isFullscreen
-          ? 'fixed inset-0 z-50 h-[100dvh] bg-[#FFFFFF] dark:bg-[#090909] p-2.5 sm:p-4 flex flex-col gap-2.5 overflow-hidden'
-          : 'space-y-2.5 sm:space-y-3 min-w-0 max-w-full overflow-x-hidden'
+          ? 'fixed inset-0 z-50 h-[100dvh] bg-[#FFFFFF] dark:bg-[#07090F] p-2.5 sm:p-4 flex flex-col gap-2.5 overflow-y-auto'
+          : 'space-y-3 min-w-0 max-w-full overflow-x-hidden'
       }
     >
-      {/* Minimal Header (hidden in fullscreen or while mobile keyboard is active to maximize editor room) */}
+      {/* Header (hidden in fullscreen or while mobile keyboard is active) */}
       {!isFullscreen && !(isMobileViewport && isKeyboardOpen) && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
@@ -1247,112 +808,29 @@ ${html}
               {t.playgroundSubtitle}
             </p>
           </div>
-          <span className="hidden xl:inline-flex items-center gap-2 rounded-full border border-black/[0.08] dark:border-white/[0.12] bg-[#F7F7F7]/80 dark:bg-white/[0.04] backdrop-blur-md px-3.5 py-1.5 font-mono text-[11px] text-[#777777] dark:text-[#A3A3A3] shrink-0">
+          <span className="hidden xl:inline-flex items-center gap-2 rounded-full border border-black/[0.08] dark:border-white/[0.14] bg-white/75 dark:bg-white/[0.04] backdrop-blur-xl px-3.5 py-1.5 font-mono text-[11px] text-[#5C5C66] dark:text-[#A4A4B0] shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
             <Sparkles className="h-3.5 w-3.5 text-[#B89B00] dark:text-[#F5D900]" />
             {t.shortcutsHint}
           </span>
         </div>
       )}
 
-      {/* Minimal Frosted Glass Editor Toolbar */}
-      <div className="glass-toolbar rounded-2xl p-2 flex flex-wrap items-center justify-between gap-2">
-        {/* Start Group: Language Tabs + View Mode Switcher */}
-        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-          {/* Language Tabs with Animated Pill */}
-          <div className="flex items-center gap-0.5 rounded-xl bg-black/[0.05] dark:bg-black/45 border border-black/[0.08] dark:border-white/[0.1] p-1">
-            {(['html', 'css', 'js'] as EditorTab[]).map((tab) => {
-              const active = activeTab === tab;
-              return (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => {
-                    setActiveTab(tab);
-                    if (viewMode === 'preview') {
-                      setViewMode(
-                        typeof window !== 'undefined' && window.innerWidth < 768 ? 'code' : 'split',
-                      );
-                    }
-                  }}
-                  className={`relative min-h-[36px] px-3 py-1 rounded-lg font-mono text-xs font-extrabold uppercase tracking-wide transition-colors active:scale-95 cursor-pointer ${
-                    active
-                      ? 'text-[#171717] dark:text-[#090909]'
-                      : 'text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-white'
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="playgroundLangPill"
-                      transition={{type: 'spring', stiffness: 420, damping: 32}}
-                      className="absolute inset-0 rounded-lg bg-[#E6C200] dark:bg-[#F5D900] shadow-xs"
-                    />
-                  )}
-                  <span className="relative z-10">{tab}</span>
-                </button>
-              );
-            })}
-          </div>
+      {/* Glow iOS Liquid Glass Studio Action Bar */}
+      <div className="studio-liquid-glass relative rounded-[22px] p-2 sm:p-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-black/10 dark:via-white/30 to-transparent"
+        />
 
-          {/* View Mode Switcher (Code / Split / Preview on both mobile & desktop) */}
-          <div className="flex items-center gap-0.5 rounded-xl bg-black/[0.05] dark:bg-black/45 border border-black/[0.08] dark:border-white/[0.1] p-1">
-            <button
-              type="button"
-              onClick={() => setViewMode('code')}
-              className={`min-h-[36px] inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
-                viewMode === 'code'
-                  ? 'bg-[#E6C200]/20 dark:bg-[#F5D900]/16 text-[#171717] dark:text-[#F5D900] border border-[#E6C200]/40 dark:border-[#F5D900]/35'
-                  : 'border border-transparent text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-white'
-              }`}
-            >
-              <Code2 className="h-3.5 w-3.5 shrink-0" />
-              <span>{t.codeView}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('split')}
-              className={`min-h-[36px] inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
-                viewMode === 'split'
-                  ? 'bg-[#E6C200]/20 dark:bg-[#F5D900]/16 text-[#171717] dark:text-[#F5D900] border border-[#E6C200]/40 dark:border-[#F5D900]/35'
-                  : 'border border-transparent text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-white'
-              }`}
-            >
-              <Columns2 className="h-3.5 w-3.5 shrink-0" />
-              <span>{t.splitView}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('preview')}
-              className={`min-h-[36px] inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
-                viewMode === 'preview'
-                  ? 'bg-[#E6C200]/20 dark:bg-[#F5D900]/16 text-[#171717] dark:text-[#F5D900] border border-[#E6C200]/40 dark:border-[#F5D900]/35'
-                  : 'border border-transparent text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-white'
-              }`}
-            >
-              <Eye className="h-3.5 w-3.5 shrink-0" />
-              <span>{t.previewView}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* End Group: Run + One-Tap Paste & Run + Auto-Run + Projects + Compact Tool Capsule */}
+        {/* Start: Run + Auto-Run + Smart Paste + Save + Saved Projects + Export */}
         <div className="flex flex-wrap items-center gap-1.5 min-w-0">
           <button
             type="button"
             onClick={runNow}
-            className="liquid-btn liquid-btn-primary min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-extrabold whitespace-nowrap cursor-pointer"
+            className="ios-liquid-glass-gold-cta ext-btn-sheen min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-extrabold text-[#090909] whitespace-nowrap cursor-pointer"
           >
-            <Play className="h-3.5 w-3.5 fill-current" />
-            <span>{t.runCode}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => void handlePasteAndRun()}
-            title={t.pasteAndRun}
-            className="liquid-btn liquid-btn-tint min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer"
-          >
-            <ClipboardPaste className="h-3.5 w-3.5 shrink-0" />
-            <span>{t.pasteAndRun}</span>
+            <Play className="relative z-10 h-3.5 w-3.5 fill-current" />
+            <span className="relative z-10">{t.runCode}</span>
           </button>
 
           <button
@@ -1360,89 +838,118 @@ ${html}
             onClick={() => setAutoRun((v) => !v)}
             aria-pressed={autoRun}
             title={t.autoRunLabel}
-            className={`min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-all active:scale-95 whitespace-nowrap cursor-pointer ${
+            className={`min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-all active:scale-95 whitespace-nowrap cursor-pointer ${
               autoRun
-                ? 'border-[#E6C200]/60 dark:border-[#F5D900]/45 bg-[#E6C200]/15 dark:bg-[#F5D900]/14 text-[#171717] dark:text-[#F5D900]'
-                : 'border-black/10 dark:border-white/10 bg-black/[0.04] dark:bg-black/40 text-[#777777] dark:text-[#A3A3A3]'
+                ? 'border-[#E6C200]/65 dark:border-[#F5D900]/45 bg-[#E6C200]/16 dark:bg-[#F5D900]/14 text-[#171717] dark:text-[#F5D900] shadow-[0_0_18px_-6px_rgba(245,217,0,0.38)]'
+                : 'border-black/10 dark:border-white/[0.12] bg-black/[0.04] dark:bg-white/[0.04] text-[#5C5C66] dark:text-[#A4A4B0]'
             }`}
           >
-            <Zap className="h-3.5 w-3.5" />
+            <Zap className="h-3.5 w-3.5 shrink-0" />
             <span className="hidden sm:inline">{t.autoRunLabel}</span>
           </button>
 
           <button
             type="button"
+            onClick={() => void handleSmartPaste()}
+            title={t.smartPasteLabel}
+            className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-black/10 dark:border-white/[0.14] bg-black/[0.04] dark:bg-white/[0.06] hover:border-[#E6C200]/60 dark:hover:border-[#F5D900]/50 px-3 py-1.5 text-xs font-bold text-[#171717] dark:text-white active:scale-95 transition-all whitespace-nowrap cursor-pointer"
+          >
+            <ClipboardPaste className="h-3.5 w-3.5 text-[#B89B00] dark:text-[#F5D900] shrink-0" />
+            <span>{t.smartPasteLabel}</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={savingSnippet}
+            onClick={handleQuickSaveAction}
+            title={`${t.saveProjectBtn} (Ctrl+S)`}
+            className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-black/10 dark:border-white/[0.14] bg-black/[0.04] dark:bg-white/[0.06] hover:border-[#E6C200]/60 dark:hover:border-[#F5D900]/50 px-3 py-1.5 text-xs font-bold text-[#171717] dark:text-white active:scale-95 transition-all whitespace-nowrap cursor-pointer disabled:opacity-60"
+          >
+            <BookmarkPlus className="h-3.5 w-3.5 text-[#B89B00] dark:text-[#F5D900] shrink-0" />
+            <span className="hidden sm:inline">{t.saveProjectBtn}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setShowSnippetsDrawer((v) => !v)}
-            className={`min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all active:scale-95 whitespace-nowrap cursor-pointer ${
+            className={`min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all active:scale-95 whitespace-nowrap cursor-pointer ${
               showSnippetsDrawer
                 ? 'border-[#E6C200]/60 dark:border-[#F5D900]/50 bg-[#E6C200]/16 dark:bg-[#F5D900]/15 text-[#171717] dark:text-[#F5D900]'
-                : 'border-black/10 dark:border-white/[0.1] bg-black/[0.04] dark:bg-black/40 text-[#171717] dark:text-[#E5E5E5] hover:border-[#E6C200]/50 dark:hover:border-[#F5D900]/40'
+                : 'border-black/10 dark:border-white/[0.12] bg-black/[0.04] dark:bg-white/[0.05] text-[#171717] dark:text-[#E5E5E5] hover:border-[#E6C200]/50 dark:hover:border-[#F5D900]/40'
             }`}
           >
-            <FolderCode className="h-3.5 w-3.5 text-[#B89B00] dark:text-[#F5D900]" />
+            <FolderCode className="h-3.5 w-3.5 text-[#B89B00] dark:text-[#F5D900] shrink-0" />
             <span>
               {t.snippets} ({snippets.length})
             </span>
           </button>
+        </div>
 
-          {/* Compact Utility Capsule: Format / Reset / Download / Fullscreen */}
-          <div className="flex items-center gap-0.5 rounded-xl bg-black/[0.05] dark:bg-black/45 border border-black/[0.08] dark:border-white/[0.1] p-1">
-            <button
-              type="button"
-              onClick={handleFormat}
-              title={t.formatCode}
-              aria-label={t.formatCode}
-              className="min-h-[34px] min-w-[36px] flex items-center justify-center rounded-lg text-[#B89B00] dark:text-[#F5D900] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] active:scale-90 transition-all cursor-pointer"
-            >
-              <Wand2 className="h-3.5 w-3.5" />
-            </button>
+        {/* End: Desktop Stacked/Split Layout Switcher + Export + Reset */}
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-0.5 rounded-xl bg-black/[0.05] dark:bg-black/50 border border-black/[0.08] dark:border-white/[0.1] p-0.5">
+            {(
+              [
+                {id: 'stacked', label: t.layoutStacked, Icon: Rows2, desktopOnly: false},
+                {id: 'split', label: t.splitView, Icon: Columns2, desktopOnly: true},
+                {id: 'preview', label: t.previewView, Icon: Eye, desktopOnly: false},
+                {id: 'code', label: t.codeView, Icon: Code2, desktopOnly: false},
+              ] as const
+            ).map(({id, label, Icon, desktopOnly}) => {
+              const active = layoutMode === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setLayoutMode(id)}
+                  className={`${
+                    desktopOnly ? 'hidden md:inline-flex' : 'inline-flex'
+                  } min-h-[34px] items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
+                    active
+                      ? 'bg-[#E6C200]/22 dark:bg-[#F5D900]/18 text-[#171717] dark:text-[#F5D900] border border-[#E6C200]/40 dark:border-[#F5D900]/35'
+                      : 'border border-transparent text-[#5C5C66] dark:text-[#A4A4B0] hover:text-[#171717] dark:hover:text-white'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <span className="hidden sm:inline">{label}</span>
+                </button>
+              );
+            })}
+          </div>
 
-            <button
-              type="button"
-              onClick={handleReset}
-              title={t.resetCode}
-              aria-label={t.resetCode}
-              className="min-h-[34px] min-w-[36px] flex items-center justify-center rounded-lg text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.08] active:scale-90 transition-all cursor-pointer"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-            </button>
-
+          <div className="flex items-center gap-0.5 rounded-xl bg-black/[0.05] dark:bg-black/50 border border-black/[0.08] dark:border-white/[0.1] p-0.5">
             <button
               type="button"
               onClick={handleDownloadHtml}
               title={t.downloadHtml}
               aria-label={t.downloadHtml}
-              className="min-h-[34px] min-w-[36px] flex items-center justify-center rounded-lg text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] active:scale-90 transition-all cursor-pointer"
+              className="min-h-[34px] inline-flex items-center gap-1.5 px-2.5 rounded-lg text-[11px] font-bold text-[#171717] dark:text-[#E5E5E5] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-95 transition-all cursor-pointer"
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-3.5 w-3.5 text-[#B89B00] dark:text-[#F5D900]" />
+              <span className="hidden lg:inline">{t.downloadHtml}</span>
             </button>
-
             <button
               type="button"
-              onClick={() => setIsFullscreen((v) => !v)}
-              title={isFullscreen ? t.exitFullscreen : t.fullscreen}
-              aria-label={isFullscreen ? t.exitFullscreen : t.fullscreen}
-              className="min-h-[34px] min-w-[36px] flex items-center justify-center rounded-lg text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.08] active:scale-90 transition-all cursor-pointer"
+              onClick={handleReset}
+              title={t.resetCode}
+              aria-label={t.resetCode}
+              className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg text-[#5C5C66] dark:text-[#A4A4B0] hover:text-[#171717] dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-90 transition-all cursor-pointer"
             >
-              {isFullscreen ? (
-                <Minimize2 className="h-3.5 w-3.5" />
-              ) : (
-                <Maximize2 className="h-3.5 w-3.5" />
-              )}
+              <RotateCcw className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
       </div>
 
-      {/* Collapsible Snippets & Starter Templates Drawer */}
+      {/* Collapsible Saved Projects & Starter Templates Drawer */}
       <AnimatePresence>
         {showSnippetsDrawer && (
           <motion.div
-            initial={{opacity: 0, y: -8}}
-            animate={{opacity: 1, y: 0}}
-            exit={{opacity: 0, y: -8}}
-            transition={{duration: 0.18}}
-            className="glass-toolbar rounded-2xl p-4 space-y-4"
+            initial={prefersReducedMotion ? {opacity: 0} : {opacity: 0, y: -8}}
+            animate={prefersReducedMotion ? {opacity: 1} : {opacity: 1, y: 0}}
+            exit={prefersReducedMotion ? {opacity: 0} : {opacity: 0, y: -8}}
+            transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
+            className="studio-liquid-glass rounded-[22px] p-4 space-y-4"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -1461,9 +968,9 @@ ${html}
               </button>
             </div>
 
-            {/* Save / Update Input Bar */}
             <div className="flex flex-wrap items-center gap-2">
               <input
+                ref={snippetInputRef}
                 type="text"
                 value={snippetName}
                 onChange={(e) => setSnippetName(e.target.value)}
@@ -1485,14 +992,13 @@ ${html}
                 type="button"
                 disabled={savingSnippet}
                 onClick={() => void handleSaveSnippet(false)}
-                className="liquid-btn liquid-btn-primary min-h-[44px] inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-60 whitespace-nowrap cursor-pointer"
+                className="ios-liquid-glass-gold-cta min-h-[44px] inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold text-[#090909] disabled:opacity-60 whitespace-nowrap cursor-pointer"
               >
                 <BookmarkPlus className="h-4 w-4" />
                 <span>{t.saveSnippet}</span>
               </button>
             </div>
 
-            {/* 3 Quick Starter Templates */}
             <div className="space-y-2">
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#777777] dark:text-[#A3A3A3]">
                 {t.starterTemplates}
@@ -1503,7 +1009,7 @@ ${html}
                     key={tpl.id}
                     type="button"
                     onClick={() => handleLoadTemplate(tpl)}
-                    className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-black/10 dark:border-white/10 bg-[#F7F7F7] dark:bg-[#090909]/70 px-3 py-2 text-xs font-semibold text-[#171717] dark:text-[#E5E5E5] hover:border-[#E6C200] dark:hover:border-[#F5D900] hover:text-[#B89B00] dark:hover:text-[#F5D900] transition-colors cursor-pointer"
+                    className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-black/10 dark:border-white/12 bg-black/[0.04] dark:bg-white/[0.05] px-3 py-2 text-xs font-semibold text-[#171717] dark:text-[#E5E5E5] hover:border-[#E6C200] dark:hover:border-[#F5D900] hover:text-[#B89B00] dark:hover:text-[#F5D900] transition-colors cursor-pointer"
                   >
                     <Sparkles className="h-3.5 w-3.5 text-[#B89B00] dark:text-[#F5D900]" />
                     <span>{t[tpl.key]}</span>
@@ -1512,7 +1018,6 @@ ${html}
               </div>
             </div>
 
-            {/* Saved Snippets List */}
             {snippets.length === 0 ? (
               <p className="text-xs text-[#777777] dark:text-[#A3A3A3]">{t.noSnippets}</p>
             ) : (
@@ -1525,7 +1030,7 @@ ${html}
                       className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 transition-colors ${
                         isActive
                           ? 'border-[#E6C200] dark:border-[#F5D900]/60 bg-[#E6C200]/12 dark:bg-[#F5D900]/12'
-                          : 'border-black/10 dark:border-white/10 bg-[#F7F7F7] dark:bg-[#090909]/70'
+                          : 'border-black/10 dark:border-white/12 bg-black/[0.03] dark:bg-white/[0.04]'
                       }`}
                     >
                       <button
@@ -1554,46 +1059,125 @@ ${html}
         )}
       </AnimatePresence>
 
-      {/* Main Workspace: Monaco Editor + Sandboxed Preview */}
-      <div
-        className={`grid gap-3 items-stretch min-w-0 ${
-          isFullscreen ? 'flex-1 min-h-0' : ''
-        } ${
-          viewMode === 'split' ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'
-        }`}
-      >
-        {/* Code Editor Pane */}
+      {/* Main Stacked / Split Studio Workspace: Top Live Preview + Bottom Code Editor */}
+      <div className={gridContainerClass}>
+        {/* Top Live Preview Stage (or Right Pane in Split) */}
+        {showPreviewPane && (
+          <div className={layoutMode === 'split' ? 'md:order-2 min-w-0' : 'min-w-0'}>
+            <PreviewStage
+              compiledDoc={compiledDoc}
+              devicePreset={devicePreset}
+              orientation={orientation}
+              zoom={zoom}
+              isFullscreen={isFullscreen}
+              heightClass={previewHeightClass}
+              t={t}
+              onChangeDevice={setDevicePreset}
+              onToggleOrientation={() =>
+                setOrientation((prev) => (prev === 'portrait' ? 'landscape' : 'portrait'))
+              }
+              onChangeZoom={setZoom}
+              onReload={runNow}
+              onToggleFullscreen={() => setIsFullscreen((v) => !v)}
+            />
+          </div>
+        )}
+
+        {/* Bottom Code Editor Card (Glow iOS Liquid Glass + macOS Studio Header) */}
         {showEditorPane && (
-          <div
+          <section
             dir="ltr"
-            className={`rounded-2xl border border-black/10 dark:border-white/[0.13] bg-[#FFFFFF] dark:bg-[#090909] overflow-hidden shadow-md flex flex-col min-w-0 ${paneHeightClass}`}
+            className={`studio-liquid-glass relative rounded-[24px] overflow-hidden flex flex-col min-w-0 ${
+              layoutMode === 'split' ? 'md:order-1' : ''
+            } ${editorHeightClass}`}
           >
-            <div className="h-10 px-3.5 border-b border-black/[0.08] dark:border-white/[0.1] bg-[#F3F3F5] dark:bg-[#141418] flex items-center justify-between gap-2 text-[11px] font-mono text-[#5C5C66] dark:text-[#A4A4B0] shrink-0">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="h-2 w-2 rounded-full bg-[#E6C200] dark:bg-[#F5D900] shrink-0" />
-                <span className="uppercase font-bold text-[#171717] dark:text-white truncate">
-                  {activeTab === 'js' ? 'script.js' : activeTab === 'css' ? 'styles.css' : 'index.html'}
-                </span>
-                {activeSnippetId && (
-                  <span className="truncate max-w-[160px] text-[#B89B00] dark:text-[#F5D900]">
-                    {snippetName}
+            {/* Top Specular Highlight Rim */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-black/15 dark:via-white/35 to-transparent z-10"
+            />
+
+            {/* Studio Editor Header Bar: macOS Dots + HTML/CSS/JS Tabs + Smart Paste & Format */}
+            <div className="studio-liquid-subbar px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="hidden sm:flex items-center gap-1.5 shrink-0" aria-hidden="true">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#FF5F56]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#FFBD2E]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#27C93F]" />
+                </div>
+
+                {/* Segmented Liquid Glass Language Tabs */}
+                <div className="flex items-center gap-0.5 rounded-xl bg-black/[0.06] dark:bg-black/50 border border-black/[0.08] dark:border-white/[0.1] p-0.5">
+                  {(['html', 'css', 'js'] as EditorTab[]).map((tab) => {
+                    const active = activeTab === tab;
+                    return (
+                      <button
+                        key={tab}
+                        type="button"
+                        onClick={() => setActiveTab(tab)}
+                        className={`relative min-h-[34px] px-3 py-1 rounded-lg font-mono text-xs font-extrabold uppercase tracking-wide transition-colors active:scale-95 cursor-pointer ${
+                          active
+                            ? 'text-[#090909]'
+                            : 'text-[#5C5C66] dark:text-[#A4A4B0] hover:text-[#171717] dark:hover:text-white'
+                        }`}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="playgroundLangPill"
+                            transition={{type: 'spring', stiffness: 420, damping: 32}}
+                            className="absolute inset-0 rounded-lg bg-[#E6C200] dark:bg-[#F5D900] shadow-[0_2px_10px_rgba(245,217,0,0.35)]"
+                          />
+                        )}
+                        <span className="relative z-10">{tab}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="hidden md:flex items-center gap-2 text-[11px] font-mono text-[#5C5C66] dark:text-white/50 truncate">
+                  <span className="truncate">
+                    {activeTab === 'js'
+                      ? 'script.js'
+                      : activeTab === 'css'
+                        ? 'styles.css'
+                        : 'index.html'}
                   </span>
-                )}
+                  <span>·</span>
+                  <span className="tabular-nums">{activeLineCount}L</span>
+                  {activeSnippetId && snippetName && (
+                    <span className="truncate max-w-[140px] text-[#B89B00] dark:text-[#F5D900] font-semibold">
+                      · {snippetName}
+                    </span>
+                  )}
+                </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => void handlePasteAndRun()}
-                title={t.desktopPasteCode}
-                className="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-black/10 dark:border-white/[0.12] bg-black/[0.04] dark:bg-white/[0.06] hover:border-[#E6C200]/60 dark:hover:border-[#F5D900]/50 hover:text-[#171717] dark:hover:text-[#F5D900] px-2.5 py-1 text-[11px] font-sans font-semibold text-[#171717] dark:text-[#E5E5E5] transition-all active:scale-95 cursor-pointer shrink-0"
-              >
-                <ClipboardPaste className="h-3.5 w-3.5 text-[#B89B00] dark:text-[#F5D900]" />
-                <span>{t.desktopPasteCode}</span>
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => void handleSmartPaste()}
+                  title={t.smartPasteLabel}
+                  className="min-h-[34px] inline-flex items-center gap-1.5 rounded-xl border border-black/[0.08] dark:border-white/[0.12] bg-black/[0.04] dark:bg-white/[0.06] hover:border-[#E6C200]/60 dark:hover:border-[#F5D900]/50 px-2.5 py-1 text-[11px] font-bold text-[#171717] dark:text-white active:scale-95 transition-all cursor-pointer"
+                >
+                  <ClipboardPaste className="h-3.5 w-3.5 text-[#B89B00] dark:text-[#F5D900]" />
+                  <span>{t.smartPasteLabel}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleFormat}
+                  title={t.formatCode}
+                  aria-label={t.formatCode}
+                  className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-xl border border-black/[0.08] dark:border-white/[0.12] bg-black/[0.04] dark:bg-white/[0.06] text-[#B89B00] dark:text-[#F5D900] hover:border-[#E6C200]/60 dark:hover:border-[#F5D900]/50 active:scale-90 transition-all cursor-pointer"
+                >
+                  <Wand2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
 
+            {/* Code Editing Canvas (Line-Numbered Mobile Editor / Monaco Studio on Desktop) */}
             <div
-              className="flex-1 min-h-0 flex flex-col"
+              className="flex-1 min-h-0 flex flex-col bg-white/85 dark:bg-[#0B0E16]/90"
               onClick={() => {
                 if (!isMobileViewport) {
                   desktopEditorRef.current?.focus();
@@ -1601,34 +1185,17 @@ ${html}
               }}
             >
               {isMobileViewport ? (
-                <textarea
-                  ref={mobileTextareaRef}
-                  dir="ltr"
+                <MobileCodeEditor
                   value={activeValue}
-                  onChange={(e) => handleEditorChange(e.target.value)}
+                  label={activeTab}
+                  placeholder={t.codeContentPlaceholder}
+                  textareaRef={mobileTextareaRef}
+                  onChange={handleEditorChange}
                   onPaste={handleMobileTextareaPaste}
                   onKeyDown={handleMobileTextareaKeyDown}
-                  onSelect={(e) => {
-                    mobileSelectionRef.current = {
-                      start: e.currentTarget.selectionStart,
-                      end: e.currentTarget.selectionEnd,
-                    };
+                  onSelectionChange={(sel) => {
+                    mobileSelectionRef.current = sel;
                   }}
-                  onBlur={(e) => {
-                    mobileSelectionRef.current = {
-                      start: e.currentTarget.selectionStart,
-                      end: e.currentTarget.selectionEnd,
-                    };
-                  }}
-                  autoCorrect="off"
-                  autoCapitalize="off"
-                  autoComplete="off"
-                  spellCheck={false}
-                  inputMode="text"
-                  enterKeyHint="enter"
-                  aria-label={activeTab}
-                  placeholder={t.codeContentPlaceholder}
-                  className="mobile-code-textarea ios-scroll-area flex-1 w-full h-full resize-none bg-transparent text-[#171717] dark:text-[#FFFFFF] placeholder:text-[#777777] dark:placeholder:text-[#777777] p-3.5 focus:outline-none"
                 />
               ) : (
                 <Editor
@@ -1658,6 +1225,23 @@ ${html}
                           const raw = await navigator.clipboard.readText();
                           const pasted = raw.replace(/\r\n/g, '\n');
                           if (!pasted) return;
+                          const split = smartSplitHtmlDocument(pasted);
+                          if (split.didSplitFullDocument) {
+                            setHtml(split.html);
+                            setCss(split.css);
+                            setJs(split.js);
+                            setActiveTab('html');
+                            latestCodeRef.current = {
+                              html: split.html,
+                              css: split.css,
+                              js: split.js,
+                            };
+                            if (autoRunRef.current) {
+                              flushPreviewImmediately(split.html, split.css, split.js);
+                            }
+                            onNotify('success', t.smartPastedSplit);
+                            return;
+                          }
                           const model = ed.getModel();
                           if (!model) return;
                           const selection = ed.getSelection() || model.getFullModelRange();
@@ -1707,12 +1291,12 @@ ${html}
                       }
                     });
                   }}
-                  theme={theme === 'dark' ? 'highfield-dark' : 'highfield-light'}
+                  theme={theme === 'dark' ? 'tswebo-dark' : 'tswebo-light'}
                   loading={
-                    <div className="h-full w-full p-5 space-y-3 bg-[#FFFFFF] dark:bg-[#090909]">
-                      <div className="h-4 w-1/3 rounded bg-[#F7F7F7] dark:bg-[#171717] animate-pulse" />
-                      <div className="h-4 w-2/3 rounded bg-[#F7F7F7] dark:bg-[#171717] animate-pulse" />
-                      <div className="h-4 w-1/2 rounded bg-[#F7F7F7] dark:bg-[#171717] animate-pulse" />
+                    <div className="h-full w-full p-5 space-y-3 bg-white dark:bg-[#0B0E16]">
+                      <div className="h-4 w-1/3 rounded bg-black/5 dark:bg-white/5 animate-pulse" />
+                      <div className="h-4 w-2/3 rounded bg-black/5 dark:bg-white/5 animate-pulse" />
+                      <div className="h-4 w-1/2 rounded bg-black/5 dark:bg-white/5 animate-pulse" />
                     </div>
                   }
                   options={{
@@ -1739,73 +1323,12 @@ ${html}
                 />
               )}
             </div>
-          </div>
-        )}
-
-        {/* Sandboxed Isolated Live Preview Pane */}
-        {showPreviewPane && (
-          <div
-            className={`rounded-2xl border border-black/10 dark:border-white/[0.13] bg-[#F7F7F7] dark:bg-[#111114] overflow-hidden shadow-md flex flex-col min-w-0 max-w-full ${paneHeightClass}`}
-          >
-            {/* Preview Top Bar with Viewport Width Switcher */}
-            <div className="h-10 px-3.5 border-b border-black/[0.08] dark:border-white/[0.1] bg-[#F3F3F5] dark:bg-[#141418] flex items-center justify-between gap-2 shrink-0">
-              <div className="flex items-center gap-1.5 text-[11px] font-mono font-semibold text-[#171717] dark:text-[#E5E5E5] min-w-0">
-                <span className="h-2 w-2 rounded-full bg-green-500 shrink-0" />
-                <span className="truncate">{t.previewView}</span>
-              </div>
-
-              <div className="flex items-center gap-0.5 rounded-lg bg-black/[0.05] dark:bg-black/45 p-0.5 border border-black/10 dark:border-white/[0.1] shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setPreviewViewport('full')}
-                  className={`min-h-[28px] inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold transition-all active:scale-95 cursor-pointer ${
-                    previewViewport === 'full'
-                      ? 'bg-[#E6C200]/22 dark:bg-[#F5D900]/18 text-[#171717] dark:text-[#F5D900]'
-                      : 'text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-white'
-                  }`}
-                >
-                  <Monitor className="h-3 w-3" />
-                  <span>{t.viewportFull}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPreviewViewport('mobile')}
-                  className={`min-h-[28px] inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold transition-all active:scale-95 cursor-pointer ${
-                    previewViewport === 'mobile'
-                      ? 'bg-[#E6C200]/22 dark:bg-[#F5D900]/18 text-[#171717] dark:text-[#F5D900]'
-                      : 'text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-white'
-                  }`}
-                >
-                  <Smartphone className="h-3 w-3" />
-                  <span>{t.viewportMobile}</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Responsive Isolated Scrollable Preview Frame */}
-            <div className="ios-scroll-area flex-1 min-h-0 w-full max-w-full overflow-auto flex justify-center bg-[#EBEBEB] dark:bg-[#090909]">
-              <div
-                className={`h-full transition-all duration-200 bg-white overflow-hidden ${
-                  previewViewport === 'mobile'
-                    ? 'w-full max-w-[390px] border-x border-black/15 dark:border-white/15 shadow-2xl'
-                    : 'w-full'
-                }`}
-              >
-                <iframe
-                  title="Live Code Preview"
-                  sandbox="allow-scripts allow-modals"
-                  referrerPolicy="no-referrer"
-                  srcDoc={compiledDoc}
-                  className="w-full h-full min-h-[200px] border-0 bg-white block"
-                />
-              </div>
-            </div>
-          </div>
+          </section>
         )}
       </div>
 
-      {/* Collapsible Live Console Drawer */}
-      <div className="glass-toolbar rounded-2xl overflow-hidden">
+      {/* Collapsible Live Console Drawer (Glow iOS Liquid Glass) */}
+      <div className="studio-liquid-glass rounded-[22px] overflow-hidden shrink-0">
         <div className="flex items-center justify-between px-3.5 py-2 border-b border-black/[0.08] dark:border-white/[0.08]">
           <button
             type="button"
@@ -1814,7 +1337,7 @@ ${html}
           >
             <Terminal className="h-4 w-4 text-[#B89B00] dark:text-[#F5D900]" />
             <span>{t.consoleTitle}</span>
-            <span className="rounded-full bg-black/[0.05] dark:bg-black/45 border border-black/10 dark:border-white/10 px-2 py-0.5 font-mono text-[11px] tabular-nums text-[#777777] dark:text-[#A3A3A3]">
+            <span className="rounded-full bg-black/[0.05] dark:bg-black/45 border border-black/10 dark:border-white/12 px-2 py-0.5 font-mono text-[11px] tabular-nums text-[#777777] dark:text-[#A3A3A3]">
               {consoleLogs.length}
             </span>
             {errorCount > 0 && (
@@ -1844,15 +1367,15 @@ ${html}
         <AnimatePresence initial={false}>
           {consoleOpen && (
             <motion.div
-              initial={{height: 0, opacity: 0}}
+              initial={prefersReducedMotion ? {opacity: 0} : {height: 0, opacity: 0}}
               animate={{height: 'auto', opacity: 1}}
-              exit={{height: 0, opacity: 0}}
+              exit={prefersReducedMotion ? {opacity: 0} : {height: 0, opacity: 0}}
               transition={{duration: 0.16}}
               className="overflow-hidden"
             >
               <div
                 dir="ltr"
-                className="ios-scroll-area max-h-44 overflow-y-auto p-2.5 space-y-1 bg-[#FFFFFF] dark:bg-[#090909]/90 font-mono text-xs"
+                className="ios-scroll-area max-h-44 overflow-y-auto p-2.5 space-y-1 bg-white/85 dark:bg-[#090C12]/90 font-mono text-xs"
               >
                 {consoleLogs.length === 0 ? (
                   <p className="py-4 text-center text-[#777777] dark:text-[#A3A3A3]">

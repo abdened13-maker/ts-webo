@@ -171,9 +171,10 @@ async function requireTeacher(req: AuthedRequest, res: Response, next: NextFunct
       return;
     }
 
-    const allowed = Array.isArray(profile.allowed_sections)
+    const rawAllowed = Array.isArray(profile.allowed_sections)
       ? (profile.allowed_sections as string[])
-      : ['*'];
+      : [];
+    const allowed = rawAllowed.length > 0 ? rawAllowed : ['*'];
 
     req.teacherId = userData.user.id;
     req.callerRole = String(profile.role);

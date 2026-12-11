@@ -136,11 +136,11 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = React.memo(
       <>
         {isNewDay && (
           <div className="flex items-center justify-center gap-3 py-3.5">
-            <div className="flex-1 h-px bg-black/[0.07] dark:bg-white/[0.08]" />
-            <span className="rounded-full px-3.5 py-1 bg-[#F3F3F5] dark:bg-[#19191F] border border-black/[0.08] dark:border-white/[0.1] text-[11px] font-mono text-[#5C5C66] dark:text-[#A4A4B0] tabular-nums shadow-xs">
+            <div className="flex-1 h-px bg-black/[0.08] dark:bg-white/[0.1]" />
+            <span className="rounded-full px-3.5 py-1 bg-white/75 dark:bg-white/[0.08] backdrop-blur-md border border-black/[0.08] dark:border-white/[0.12] text-[11px] font-mono text-[#5C5C66] dark:text-[#B4BAC9] tabular-nums shadow-xs">
               {msgDate.toLocaleDateString()}
             </span>
-            <div className="flex-1 h-px bg-black/[0.07] dark:bg-white/[0.08]" />
+            <div className="flex-1 h-px bg-black/[0.08] dark:bg-white/[0.1]" />
           </div>
         )}
 
@@ -309,7 +309,7 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = React.memo(
               )}
             </div>
 
-            {/* Frosted Glass Bubble */}
+            {/* Frosted Liquid Glass Bubble */}
             <div
               onClick={() => {
                 if (typeof window !== 'undefined' && window.innerWidth < 768) {
@@ -317,10 +317,10 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = React.memo(
                 }
               }}
               className={`max-w-full ${bubbleCorners} px-3.5 py-2.5 space-y-1.5 transition-all duration-200 ${
-                isOwn ? 'ios-chat-bubble-own' : 'ios-chat-bubble-other'
-              } text-[#171717] dark:text-white ${
-                isHighlighted ? 'ring-2 ring-[#E6C200] dark:ring-[#F5D900]' : ''
-              }`}
+                isOwn
+                  ? 'ios-chat-bubble-own text-white'
+                  : 'ios-chat-bubble-other text-[#141416] dark:text-white'
+              } ${isHighlighted ? 'ring-2 ring-[#E6C200] dark:ring-[#F5D900]' : ''}`}
             >
               {/* Clickable Quoted Reply Preview */}
               {msg.reply_to_id && (
@@ -330,9 +330,17 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = React.memo(
                     e.stopPropagation();
                     if (parentMsg) onJumpToMessage(parentMsg.id);
                   }}
-                  className="w-full text-start rounded-xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.07] dark:hover:bg-white/[0.1] px-2.5 py-1.5 text-xs text-[#171717] dark:text-[#E5E5E5] border-s-2 border-[#E6C200] dark:border-[#F5D900] transition-colors cursor-pointer"
+                  className={`w-full text-start rounded-xl px-2.5 py-1.5 text-xs border-s-2 transition-colors cursor-pointer ${
+                    isOwn
+                      ? 'bg-white/16 hover:bg-white/24 text-white border-white/80'
+                      : 'bg-black/[0.04] dark:bg-white/[0.07] hover:bg-black/[0.07] dark:hover:bg-white/[0.11] text-[#141416] dark:text-[#E5E5E5] border-[#E6C200] dark:border-[#F5D900]'
+                  }`}
                 >
-                  <span className="font-bold text-[#B89B00] dark:text-[#F5D900]">
+                  <span
+                    className={`font-bold ${
+                      isOwn ? 'text-blue-100' : 'text-[#B89B00] dark:text-[#F5D900]'
+                    }`}
+                  >
                     {parentSender?.display_name || 'Member'}:{' '}
                   </span>
                   <span className="line-clamp-1">{getMessagePreviewText(parentMsg, t)}</span>
@@ -419,7 +427,11 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = React.memo(
               )}
 
               {/* Compact Footer Metadata Row (Quiet Time + Pin/Edited + Mobile Quick Reaction) */}
-              <div className="flex items-center justify-between gap-3 pt-0.5 text-[10px] text-[#777777] dark:text-[#A3A3A3]">
+              <div
+                className={`flex items-center justify-between gap-3 pt-0.5 text-[10px] ${
+                  isOwn ? 'text-blue-100/90' : 'text-[#5C5C66] dark:text-[#A4A4B0]'
+                }`}
+              >
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
@@ -428,16 +440,26 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = React.memo(
                       onToggleActionToolbar(msg.id);
                     }}
                     aria-label={t.reactWithEmoji}
-                    className="md:hidden min-h-[28px] min-w-[28px] -ms-1 inline-flex items-center justify-center rounded-lg text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] active:scale-90 transition-all cursor-pointer"
+                    className={`md:hidden min-h-[28px] min-w-[28px] -ms-1 inline-flex items-center justify-center rounded-lg active:scale-90 transition-all cursor-pointer ${
+                      isOwn
+                        ? 'text-blue-100 hover:text-white'
+                        : 'text-[#5C5C66] dark:text-[#A4A4B0] hover:text-[#B89B00] dark:hover:text-[#F5D900]'
+                    }`}
                   >
                     <SmilePlus className="h-3.5 w-3.5" />
                   </button>
-                  {msg.is_pinned && <Pin className="h-3 w-3 text-[#B89B00] dark:text-[#F5D900]" />}
-                  {msg.edited_at && <span className="italic opacity-80">({t.editedTag})</span>}
+                  {msg.is_pinned && (
+                    <Pin
+                      className={`h-3 w-3 ${
+                        isOwn ? 'text-yellow-300' : 'text-[#B89B00] dark:text-[#F5D900]'
+                      }`}
+                    />
+                  )}
+                  {msg.edited_at && <span className="italic opacity-85">({t.editedTag})</span>}
                 </div>
 
                 {(isGroupEnd || msg.is_pinned || showActionToolbar) && (
-                  <span className="font-mono tabular-nums opacity-85 ms-auto">{formattedTime}</span>
+                  <span className="font-mono tabular-nums opacity-90 ms-auto">{formattedTime}</span>
                 )}
               </div>
             </div>
@@ -452,10 +474,10 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = React.memo(
                       key={emoji}
                       type="button"
                       onClick={() => onToggleReaction(msg, emoji)}
-                      className={`min-h-[26px] inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-mono font-bold border shadow-xs transition-transform hover:scale-105 active:scale-95 cursor-pointer tabular-nums ${
+                      className={`min-h-[26px] inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-mono font-bold backdrop-blur-md border shadow-xs transition-transform hover:scale-105 active:scale-95 cursor-pointer tabular-nums ${
                         hasReacted
-                          ? 'bg-[#E6C200]/24 dark:bg-[#F5D900]/20 border-[#E6C200]/65 dark:border-[#F5D900]/55 text-[#171717] dark:text-[#F5D900]'
-                          : 'bg-[#FFFFFF] dark:bg-[#1A1A1F] border-black/10 dark:border-white/14 text-[#171717] dark:text-[#E5E5E5] hover:border-[#E6C200]/50 dark:hover:border-[#F5D900]/45'
+                          ? 'bg-[#E6C200]/26 dark:bg-[#F5D900]/22 border-[#E6C200]/70 dark:border-[#F5D900]/55 text-[#141416] dark:text-[#F5D900]'
+                          : 'bg-white/85 dark:bg-[#191F2E]/82 border-black/10 dark:border-white/16 text-[#141416] dark:text-[#E5E5E5] hover:border-[#E6C200]/50 dark:hover:border-[#F5D900]/45'
                       }`}
                     >
                       <span>{emoji}</span>

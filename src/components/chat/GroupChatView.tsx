@@ -14,6 +14,8 @@ import {
   ChevronUp,
   Users,
   Mic,
+  AlertTriangle,
+  ExternalLink,
 } from 'lucide-react';
 import type {
   ChatAuthor,
@@ -52,13 +54,19 @@ function pickSupportedAudioFormat(): {mimeType: string; contentType: string; ext
   const candidates = [
     {mimeType: 'audio/webm;codecs=opus', contentType: 'audio/webm', ext: 'webm'},
     {mimeType: 'audio/webm', contentType: 'audio/webm', ext: 'webm'},
+    {mimeType: 'audio/mp4;codecs=mp4a.40.2', contentType: 'audio/mp4', ext: 'mp4'},
     {mimeType: 'audio/mp4', contentType: 'audio/mp4', ext: 'mp4'},
-    {mimeType: 'audio/aac', contentType: 'audio/aac', ext: 'aac'},
     {mimeType: 'audio/ogg;codecs=opus', contentType: 'audio/ogg', ext: 'ogg'},
+    {mimeType: 'audio/ogg', contentType: 'audio/ogg', ext: 'ogg'},
+    {mimeType: 'audio/aac', contentType: 'audio/aac', ext: 'aac'},
   ];
   for (const item of candidates) {
-    if (MediaRecorder.isTypeSupported(item.mimeType)) {
-      return item;
+    try {
+      if (MediaRecorder.isTypeSupported(item.mimeType)) {
+        return item;
+      }
+    } catch {
+      // Ignore MIME probe errors in strict browsers
     }
   }
   return {mimeType: '', contentType: 'audio/webm', ext: 'webm'};
@@ -94,6 +102,11 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
   const [isRecording, setIsRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [uploadingVoice, setUploadingVoice] = useState(false);
+  const [micBanner, setMicBanner] = useState<{
+    title: string;
+    hint?: string;
+    showOpenTab?: boolean;
+  } | null>(null);
 
   // Edit message state
   const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
@@ -143,10 +156,50 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
   });
   const replyToIdRef = useRef<string | null>(null);
   replyToIdRef.current = replyTo?.id || null;
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  const [fallbackAuthors, setFallbackAuthors] = useState<ChatAuthor[]>([]);
+
+  useEffect(() => {
+    if (chatAuthors.length > 0) return;
+    let cancelled = false;
+    const loadAuthorsFallback = async () => {
+      try {
+        const {data: rpcAuthors} = await supabase.rpc('get_chat_authors');
+        if (!cancelled && Array.isArray(rpcAuthors) && rpcAuthors.length > 0) {
+          setFallbackAuthors(rpcAuthors as ChatAuthor[]);
+          return;
+        }
+        if (isManagerRole(currentUser.role)) {
+          const {data: profRows} = await supabase
+            .from('profiles')
+            .select('id, username, display_name, role, avatar_url, cover_url, section')
+            .order('created_at', {ascending: true});
+          if (!cancelled && Array.isArray(profRows) && profRows.length > 0) {
+            setFallbackAuthors(profRows as ChatAuthor[]);
+          }
+        }
+      } catch {
+        // Keep silent fallback to currentUser author entry
+      }
+    };
+    void loadAuthorsFallback();
+    return () => {
+      cancelled = true;
+    };
+  }, [chatAuthors.length, currentUser.role]);
 
   const authorMap = useMemo(() => {
     const map = new Map<string, ChatAuthor>();
-    chatAuthors.forEach((a) => map.set(a.id, a));
+    const sourceAuthors = chatAuthors.length > 0 ? chatAuthors : fallbackAuthors;
+    sourceAuthors.forEach((a) => map.set(a.id, a));
     if (!map.has(currentUser.id)) {
       map.set(currentUser.id, {
         id: currentUser.id,
@@ -159,7 +212,7 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
       });
     }
     return map;
-  }, [chatAuthors, currentUser]);
+  }, [chatAuthors, fallbackAuthors, currentUser]);
 
   const onlineParticipants = useMemo(
     () =>
@@ -529,45 +582,101 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
     }
   };
 
-  const cleanupRecordingTracks = () => {
+  const cleanupRecordingTracks = useCallback(() => {
     if (recordingTimerRef.current) {
       clearInterval(recordingTimerRef.current);
       recordingTimerRef.current = null;
     }
     if (mediaStreamRef.current) {
-      mediaStreamRef.current.getTracks().forEach((tr) => tr.stop());
+      mediaStreamRef.current.getTracks().forEach((tr) => {
+        try {
+          tr.stop();
+        } catch {
+          // ignore
+        }
+      });
       mediaStreamRef.current = null;
     }
     mediaRecorderRef.current = null;
-  };
+  }, []);
 
   const handleStartRecording = async () => {
     if (isRecording || uploadingVoice || sending) return;
-    if (
-      typeof navigator === 'undefined' ||
-      !navigator.mediaDevices?.getUserMedia ||
-      typeof MediaRecorder === 'undefined'
-    ) {
-      onNotify('error', t.micUnsupported);
+    setMicBanner(null);
+
+    if (typeof window !== 'undefined' && !window.isSecureContext) {
+      onNotify('error', t.micInsecureContext);
+      setMicBanner({title: t.micInsecureContext});
       return;
     }
 
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.mediaDevices ||
+      typeof navigator.mediaDevices.getUserMedia !== 'function' ||
+      typeof MediaRecorder === 'undefined'
+    ) {
+      onNotify('error', t.micUnsupported);
+      setMicBanner({title: t.micUnsupported});
+      return;
+    }
+
+    cleanupRecordingTracks();
+
     let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
-      });
+      // Trigger directly inside user click/tap gesture for Safari iOS, Android Chrome & Desktop
+      stream = await navigator.mediaDevices.getUserMedia({audio: true});
     } catch (err) {
-      const errName = err instanceof DOMException ? err.name : '';
-      if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
+      const errName =
+        err instanceof DOMException
+          ? err.name
+          : typeof err === 'object' && err !== null && 'name' in err
+            ? String((err as {name?: unknown}).name)
+            : '';
+      const inIframe =
+        typeof window !== 'undefined' &&
+        (() => {
+          try {
+            return window.self !== window.top;
+          } catch {
+            return true;
+          }
+        })();
+
+      if (
+        errName === 'NotAllowedError' ||
+        errName === 'PermissionDeniedError' ||
+        errName === 'SecurityError'
+      ) {
         onNotify('error', t.micPermissionDenied);
+        setMicBanner({
+          title: t.micPermissionDenied,
+          hint: t.micIframeBlockedHint,
+          showOpenTab: inIframe,
+        });
+      } else if (
+        errName === 'NotFoundError' ||
+        errName === 'DevicesNotFoundError' ||
+        errName === 'NotReadableError' ||
+        errName === 'TrackStartError'
+      ) {
+        onNotify('error', t.micNotFound);
+        setMicBanner({title: t.micNotFound});
       } else {
-        onNotify('error', err instanceof Error ? err.message : t.micPermissionDenied);
+        const msg = err instanceof Error && err.message ? err.message : t.micPermissionDenied;
+        onNotify('error', msg);
+        setMicBanner({
+          title: msg,
+          hint: t.micIframeBlockedHint,
+          showOpenTab: inIframe,
+        });
       }
+      return;
+    }
+
+    if (!isMountedRef.current) {
+      stream.getTracks().forEach((tr) => tr.stop());
       return;
     }
 
@@ -580,13 +689,18 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
     let recorder: MediaRecorder;
     try {
       recorder = format.mimeType
-        ? new MediaRecorder(stream, {
-            mimeType: format.mimeType,
-            audioBitsPerSecond: 32000,
-          })
-        : new MediaRecorder(stream, {audioBitsPerSecond: 32000});
+        ? new MediaRecorder(stream, {mimeType: format.mimeType})
+        : new MediaRecorder(stream);
     } catch {
-      recorder = new MediaRecorder(stream);
+      try {
+        recorder = new MediaRecorder(stream);
+      } catch {
+        stream.getTracks().forEach((tr) => tr.stop());
+        cleanupRecordingTracks();
+        onNotify('error', t.micUnsupported);
+        setMicBanner({title: t.micUnsupported});
+        return;
+      }
     }
 
     mediaRecorderRef.current = recorder;
@@ -598,6 +712,15 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
       if (event.data && event.data.size > 0) {
         audioChunksRef.current.push(event.data);
       }
+    };
+
+    recorder.onerror = () => {
+      cancelledRecordingRef.current = true;
+      cleanupRecordingTracks();
+      audioChunksRef.current = [];
+      setIsRecording(false);
+      setRecordingSeconds(0);
+      onNotify('error', t.micUnsupported);
     };
 
     recorder.onstop = async () => {
@@ -616,7 +739,10 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
 
       const chosen = recordingFormatRef.current;
       const rawType = recorder.mimeType || chosen.contentType || 'audio/webm';
-      const baseType = rawType.split(';')[0].trim() || chosen.contentType;
+      let baseType = rawType.split(';')[0].trim().toLowerCase() || chosen.contentType;
+      if (baseType === 'video/mp4') {
+        baseType = 'audio/mp4';
+      }
       const ext = baseType.includes('mp4')
         ? 'mp4'
         : baseType.includes('aac')
@@ -626,6 +752,8 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
             : chosen.ext;
 
       const audioBlob = new Blob(chunks, {type: baseType});
+      if (audioBlob.size === 0) return;
+
       const audioFile = new File([audioBlob], `voice_${Date.now()}.${ext}`, {
         type: baseType,
       });
@@ -672,10 +800,24 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
       setRecordingSeconds(Math.floor((Date.now() - recordingStartMsRef.current) / 1000));
     }, 300);
 
+    const activeMime = (recorder.mimeType || format.contentType || '').toLowerCase();
+    const isMp4OrAac = activeMime.includes('mp4') || activeMime.includes('aac');
+
     try {
-      recorder.start(250);
+      if (isMp4OrAac) {
+        recorder.start();
+      } else {
+        recorder.start(500);
+      }
     } catch {
-      recorder.start();
+      try {
+        recorder.start();
+      } catch {
+        cleanupRecordingTracks();
+        setIsRecording(false);
+        setRecordingSeconds(0);
+        onNotify('error', t.micUnsupported);
+      }
     }
   };
 
@@ -891,8 +1033,18 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
       onDragLeave={handleDragLeave}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
-      className="relative flex flex-col h-[calc(100dvh-10.75rem)] md:h-[calc(100dvh-7.25rem)] min-h-[420px] rounded-3xl overflow-hidden bg-[#FFFFFF] dark:bg-[#090909] border border-black/10 dark:border-white/[0.11] shadow-[0_24px_60px_-16px_rgba(23,23,23,0.12)] dark:shadow-[0_28px_70px_-16px_rgba(0,0,0,0.92)]"
+      className="ios-chat-glass-stage relative flex flex-col h-[calc(100dvh-10.75rem)] md:h-[calc(100dvh-7.25rem)] min-h-[420px] rounded-3xl overflow-hidden"
     >
+      {/* Subtle Ambient Multi-Color Refraction Wash Inside Glass Stage */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0 opacity-75 dark:opacity-100"
+        style={{
+          background:
+            'radial-gradient(52% 38% at 14% 10%, rgba(56, 189, 248, 0.08) 0%, transparent 70%), radial-gradient(48% 42% at 88% 18%, rgba(167, 139, 250, 0.07) 0%, transparent 72%), radial-gradient(55% 40% at 52% 94%, rgba(245, 217, 0, 0.06) 0%, transparent 72%)',
+        }}
+      />
+
       {/* Drag-and-Drop Upload Overlay */}
       <AnimatePresence>
         {isDraggingOver && (
@@ -900,7 +1052,7 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
             initial={{opacity: 0}}
             animate={{opacity: 1}}
             exit={{opacity: 0}}
-            className="absolute inset-0 z-40 flex items-center justify-center bg-[#F7F7F7]/92 dark:bg-[#090909]/92 backdrop-blur-md border-2 border-dashed border-[#E6C200] dark:border-[#F5D900] rounded-3xl p-6"
+            className="absolute inset-0 z-40 flex items-center justify-center bg-[#FAFAFA]/86 dark:bg-[#0B0E18]/86 backdrop-blur-xl border-2 border-dashed border-[#E6C200] dark:border-[#F5D900] rounded-3xl p-6"
           >
             <div className="text-center space-y-3">
               <div className="mx-auto h-16 w-16 rounded-2xl bg-[#E6C200]/16 dark:bg-[#F5D900]/16 border border-[#E6C200]/45 dark:border-[#F5D900]/45 flex items-center justify-center text-[#B89B00] dark:text-[#F5D900]">
@@ -914,17 +1066,17 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
         )}
       </AnimatePresence>
 
-      {/* Compact iOS Glass Chat Header */}
-      <div className="ios-chat-bar relative z-20 px-3.5 sm:px-5 py-2.5 sm:py-3 border-b border-black/[0.08] dark:border-white/[0.09] flex items-center justify-between gap-2.5">
+      {/* Clean iOS-Style Liquid Glass Chat Header (No Call Button) */}
+      <div className="ios-chat-bar relative z-20 px-3.5 sm:px-5 py-2.5 sm:py-3 border-b border-black/[0.08] dark:border-white/[0.11] flex items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-          <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-2xl bg-[#E6C200]/16 dark:bg-[#F5D900]/16 border border-[#E6C200]/45 dark:border-[#F5D900]/35 flex items-center justify-center text-[#B89B00] dark:text-[#F5D900] shrink-0">
+          <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-2xl bg-blue-500/14 dark:bg-blue-400/16 border border-blue-500/35 dark:border-blue-400/35 shadow-[0_0_18px_-4px_rgba(59,130,246,0.4)] flex items-center justify-center text-blue-600 dark:text-blue-300 shrink-0">
             <MessageSquare className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-sm sm:text-base md:text-lg font-extrabold tracking-tight text-[#171717] dark:text-white truncate">
+            <h1 className="text-sm sm:text-base md:text-lg font-extrabold tracking-tight text-[#141416] dark:text-white truncate">
               {t.chatTitle}
             </h1>
-            <p className="text-[11px] sm:text-xs text-[#777777] dark:text-[#A3A3A3] hidden sm:block truncate">
+            <p className="text-[11px] sm:text-xs text-[#5C5C66] dark:text-[#B4BAC9] hidden sm:block truncate">
               {t.chatSubtitle}
             </p>
           </div>
@@ -947,10 +1099,10 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
                       src={participant.avatar_url}
                       alt={participant.display_name}
                       referrerPolicy="no-referrer"
-                      className="h-7 w-7 rounded-full object-cover ring-2 ring-[#F7F7F7] dark:ring-[#171717]"
+                      className="h-7 w-7 rounded-full object-cover ring-2 ring-white/80 dark:ring-[#151A26]"
                     />
                   ) : (
-                    <div className="h-7 w-7 rounded-full bg-[#E6C200]/22 dark:bg-[#F5D900]/20 text-[#171717] dark:text-[#F5D900] ring-2 ring-[#F7F7F7] dark:ring-[#171717] flex items-center justify-center text-[10px] font-bold">
+                    <div className="h-7 w-7 rounded-full bg-blue-500/18 dark:bg-[#F5D900]/20 text-[#141416] dark:text-[#F5D900] ring-2 ring-white/80 dark:ring-[#151A26] flex items-center justify-center text-[10px] font-bold">
                       {participant.display_name.slice(0, 2).toUpperCase()}
                     </div>
                   )}
@@ -962,9 +1114,9 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
           <button
             type="button"
             onClick={() => setOnlineDrawerOpen((v) => !v)}
-            className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full px-3 py-1.5 min-h-[36px] text-xs font-mono font-bold bg-green-500/10 hover:bg-green-500/18 text-green-700 dark:text-green-400 border border-green-500/30 hover:border-green-500/55 active:scale-95 transition-all cursor-pointer tabular-nums whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full px-3 py-1.5 min-h-[36px] text-xs font-mono font-bold bg-emerald-500/12 hover:bg-emerald-500/20 backdrop-blur-md text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 hover:border-emerald-400/60 shadow-[0_0_16px_-6px_rgba(16,185,129,0.45)] active:scale-95 transition-all cursor-pointer tabular-nums whitespace-nowrap"
           >
-            <span className="h-2 w-2 rounded-full bg-green-500 shrink-0" />
+            <span className="h-2 w-2 rounded-full bg-emerald-400 shrink-0" />
             <span>
               {onlineUserIds.size} {t.onlineNow}
             </span>
@@ -1134,8 +1286,10 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
               {[1, 2, 3, 4].map((i) => (
                 <div
                   key={i}
-                  className={`h-14 w-2/3 rounded-[22px] bg-[#F7F7F7] dark:bg-[#171717] ${
-                    i % 2 === 0 ? 'ms-auto' : ''
+                  className={`h-14 w-2/3 rounded-[22px] backdrop-blur-md border border-black/5 dark:border-white/10 ${
+                    i % 2 === 0
+                      ? 'ms-auto bg-blue-500/25 dark:bg-blue-500/20'
+                      : 'bg-white/60 dark:bg-white/[0.08]'
                   }`}
                 />
               ))}
@@ -1268,17 +1422,61 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
         )}
       </AnimatePresence>
 
-      {/* Sleek Floating iOS Glass Composer */}
+      {/* Sleek Floating iOS Glass Composer with Prominent Glowing Mic */}
       <form
         onSubmit={handleSend}
-        className="ios-chat-bar px-2.5 py-2 sm:px-4 sm:py-2.5 border-t border-black/[0.08] dark:border-white/[0.09] space-y-2"
+        className="ios-chat-bar relative z-20 px-2.5 py-2 sm:px-4 sm:py-2.5 border-t border-black/[0.08] dark:border-white/[0.11] space-y-2"
       >
+        <AnimatePresence>
+          {micBanner && (
+            <motion.div
+              initial={{opacity: 0, y: 6}}
+              animate={{opacity: 1, y: 0}}
+              exit={{opacity: 0, y: 4}}
+              className="flex items-start justify-between gap-2.5 rounded-2xl bg-red-500/12 dark:bg-red-500/16 backdrop-blur-md border border-red-500/40 px-3.5 py-2.5 text-xs"
+            >
+              <div className="flex items-start gap-2.5 min-w-0">
+                <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+                <div className="min-w-0 space-y-1">
+                  <p className="font-bold text-[#141416] dark:text-white leading-snug">
+                    {micBanner.title}
+                  </p>
+                  {micBanner.hint && (
+                    <p className="text-[11px] text-[#5C5C66] dark:text-[#D1D5DB] leading-relaxed">
+                      {micBanner.hint}
+                    </p>
+                  )}
+                  {micBanner.showOpenTab && typeof window !== 'undefined' && (
+                    <a
+                      href={window.location.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 mt-1 rounded-xl bg-white/80 dark:bg-white/10 hover:bg-white dark:hover:bg-white/16 border border-black/10 dark:border-white/20 px-2.5 py-1 text-[11px] font-bold text-[#141416] dark:text-white transition-colors"
+                    >
+                      <ExternalLink className="h-3 w-3" />
+                      <span>{t.openInNewTab}</span>
+                    </a>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMicBanner(null)}
+                aria-label={t.close}
+                className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-lg text-[#5C5C66] hover:text-[#141416] dark:text-[#A4A4B0] dark:hover:text-white cursor-pointer shrink-0"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {replyTo && (
-          <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#E6C200]/12 dark:bg-[#F5D900]/12 border border-[#E6C200]/40 dark:border-[#F5D900]/35 px-3.5 py-2 text-xs">
-            <div className="min-w-0 flex items-center gap-2 border-s-2 border-[#E6C200] dark:border-[#F5D900] ps-2.5">
-              <span className="truncate text-[#171717] dark:text-[#E5E5E5]">
+          <div className="flex items-center justify-between gap-2 rounded-2xl bg-blue-500/12 dark:bg-blue-500/14 backdrop-blur-md border border-blue-500/35 dark:border-blue-400/35 px-3.5 py-2 text-xs">
+            <div className="min-w-0 flex items-center gap-2 border-s-2 border-blue-500 dark:border-blue-400 ps-2.5">
+              <span className="truncate text-[#141416] dark:text-[#E5E5E5]">
                 {t.replyTo}{' '}
-                <strong className="text-[#B89B00] dark:text-[#F5D900]">
+                <strong className="text-blue-600 dark:text-blue-300">
                   {authorMap.get(replyTo.user_id)?.display_name || 'Member'}
                 </strong>
                 : {getMessagePreviewText(replyTo, t)}
@@ -1288,7 +1486,7 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
               type="button"
               onClick={() => setReplyTo(null)}
               aria-label={t.cancelReply}
-              className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-[#777777] hover:text-[#171717] dark:text-[#A3A3A3] dark:hover:text-white cursor-pointer shrink-0"
+              className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-[#5C5C66] hover:text-[#141416] dark:text-[#A4A4B0] dark:hover:text-white cursor-pointer shrink-0"
             >
               <X className="h-4 w-4" />
             </button>
@@ -1301,7 +1499,7 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
               src={pendingImageUrl}
               alt="Upload preview"
               referrerPolicy="no-referrer"
-              className="h-20 w-20 rounded-xl object-cover border border-[#E6C200] dark:border-[#F5D900] shadow-md"
+              className="h-20 w-20 rounded-xl object-cover border border-blue-500/60 dark:border-blue-400/60 shadow-md"
             />
             <button
               type="button"
@@ -1315,13 +1513,13 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
         )}
 
         {isRecording ? (
-          <div className="flex items-center gap-2.5 min-h-[44px] rounded-2xl bg-[#FFFFFF] dark:bg-[#090909] border border-red-500/45 px-2.5 py-1">
+          <div className="flex items-center gap-2.5 min-h-[48px] rounded-[26px] bg-red-500/12 dark:bg-red-500/16 backdrop-blur-xl border border-red-500/50 shadow-[0_0_24px_rgba(239,68,68,0.22)] px-2.5 py-1.5">
             <button
               type="button"
               onClick={handleCancelRecording}
               aria-label={t.cancelRecording}
               title={t.cancelRecording}
-              className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-red-600 dark:text-red-400 hover:bg-red-500/12 transition-colors cursor-pointer shrink-0"
+              className="min-h-[40px] min-w-[40px] rounded-full flex items-center justify-center text-red-600 dark:text-red-400 hover:bg-red-500/16 active:scale-95 transition-all cursor-pointer shrink-0"
             >
               <Trash2 className="h-4 w-4" />
             </button>
@@ -1329,10 +1527,10 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
             <div className="flex-1 min-w-0 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="h-2.5 w-2.5 rounded-full bg-red-500 animate-pulse shrink-0" />
-                <span className="font-mono text-sm font-extrabold text-[#171717] dark:text-white tabular-nums shrink-0">
+                <span className="font-mono text-sm font-extrabold text-[#141416] dark:text-white tabular-nums shrink-0">
                   {formatAudioSeconds(recordingSeconds)}
                 </span>
-                <span className="hidden sm:inline text-xs font-semibold text-[#777777] dark:text-[#A3A3A3] truncate">
+                <span className="hidden sm:inline text-xs font-semibold text-[#5C5C66] dark:text-[#D1D5DB] truncate">
                   {t.recordingLabel}
                 </span>
               </div>
@@ -1360,14 +1558,14 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
               onClick={handleSendRecording}
               aria-label={t.sendVoice}
               title={t.sendVoice}
-              className="liquid-btn liquid-btn-primary min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-4 font-extrabold text-xs sm:text-sm cursor-pointer shrink-0"
+              className="ios-chat-send-btn min-h-[40px] inline-flex items-center gap-1.5 rounded-full px-4 font-extrabold text-xs sm:text-sm cursor-pointer shrink-0"
             >
               <Send className="h-4 w-4 rtl:rotate-180" />
               <span className="hidden sm:inline">{t.sendVoice}</span>
             </button>
           </div>
         ) : (
-          <div className="ios-chat-composer rounded-[26px] p-1.5 flex items-center gap-1 min-w-0">
+          <div className="ios-chat-composer rounded-[28px] p-1.5 flex items-center gap-1 sm:gap-1.5 min-w-0">
             {canUploadImages && (
               <>
                 <input
@@ -1383,12 +1581,12 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
                   disabled={uploadingImage || uploadingVoice}
                   aria-label={t.uploadImage}
                   title={t.uploadImage}
-                  className="min-h-[40px] min-w-[40px] rounded-full flex items-center justify-center text-[#777777] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-90 transition-all disabled:opacity-50 cursor-pointer shrink-0"
+                  className="min-h-[40px] min-w-[38px] sm:min-w-[40px] rounded-full flex items-center justify-center text-[#5C5C66] dark:text-[#B4BAC9] hover:text-[#141416] dark:hover:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.1] active:scale-90 transition-all disabled:opacity-50 cursor-pointer shrink-0"
                 >
                   {uploadingImage ? (
-                    <Loader2 className="h-5 w-5 animate-spin text-[#B89B00] dark:text-[#F5D900]" />
+                    <Loader2 className="h-4.5 w-4.5 sm:h-5 sm:w-5 animate-spin text-[#B89B00] dark:text-[#F5D900]" />
                   ) : (
-                    <ImagePlus className="h-5 w-5" />
+                    <ImagePlus className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
                   )}
                 </button>
               </>
@@ -1401,9 +1599,9 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
               disabled={uploadingVoice}
               aria-label={t.shareCodeSnippet}
               title={t.shareCodeSnippet}
-              className="min-h-[40px] min-w-[40px] rounded-full flex items-center justify-center text-[#B89B00] dark:text-[#F5D900] hover:bg-[#E6C200]/14 dark:hover:bg-[#F5D900]/14 active:scale-90 transition-all disabled:opacity-50 cursor-pointer shrink-0"
+              className="min-h-[40px] min-w-[38px] sm:min-w-[40px] rounded-full flex items-center justify-center text-[#B89B00] dark:text-[#F5D900] hover:bg-[#E6C200]/16 dark:hover:bg-[#F5D900]/16 active:scale-90 transition-all disabled:opacity-50 cursor-pointer shrink-0"
             >
-              <Code2 className="h-5 w-5" />
+              <Code2 className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
             </button>
 
             <input
@@ -1414,39 +1612,40 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
               onChange={(e) => handleComposerTextChange(e.target.value)}
               onPaste={handlePaste}
               placeholder={uploadingVoice ? t.uploadingVoice : t.messagePlaceholder}
-              className="flex-1 min-w-0 min-h-[40px] bg-transparent px-2 text-base sm:text-sm text-[#171717] dark:text-white placeholder:text-[#777777] dark:placeholder:text-[#A3A3A3] focus:outline-none disabled:opacity-70"
+              className="flex-1 min-w-0 min-h-[40px] bg-transparent px-1.5 sm:px-2 text-base sm:text-sm text-[#141416] dark:text-white placeholder:text-[#6B7280] dark:placeholder:text-[#9CA3AF] focus:outline-none disabled:opacity-70"
             />
 
-            {text.trim() || pendingImageUrl ? (
-              <button
-                type="submit"
-                disabled={sending || uploadingVoice}
-                aria-label={t.send}
-                className="liquid-btn liquid-btn-primary min-h-[40px] min-w-[40px] inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 sm:px-4 font-extrabold text-xs sm:text-sm disabled:opacity-50 cursor-pointer shrink-0"
-              >
-                {sending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Send className="h-4 w-4 rtl:rotate-180" />
-                )}
-                <span className="hidden sm:inline">{t.send}</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleStartRecording}
-                disabled={uploadingVoice || sending}
-                aria-label={t.recordVoice}
-                title={t.recordVoice}
-                className="liquid-btn liquid-btn-primary min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-full font-extrabold text-sm disabled:opacity-60 cursor-pointer shrink-0"
-              >
-                {uploadingVoice ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Mic className="h-4.5 w-4.5" />
-                )}
-              </button>
-            )}
+            {/* Prominent Glowing Microphone Button */}
+            <button
+              type="button"
+              onClick={handleStartRecording}
+              disabled={uploadingVoice || sending}
+              aria-label={t.recordVoice}
+              title={t.recordVoice}
+              className="ios-chat-mic-glow min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-full font-extrabold text-sm disabled:opacity-60 cursor-pointer shrink-0"
+            >
+              {uploadingVoice ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Mic className="h-4.5 w-4.5" />
+              )}
+            </button>
+
+            {/* Crisp iOS Send Button */}
+            <button
+              type="submit"
+              disabled={(!text.trim() && !pendingImageUrl) || sending || uploadingVoice}
+              aria-label={t.send}
+              title={t.send}
+              className="ios-chat-send-btn min-h-[40px] min-w-[40px] inline-flex items-center justify-center gap-1.5 rounded-full px-3 sm:px-4 font-extrabold text-xs sm:text-sm disabled:opacity-40 disabled:shadow-none disabled:cursor-not-allowed cursor-pointer shrink-0"
+            >
+              {sending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Send className="h-4 w-4 rtl:rotate-180" />
+              )}
+              <span className="hidden sm:inline">{t.send}</span>
+            </button>
           </div>
         )}
       </form>

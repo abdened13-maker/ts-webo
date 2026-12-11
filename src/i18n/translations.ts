@@ -177,6 +177,18 @@ export interface TranslationDict {
   desktopPasteCode: string;
   pastePermissionHint: string;
   pastedAndUpdated: string;
+  devicePhone: string;
+  deviceTablet: string;
+  deviceDesktop: string;
+  orientationPortrait: string;
+  orientationLandscape: string;
+  zoomFit: string;
+  reloadPreview: string;
+  layoutStacked: string;
+  smartPasteLabel: string;
+  smartPastedSplit: string;
+  livePreviewStage: string;
+  saveProjectBtn: string;
   // Extensions (Smart Lesson Scanner)
   extTitle: string;
   extSubtitle: string;
@@ -259,6 +271,9 @@ export interface TranslationDict {
   recordingLabel: string;
   uploadingVoice: string;
   micPermissionDenied: string;
+  micInsecureContext: string;
+  micIframeBlockedHint: string;
+  micNotFound: string;
   micUnsupported: string;
   voiceMessageLabel: string;
   loadOlderMessages: string;
@@ -307,6 +322,8 @@ export interface TranslationDict {
   coverColumnMissingHint: string;
   readonlyAccountHint: string;
   languageCycleHint: string;
+  editProfileAndAvatar: string;
+  backLabel: string;
   siteSettingsSection: string;
   platformNameLabel: string;
   welcomeMessageLabel: string;
@@ -364,6 +381,8 @@ export interface TranslationDict {
   allSectionsFilter: string;
   accountCreatedSuccess: string;
   actions: string;
+  noAccountsFound: string;
+  refreshList: string;
   // Grades / Scores PDFs
   gradesTitle: string;
   gradesSubtitle: string;
@@ -394,7 +413,7 @@ export const translations: Record<Language, TranslationDict> = {
     loginTitle: 'تسجيل الدخول إلى TS Webo',
     loginSubtitle: 'أدخل اسم المستخدم وكلمة المرور للوصول إلى الدروس وبيئة التطبيق العملي',
     username: 'اسم المستخدم',
-    usernamePlaceholder: 'مثال: ahmed.dev',
+    usernamePlaceholder: 'أدخل اسم المستخدم',
     password: 'كلمة المرور',
     passwordPlaceholder: 'أدخل كلمة المرور',
     signIn: 'دخول إلى المنصة',
@@ -560,6 +579,18 @@ export const translations: Record<Language, TranslationDict> = {
     desktopPasteCode: 'لصق كود',
     pastePermissionHint: 'استخدم Ctrl+V (أو Cmd+V) للصق الكود مباشرة داخل المحرر',
     pastedAndUpdated: 'تم لصق الكود وتحديث المعاينة',
+    devicePhone: 'هاتف',
+    deviceTablet: 'تابلت',
+    deviceDesktop: 'سطح المكتب',
+    orientationPortrait: 'عمودي',
+    orientationLandscape: 'أفقي',
+    zoomFit: 'ملاءمة',
+    reloadPreview: 'إعادة تشغيل',
+    layoutStacked: 'مكدس',
+    smartPasteLabel: 'لصق كود',
+    smartPastedSplit: 'تم تفكيك الكود تلقائياً إلى HTML و CSS و JS وتشغيله',
+    livePreviewStage: 'المعاينة الحية',
+    saveProjectBtn: 'حفظ المشروع',
     extTitle: 'الإضافات · ماسح الدروس الذكي',
     extSubtitle: 'صوّر السبورة أو الدفتر أو ارفع صورة الدرس لتحويلها فوراً إلى ورقة مراجعة منظمة بأكواد واضحة',
     extOpenCamera: 'تصوير الدرس بالكاميرا',
@@ -639,7 +670,10 @@ export const translations: Record<Language, TranslationDict> = {
     sendVoice: 'إرسال الصوت',
     recordingLabel: 'جاري التسجيل...',
     uploadingVoice: 'جاري رفع الصوت...',
-    micPermissionDenied: 'تم رفض إذن الميكروفون. يرجى تفعيله من إعدادات المتصفح.',
+    micPermissionDenied: 'تم رفض إذن الميكروفون. فعّل إذن الميكروفون من إعدادات الموقع في المتصفح (أو افتح المنصة في تبويب مستقل خارج إطار المعاينة).',
+    micInsecureContext: 'تسجيل الصوت يتطلب اتصالاً آمناً (HTTPS). افتح المنصة عبر رابط HTTPS لتفعيل الميكروفون.',
+    micIframeBlockedHint: 'إذا كان المتصفح أو إطار المعاينة يحجب الميكروفون، فعّل الإذن من أيقونة القفل في شريط العنوان أو افتح المنصة في تبويب جديد.',
+    micNotFound: 'لم يتم العثور على ميكروفون متاح أو أنه قيد الاستخدام حالياً من تطبيق آخر.',
     micUnsupported: 'المتصفح الحالي لا يدعم تسجيل الصوت.',
     voiceMessageLabel: 'رسالة صوتية',
     loadOlderMessages: 'تحميل رسائل أقدم',
@@ -687,6 +721,8 @@ export const translations: Record<Language, TranslationDict> = {
     coverColumnMissingHint: 'تم رفع الغلاف، يرجى تشغيل كود schema.sql المحدّث في Supabase لإضافة عمود cover_url',
     readonlyAccountHint: 'يتم التحكم في اسم المستخدم والصلاحية عبر سياسات الأمان',
     languageCycleHint: 'انقر للتبديل الانسيابي بين AR · EN · FR',
+    editProfileAndAvatar: 'الملف الشخصي / تعديل الصورة',
+    backLabel: 'رجوع',
     siteSettingsSection: 'إعدادات المنصة العامة',
     platformNameLabel: 'اسم المنصة',
     welcomeMessageLabel: 'رسالة الترحيب',
@@ -741,6 +777,8 @@ export const translations: Record<Language, TranslationDict> = {
     allSectionsFilter: 'جميع الأقسام',
     accountCreatedSuccess: 'تم إنشاء الحساب وحفظه في قاعدة البيانات بنجاح',
     actions: 'إجراءات',
+    noAccountsFound: 'لا توجد حسابات مطابقة للعرض حالياً',
+    refreshList: 'تحديث القائمة',
     gradesTitle: 'كشوفات النقاط والنتائج',
     gradesSubtitle: 'اطّلع على نقاط الاختبارات والفروض والتقييمات المنشورة بصيغة PDF',
     gradesManagerSubtitle: 'رفع وتنظيم كشوفات نقاط الاختبارات والفروض بصيغة PDF لجميع الطلاب أو لطالب محدد',
@@ -768,7 +806,7 @@ export const translations: Record<Language, TranslationDict> = {
     loginTitle: 'Sign in to TS Webo',
     loginSubtitle: 'Enter your username and password to access lessons and live coding practice',
     username: 'Username',
-    usernamePlaceholder: 'e.g. ahmed.dev',
+    usernamePlaceholder: 'Enter your username',
     password: 'Password',
     passwordPlaceholder: 'Enter your password',
     signIn: 'Sign In',
@@ -934,6 +972,18 @@ export const translations: Record<Language, TranslationDict> = {
     desktopPasteCode: 'Paste Code',
     pastePermissionHint: 'Use Ctrl+V (or Cmd+V) to paste code directly inside the editor',
     pastedAndUpdated: 'Code pasted and preview updated',
+    devicePhone: 'Phone',
+    deviceTablet: 'Tablet',
+    deviceDesktop: 'Desktop',
+    orientationPortrait: 'Portrait',
+    orientationLandscape: 'Landscape',
+    zoomFit: 'Fit',
+    reloadPreview: 'Reload',
+    layoutStacked: 'Stacked',
+    smartPasteLabel: 'Smart Paste',
+    smartPastedSplit: 'Auto-split full HTML into HTML, CSS & JS tabs',
+    livePreviewStage: 'Live Preview',
+    saveProjectBtn: 'Save',
     extTitle: 'Extensions · Smart Lesson Scanner',
     extSubtitle: 'Snap a board, notebook, or textbook page to convert it into a structured visual study sheet with clean code blocks',
     extOpenCamera: 'Scan with Camera',
@@ -1013,7 +1063,10 @@ export const translations: Record<Language, TranslationDict> = {
     sendVoice: 'Send voice',
     recordingLabel: 'Recording...',
     uploadingVoice: 'Uploading voice...',
-    micPermissionDenied: 'Microphone permission denied. Please allow access in browser settings.',
+    micPermissionDenied: 'Microphone permission denied. Allow Microphone access in browser site settings, or open the app in a standalone tab outside restricted preview iframes.',
+    micInsecureContext: 'Voice recording requires a secure HTTPS connection. Please open the platform over HTTPS.',
+    micIframeBlockedHint: 'Allow Microphone in your browser site settings (address bar lock icon), or open this page in a new tab outside the preview iframe.',
+    micNotFound: 'No working microphone was detected, or it is currently in use by another app.',
     micUnsupported: 'Voice recording is not supported in this browser.',
     voiceMessageLabel: 'Voice message',
     loadOlderMessages: 'Load older messages',
@@ -1061,6 +1114,8 @@ export const translations: Record<Language, TranslationDict> = {
     coverColumnMissingHint: 'Cover uploaded; run the updated schema.sql in Supabase to add cover_url column',
     readonlyAccountHint: 'Username and role are protected by database security policies',
     languageCycleHint: 'Tap to cycle smoothly through AR · EN · FR',
+    editProfileAndAvatar: 'Profile & Avatar',
+    backLabel: 'Back',
     siteSettingsSection: 'Platform Settings',
     platformNameLabel: 'Platform Name',
     welcomeMessageLabel: 'Welcome Banner',
@@ -1115,6 +1170,8 @@ export const translations: Record<Language, TranslationDict> = {
     allSectionsFilter: 'All Sections',
     accountCreatedSuccess: 'Account created and saved to Supabase successfully',
     actions: 'Actions',
+    noAccountsFound: 'No matching accounts available',
+    refreshList: 'Refresh List',
     gradesTitle: 'Exam & Quiz Grades',
     gradesSubtitle: 'Review your published exam, quiz, and assignment PDF score sheets',
     gradesManagerSubtitle: 'Upload and manage exam, quiz, and assignment PDF score sheets for the class or individual students',
@@ -1142,7 +1199,7 @@ export const translations: Record<Language, TranslationDict> = {
     loginTitle: 'Connexion à TS Webo',
     loginSubtitle: 'Entrez votre nom d’utilisateur et mot de passe pour accéder aux cours et au studio de code',
     username: 'Nom d’utilisateur',
-    usernamePlaceholder: 'ex. ahmed.dev',
+    usernamePlaceholder: 'Entrez votre nom d’utilisateur',
     password: 'Mot de passe',
     passwordPlaceholder: 'Entrez votre mot de passe',
     signIn: 'Se connecter',
@@ -1308,6 +1365,18 @@ export const translations: Record<Language, TranslationDict> = {
     desktopPasteCode: 'Coller code',
     pastePermissionHint: 'Utilisez Ctrl+V (ou Cmd+V) pour coller directement dans l’éditeur',
     pastedAndUpdated: 'Code collé et aperçu mis à jour',
+    devicePhone: 'Téléphone',
+    deviceTablet: 'Tablette',
+    deviceDesktop: 'Bureau',
+    orientationPortrait: 'Portrait',
+    orientationLandscape: 'Paysage',
+    zoomFit: 'Ajuster',
+    reloadPreview: 'Recharger',
+    layoutStacked: 'Empilé',
+    smartPasteLabel: 'Coller code',
+    smartPastedSplit: 'HTML complet réparti en HTML, CSS et JS',
+    livePreviewStage: 'Aperçu en direct',
+    saveProjectBtn: 'Enregistrer',
     extTitle: 'Extensions · Scanner de Cours Intelligent',
     extSubtitle: 'Photographiez un tableau ou cahier pour le transformer en fiche de révision visuelle structurée avec blocs de code',
     extOpenCamera: 'Scanner via Caméra',
@@ -1387,7 +1456,10 @@ export const translations: Record<Language, TranslationDict> = {
     sendVoice: 'Envoyer le vocal',
     recordingLabel: 'Enregistrement...',
     uploadingVoice: 'Envoi vocal...',
-    micPermissionDenied: 'Accès au microphone refusé. Veuillez l’autoriser dans le navigateur.',
+    micPermissionDenied: 'Accès au microphone refusé. Autorisez le microphone dans les paramètres du site du navigateur ou ouvrez l’application dans un onglet indépendant.',
+    micInsecureContext: 'L’enregistrement vocal nécessite une connexion sécurisée HTTPS.',
+    micIframeBlockedHint: 'Autorisez le microphone via les paramètres du site dans la barre d’adresse, ou ouvrez la page dans un nouvel onglet hors de l’aperçu intégré.',
+    micNotFound: 'Aucun microphone disponible détecté, ou il est utilisé par une autre application.',
     micUnsupported: 'L’enregistrement vocal n’est pas pris en charge ici.',
     voiceMessageLabel: 'Message vocal',
     loadOlderMessages: 'Charger d’anciens messages',
@@ -1435,6 +1507,8 @@ export const translations: Record<Language, TranslationDict> = {
     coverColumnMissingHint: 'Bannière envoyée ; exécutez schema.sql mis à jour dans Supabase pour la colonne cover_url',
     readonlyAccountHint: 'Le nom d’utilisateur et le rôle sont protégés par les règles RLS',
     languageCycleHint: 'Appuyez pour basculer entre AR · EN · FR',
+    editProfileAndAvatar: 'Profil et photo',
+    backLabel: 'Retour',
     siteSettingsSection: 'Paramètres de la plateforme',
     platformNameLabel: 'Nom de la plateforme',
     welcomeMessageLabel: 'Message d’accueil',
@@ -1489,6 +1563,8 @@ export const translations: Record<Language, TranslationDict> = {
     allSectionsFilter: 'Toutes les sections',
     accountCreatedSuccess: 'Compte créé et enregistré avec succès dans Supabase',
     actions: 'Actions',
+    noAccountsFound: 'Aucun compte disponible ou correspondant',
+    refreshList: 'Actualiser la liste',
     gradesTitle: 'Notes & Résultats',
     gradesSubtitle: 'Consultez les relevés de notes d’examens et de devoirs publiés en PDF',
     gradesManagerSubtitle: 'Publiez et gérez les relevés de notes PDF pour toute la classe ou pour un étudiant précis',
