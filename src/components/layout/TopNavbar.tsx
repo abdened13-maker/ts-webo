@@ -8,6 +8,7 @@ import {
   Globe,
   Loader2,
   LogOut,
+  Menu,
   Search,
   Settings,
   SlidersHorizontal,
@@ -38,6 +39,7 @@ interface TopNavbarProps {
   onOpenSettings: (scrollToNotifications?: boolean) => void;
   onChangeLanguage: (lang: Language) => void;
   onLogout: () => Promise<void>;
+  onOpenMobileMenu?: () => void;
 }
 
 const LANGUAGE_CHOICES: Array<{code: Language; label: string}> = [
@@ -70,6 +72,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   onOpenSettings,
   onChangeLanguage,
   onLogout,
+  onOpenMobileMenu,
 }) => {
   const prefersReducedMotion = useReducedMotion();
   const [notifOpen, setNotifOpen] = useState(false);
@@ -147,7 +150,27 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
 
   return (
     <>
-      <div className="sticky top-0 z-30 pt-[max(0.75rem,env(safe-area-inset-top))] px-3 sm:px-4 md:px-6 flex items-center justify-end gap-2.5 sm:gap-3 pointer-events-none">
+      <div className="sticky top-0 z-30 pt-[max(0.75rem,env(safe-area-inset-top))] px-3 sm:px-4 md:px-6 flex items-center justify-between lg:justify-end gap-2.5 sm:gap-3 pointer-events-none">
+        {/* Mobile & Tablet (< lg) Menu Button to Open Slide-Over Sidebar Drawer */}
+        {onOpenMobileMenu ? (
+          <button
+            type="button"
+            onClick={() => {
+              setNotifOpen(false);
+              setProfileMenuOpen(false);
+              onOpenMobileMenu();
+            }}
+            aria-label={t.tabLessons}
+            title={t.tabLessons}
+            className="lg:hidden floating-white-glow-btn pointer-events-auto h-11 w-11 rounded-full inline-flex items-center justify-center text-white cursor-pointer active:scale-95 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5D900]/80"
+          >
+            <Menu className="h-[19px] w-[19px]" />
+          </button>
+        ) : (
+          <span className="lg:hidden" aria-hidden="true" />
+        )}
+
+        <div className="flex items-center gap-2.5 sm:gap-3 pointer-events-none shrink-0">
         {/* Mobile-Only Floating Circular Profile Avatar Button (Glow iOS Liquid Glass) */}
         <div ref={profileContainerRef} className="relative pointer-events-auto shrink-0 md:hidden">
           <button
@@ -561,6 +584,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         >
           <Search className="h-[19px] w-[19px] transition-transform duration-150 group-hover:scale-110" />
         </button>
+        </div>
       </div>
     </>
   );

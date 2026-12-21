@@ -124,7 +124,7 @@ export const PdfLessonBookCard: React.FC<PdfLessonBookCardProps> = ({
       onDragStart={onDragStart}
       onDragOver={onDragOver}
       onDrop={onDrop}
-      className={`relative glass-card rounded-2xl flex flex-col justify-between group ${
+      className={`relative h-full min-w-0 glass-card rounded-2xl flex flex-col justify-between group ${
         menuOpen ? 'z-20' : 'z-0'
       } ${
         isSelected
@@ -312,7 +312,7 @@ export const PdfLessonBookCard: React.FC<PdfLessonBookCardProps> = ({
             onClick={onReadBook}
             className="w-full text-start cursor-pointer group/title"
           >
-            <h3 className="text-sm sm:text-[15px] font-extrabold text-[#171717] dark:text-white group-hover/title:text-[#B89B00] dark:group-hover/title:text-[#F5D900] transition-colors truncate">
+            <h3 className="text-sm sm:text-[15px] font-extrabold text-[#171717] dark:text-white group-hover/title:text-[#B89B00] dark:group-hover/title:text-[#F5D900] transition-colors line-clamp-2 leading-snug">
               {lesson.title}
             </h3>
           </button>
@@ -331,15 +331,15 @@ export const PdfLessonBookCard: React.FC<PdfLessonBookCardProps> = ({
       </div>
 
       {/* Primary Action Row (Read Book + Instant Download Side-by-Side) */}
-      <div className="px-3.5 pb-3.5 pt-1 flex items-center gap-2">
+      <div className="px-3.5 pb-3.5 pt-1 flex items-center gap-2 min-w-0">
         <button
           type="button"
           onClick={onReadBook}
           disabled={!safePdfUrl}
-          className="liquid-btn liquid-btn-primary flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold whitespace-nowrap disabled:opacity-45 cursor-pointer"
+          className="liquid-btn liquid-btn-primary flex-1 min-w-0 min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold whitespace-nowrap disabled:opacity-45 cursor-pointer"
         >
           <BookOpen className="h-3.5 w-3.5 shrink-0" />
-          <span>{t.readBookLabel}</span>
+          <span className="truncate">{t.readBookLabel}</span>
         </button>
 
         {safePdfUrl && (
@@ -352,9 +352,9 @@ export const PdfLessonBookCard: React.FC<PdfLessonBookCardProps> = ({
             className="liquid-btn liquid-btn-glass min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold whitespace-nowrap disabled:opacity-60 cursor-pointer shrink-0"
           >
             {downloading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#B89B00] dark:text-[#F5D900]" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#B89B00] dark:text-[#F5D900] shrink-0" />
             ) : (
-              <Download className="h-3.5 w-3.5 text-[#B89B00] dark:text-[#F5D900]" />
+              <Download className="h-3.5 w-3.5 text-[#B89B00] dark:text-[#F5D900] shrink-0" />
             )}
             <span>{t.downloadShortLabel}</span>
           </button>

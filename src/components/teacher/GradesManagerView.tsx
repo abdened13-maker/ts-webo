@@ -19,7 +19,7 @@ import {supabase, uploadToStorageWithProgress} from '../../lib/supabase';
 import {dispatchServerPush} from '../../lib/pushClient';
 import {formatBytes, sanitizePdfUrl, sanitizeText} from '../../lib/sanitize';
 import {EmptyState} from '../ui/EmptyState';
-import {PdfLessonViewer} from '../lessons/PdfLessonViewer';
+import {PdfReaderModal} from '../lessons/PdfReaderModal';
 
 interface GradesManagerViewProps {
   currentUser: Profile;
@@ -623,62 +623,24 @@ export const GradesManagerView: React.FC<GradesManagerViewProps> = ({
           </motion.div>
         )}
       </AnimatePresence>
-      {/* Chrome-Safe In-App Grade Sheet PDF Viewer Modal */}
-      <AnimatePresence>
-        {previewGrade && sanitizePdfUrl(previewGrade.pdf_url) && (
-          <motion.div
-            initial={{opacity: 0}}
-            animate={{opacity: 1}}
-            exit={{opacity: 0}}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-2.5 sm:p-5"
-            onClick={() => setPreviewGrade(null)}
-          >
-            <motion.div
-              initial={{opacity: 0, scale: 0.97, y: 10}}
-              animate={{opacity: 1, scale: 1, y: 0}}
-              exit={{opacity: 0, scale: 0.97, y: 10}}
-              transition={{duration: 0.18}}
-              onClick={(e) => e.stopPropagation()}
-              className="ds-popover w-full max-w-6xl rounded-3xl overflow-hidden flex flex-col max-h-[94vh]"
-            >
-              <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 border-b border-black/10 dark:border-white/10">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="text-base font-extrabold text-[#171717] dark:text-white truncate">
-                      {previewGrade.title}
-                    </h3>
-                    {previewGrade.score_label && (
-                      <span className="font-mono text-xs font-extrabold text-[#B89B00] dark:text-[#F5D900] tabular-nums">
-                        · {previewGrade.score_label}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs font-mono text-[#777777] dark:text-[#A3A3A3] truncate mt-0.5">
-                    {getCategoryLabel(previewGrade.category)} · {formatBytes(previewGrade.file_size)}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setPreviewGrade(null)}
-                  className="ds-icon-btn min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl shrink-0 cursor-pointer"
-                  aria-label={t.close}
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              <PdfLessonViewer
-                pdfUrl={previewGrade.pdf_url}
-                title={previewGrade.title}
-                fileName={previewGrade.file_name}
-                t={t}
-                heightClassName="min-h-[400px] h-[66vh] sm:h-[74vh]"
-              />
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Chrome-Safe In-App Grade Sheet PDF Viewer Modal (Portal Above Sidebar) */}
+      <PdfReaderModal
+        open={Boolean(previewGrade && sanitizePdfUrl(previewGrade.pdf_url))}
+        pdfUrl={previewGrade ? previewGrade.pdf_url : null}
+        title={
+          previewGrade
+            ? `${previewGrade.title}${previewGrade.score_label ? ` · ${previewGrade.score_label}` : ''}`
+            : ''
+        }
+        subtitle={
+          previewGrade
+            ? `${getCategoryLabel(previewGrade.category)} · ${formatBytes(previewGrade.file_size)}`
+            : undefined
+        }
+        fileName={previewGrade?.file_name}
+        t={t}
+        onClose={() => setPreviewGrade(null)}
+      />
     </div>
   );
 };

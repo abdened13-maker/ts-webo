@@ -62,18 +62,12 @@ import {AccountsManagerView} from './components/teacher/AccountsManagerView';
 import {ExtensionsView} from './components/extensions/ExtensionsView';
 import {ToastContainer} from './components/ui/ToastContainer';
 import {CommandPalette} from './components/ui/CommandPalette';
-import {OfflineBanner, PWAInstallButton} from './components/ui/PWAInstallButton';
+import {OfflineBanner} from './components/ui/PWAInstallButton';
 import {type BrandAlertState, type BrandAlertType, WebDGhazwetLogo} from './components/ui/EmeraldGemLogo';
 import {TopNavbar} from './components/layout/TopNavbar';
+import {DesktopSidebar, MobileSidebarDrawer, type NavTabItem} from './components/layout/Sidebar';
 import {NotificationToastStack} from './components/notifications/NotificationToastStack';
 import {CodeRainBackground} from './components/ui/CodeRainBackground';
-
-interface NavTabItem {
-  id: AppTabId;
-  label: string;
-  icon: React.FC<{className?: string}>;
-  badge?: number;
-}
 
 const DEFAULT_SITE_SETTINGS: SiteSettings = {
   id: 1,
@@ -121,6 +115,7 @@ export default function App() {
   const [codeSnippets, setCodeSnippets] = useState<CodeSnippet[]>([]);
   const [pendingSnippet, setPendingSnippet] = useState<CodeSnippet | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [realtimeAlertQueue, setRealtimeAlertQueue] = useState<NotificationItem[]>([]);
   const [notifPrefs, setNotifPrefs] = useState<NotificationPreferences>(
@@ -1112,164 +1107,62 @@ export default function App() {
       initial={{opacity: 0}}
       animate={{opacity: 1}}
       transition={{duration: 0.22, ease: [0.16, 1, 0.3, 1]}}
-      className="relative min-h-screen bg-[#FAFAFA] dark:bg-[#090A0F] text-[#141416] dark:text-[#F8F8FA] flex"
+      className="relative isolate min-h-dvh w-full bg-[#FAFAFA] dark:bg-[#090A0F] text-[#141416] dark:text-[#F8F8FA] overflow-x-clip"
     >
       <CodeRainBackground theme={theme} />
       <OfflineBanner t={t} />
 
-      {/* Desktop Floating Solid Black Sidebar */}
-      <aside className="hidden md:flex md:w-68 md:flex-col md:fixed md:inset-y-3 md:start-3 z-30 bg-[#000000] border border-white/10 shadow-[0_24px_56px_-14px_rgba(0,0,0,0.92)] rounded-3xl overflow-hidden">
-        <div className="px-3 pt-3 pb-2 border-b border-white/10 bg-[#000000]">
-          <motion.button
-            type="button"
-            key={brandAlert ? `sidebar-brand-${brandAlert.key}` : 'sidebar-brand-idle'}
-            onClick={() => {
-              setSelectedFolderId(null);
-              setSelectedLessonId(null);
-              setActiveTab(isManagerRole(profile.role) ? 'lessons_manager' : 'lessons');
-            }}
-            animate={
-              brandAlert && !prefersReducedMotion
-                ? {scale: [1, 1.025, 1]}
-                : undefined
-            }
-            whileHover={prefersReducedMotion ? undefined : {scale: 1.015}}
-            whileTap={prefersReducedMotion ? undefined : {scale: 0.975}}
-            transition={{type: 'spring', stiffness: 420, damping: 28}}
-            aria-label={siteSettings.platform_name || 'Web D Ghazaouet'}
-            className="w-full rounded-2xl overflow-hidden bg-[#000000] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5D900]/70 block"
-          >
-            <img
-              src="/assets/aistudio/60af2ad1-bd0d-4653-bcaa-a8c2a203ecac_removalai_preview_b5e02c97.png"
-              alt={siteSettings.platform_name || 'Web D Ghazaouet'}
-              decoding="async"
-              loading="eager"
-              className={`w-full h-auto object-contain mx-auto block -mb-[34%] select-none ${
-                !prefersReducedMotion ? 'sidebar-banner-breathe' : ''
-              }`}
-            />
-          </motion.button>
-        </div>
-
-        <nav className="flex-1 p-3 space-y-1.5 overflow-y-auto no-scrollbar bg-[#000000]">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveTab(item.id)}
-                className={`group relative w-full min-h-[46px] flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-bold transition-all duration-150 active:scale-[0.98] whitespace-nowrap cursor-pointer ${
-                  active
-                    ? 'text-[#FFFFFF]'
-                    : 'text-[#A4A4B0] hover:text-[#FFFFFF] hover:bg-white/[0.06]'
-                }`}
-              >
-                {active && (
-                  <motion.div
-                    layoutId="sidebarActiveTab"
-                    transition={{type: 'spring', stiffness: 400, damping: 30}}
-                    className="absolute inset-0 rounded-2xl bg-[#F5D900]/14 border border-[#F5D900]/38 shadow-[0_8px_20px_-10px_rgba(245,217,0,0.28)]"
-                  />
-                )}
-                <span className="relative z-10 flex items-center gap-3 min-w-0">
-                  <span
-                    className={`h-8 w-8 rounded-xl flex items-center justify-center transition-colors shrink-0 ${
-                      active
-                        ? 'bg-[#F5D900] text-[#090909] shadow-sm'
-                        : 'bg-white/[0.07] text-[#A3A3A3] group-hover:text-[#F5D900]'
-                    }`}
-                  >
-                    <Icon className="h-4 w-4" />
-                  </span>
-                  <span className="truncate">{item.label}</span>
-                </span>
-                {item.badge && item.badge > 0 ? (
-                  <span className="relative z-10 min-w-[22px] h-5 px-1.5 rounded-full bg-[#F5D900] text-[#090909] font-mono text-[11px] font-extrabold flex items-center justify-center tabular-nums">
-                    {item.badge}
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="p-3.5 border-t border-white/10 space-y-2.5 bg-[#000000]">
-          <PWAInstallButton t={t} />
-          <button
-            type="button"
-            onClick={() => setActiveTab('settings')}
-            aria-label={t.tabSettings}
-            className={`relative w-full flex items-center justify-between gap-3 rounded-2xl p-2.5 transition-all active:scale-[0.98] text-start cursor-pointer ${
-              activeTab === 'settings'
-                ? 'bg-[#F5D900]/14 border border-[#F5D900]/38 shadow-[0_8px_20px_-10px_rgba(245,217,0,0.28)]'
-                : 'hover:bg-white/[0.06] border border-transparent'
-            }`}
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              {profile.avatar_url ? (
-                <img
-                  src={profile.avatar_url}
-                  alt={profile.display_name}
-                  referrerPolicy="no-referrer"
-                  className="h-9 w-9 rounded-full object-cover border border-[#F5D900] shrink-0"
-                />
-              ) : (
-                <div className="h-9 w-9 rounded-full bg-[#F5D900]/20 text-[#F5D900] border border-[#F5D900]/45 flex items-center justify-center text-xs font-extrabold shrink-0">
-                  {profile.display_name.slice(0, 2).toUpperCase()}
-                </div>
-              )}
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-[#FFFFFF] truncate">
-                  {profile.display_name}
-                </p>
-                <p className="text-[11px] font-mono text-[#A3A3A3] truncate">
-                  @{profile.username}
-                </p>
-              </div>
-            </div>
-            <Settings
-              className={`h-4 w-4 shrink-0 transition-colors ${
-                activeTab === 'settings' ? 'text-[#F5D900]' : 'text-[#A3A3A3]'
-              }`}
-            />
-          </button>
-        </div>
-      </aside>
-
-      {/* Main Content Area Floating Above Code Rain */}
-      <div className="relative z-10 flex-1 md:ps-72 flex flex-col min-w-0">
-        <TopNavbar
+      {/* Non-overlapping Desktop Grid (260px Sidebar + Dedicated Scroll Container) */}
+      <div className="relative w-full min-h-dvh lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
+        <DesktopSidebar
           profile={profile}
-          userEmail={authEmail || usernameToEmail(profile.username)}
-          notifications={notifications}
-          unreadCount={unreadNotifs}
-          language={language}
+          platformName={siteSettings.platform_name || 'Web D Ghazaouet'}
+          navItems={navItems}
+          activeTab={activeTab}
+          brandAlert={brandAlert}
           t={t}
-          onOpenSearch={() => setSearchOpen(true)}
-          onSelectNotification={handleSelectNotification}
-          onMarkNotificationRead={handleMarkNotificationRead}
-          onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
-          onDeleteNotification={handleDeleteNotification}
-          onOpenSettings={(scrollToNotifs) => {
-            setActiveTab('settings');
-            setScrollToNotifSettings(Boolean(scrollToNotifs));
+          onSelectTab={(tab) => setActiveTab(tab)}
+          onBrandClick={() => {
+            setSelectedFolderId(null);
+            setSelectedLessonId(null);
+            setActiveTab(isManagerRole(profile.role) ? 'lessons_manager' : 'lessons');
           }}
-          onChangeLanguage={handleLanguageChange}
-          onLogout={handleLogout}
         />
 
-        {/* Page Viewport with Smooth GPU Transitions & Safe Top/Bottom Clearance */}
-        <main className="flex-1 px-3.5 sm:px-4 md:px-6 pt-3 sm:pt-4 md:pt-5 pb-[calc(6.75rem+env(safe-area-inset-bottom,0px))] md:pb-10 max-w-7xl w-full mx-auto min-w-0">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeTab}
-              initial={prefersReducedMotion ? {opacity: 0} : {opacity: 0, y: 8}}
-              animate={prefersReducedMotion ? {opacity: 1} : {opacity: 1, y: 0}}
-              exit={prefersReducedMotion ? {opacity: 0} : {opacity: 0, y: -6}}
-              transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
-            >
+        {/* Main Content Area: Own Non-Overlapping Scroll Container (No z-10 trap for modals) */}
+        <div className="min-w-0 w-full flex flex-col min-h-dvh lg:h-dvh lg:overflow-y-auto overflow-x-hidden ios-scroll-area">
+          <TopNavbar
+            profile={profile}
+            userEmail={authEmail || usernameToEmail(profile.username)}
+            notifications={notifications}
+            unreadCount={unreadNotifs}
+            language={language}
+            t={t}
+            onOpenMobileMenu={() => setMobileMenuOpen(true)}
+            onOpenSearch={() => setSearchOpen(true)}
+            onSelectNotification={handleSelectNotification}
+            onMarkNotificationRead={handleMarkNotificationRead}
+            onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
+            onDeleteNotification={handleDeleteNotification}
+            onOpenSettings={(scrollToNotifs) => {
+              setActiveTab('settings');
+              setScrollToNotifSettings(Boolean(scrollToNotifs));
+            }}
+            onChangeLanguage={handleLanguageChange}
+            onLogout={handleLogout}
+          />
+
+          {/* Page Viewport with Smooth GPU Transitions & Safe Top/Bottom Clearance */}
+          <main className="flex-1 px-3.5 sm:px-5 lg:px-6 pt-3 sm:pt-4 lg:pt-5 pb-[calc(6.75rem+env(safe-area-inset-bottom,0px))] md:pb-10 max-w-7xl w-full mx-auto min-w-0">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeTab}
+                initial={prefersReducedMotion ? {opacity: 0} : {opacity: 0, y: 8}}
+                animate={prefersReducedMotion ? {opacity: 1} : {opacity: 1, y: 0}}
+                exit={prefersReducedMotion ? {opacity: 0} : {opacity: 0, y: -6}}
+                transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
+                className="min-w-0 w-full"
+              >
               {activeTab === 'lessons' && (
                 <StudentLessonsView
                   folders={folders}
@@ -1410,7 +1303,27 @@ export default function App() {
             </motion.div>
           </AnimatePresence>
         </main>
+        </div>
       </div>
+
+      {/* Mobile & Tablet (< lg) Slide-Over Navigation Drawer */}
+      <MobileSidebarDrawer
+        open={mobileMenuOpen}
+        isRtl={language === 'ar'}
+        profile={profile}
+        platformName={siteSettings.platform_name || 'Web D Ghazaouet'}
+        navItems={navItems}
+        activeTab={activeTab}
+        brandAlert={brandAlert}
+        t={t}
+        onClose={() => setMobileMenuOpen(false)}
+        onSelectTab={(tab) => setActiveTab(tab)}
+        onBrandClick={() => {
+          setSelectedFolderId(null);
+          setSelectedLessonId(null);
+          setActiveTab(isManagerRole(profile.role) ? 'lessons_manager' : 'lessons');
+        }}
+      />
 
       {/* Mobile-Only Floating Glassmorphic Bottom Navigation Bar */}
       <nav

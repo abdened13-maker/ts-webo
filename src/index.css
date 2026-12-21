@@ -212,6 +212,96 @@
       inset 0 1px 0 rgba(255, 255, 255, 0.1);
   }
 
+  /* Glow iOS Liquid Glass Sidebar & Drawer */
+  .ios-liquid-glass-sidebar {
+    background: linear-gradient(
+      172deg,
+      rgba(14, 16, 22, 0.92) 0%,
+      rgba(8, 10, 14, 0.96) 58%,
+      rgba(5, 6, 10, 0.98) 100%
+    );
+    backdrop-filter: blur(22px) saturate(170%);
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow:
+      0 24px 56px -14px rgba(0, 0, 0, 0.88),
+      0 0 36px -22px rgba(245, 217, 0, 0.18),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+
+  /* Glow iOS Liquid Glass Toolbar (Folder Headers & Sub-Bars) */
+  .ios-liquid-glass-toolbar {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.88) 0%,
+      rgba(244, 246, 250, 0.82) 100%
+    );
+    backdrop-filter: blur(22px) saturate(170%);
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    border: 1px solid rgba(20, 20, 24, 0.1);
+    box-shadow:
+      0 14px 36px -14px rgba(20, 20, 24, 0.14),
+      inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  }
+
+  .dark .ios-liquid-glass-toolbar {
+    background: linear-gradient(
+      172deg,
+      rgba(22, 26, 38, 0.72) 0%,
+      rgba(12, 15, 23, 0.78) 60%,
+      rgba(9, 12, 18, 0.84) 100%
+    );
+    border-color: rgba(255, 255, 255, 0.13);
+    box-shadow:
+      0 20px 48px -16px rgba(0, 0, 0, 0.82),
+      0 0 30px -20px rgba(245, 217, 0, 0.18),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+
+  /* Glow iOS Liquid Glass PDF Reader Shell & Chrome Bars */
+  .ios-reader-glass {
+    background: linear-gradient(
+      170deg,
+      rgba(252, 252, 254, 0.94) 0%,
+      rgba(242, 244, 248, 0.92) 100%
+    );
+    backdrop-filter: blur(22px) saturate(170%);
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    border: 1px solid rgba(20, 20, 24, 0.12);
+    box-shadow:
+      0 32px 80px -20px rgba(0, 0, 0, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  }
+
+  .dark .ios-reader-glass {
+    background: linear-gradient(
+      168deg,
+      rgba(22, 26, 38, 0.84) 0%,
+      rgba(12, 15, 23, 0.9) 55%,
+      rgba(8, 10, 16, 0.94) 100%
+    );
+    border-color: rgba(255, 255, 255, 0.15);
+    box-shadow:
+      0 32px 84px -18px rgba(0, 0, 0, 0.92),
+      0 0 42px -22px rgba(245, 217, 0, 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  }
+
+  .ios-reader-bar {
+    background: rgba(248, 249, 252, 0.86);
+    backdrop-filter: blur(22px) saturate(170%);
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+  }
+
+  .dark .ios-reader-bar {
+    background: linear-gradient(
+      180deg,
+      rgba(24, 29, 42, 0.72) 0%,
+      rgba(14, 17, 26, 0.76) 100%
+    );
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
   /* Glow iOS Liquid Glass Chat Stage & iOS Theme Bubbles */
   .ios-chat-glass-stage {
     background: linear-gradient(
