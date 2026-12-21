@@ -1631,14 +1631,14 @@ export const ExtensionsView: React.FC<ExtensionsViewProps> = ({
             initial={{opacity: 0}}
             animate={{opacity: 1}}
             exit={{opacity: 0}}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4 overflow-y-auto"
           >
             <motion.div
               initial={{opacity: 0, scale: 0.94, y: 12}}
               animate={{opacity: 1, scale: 1, y: 0}}
               exit={{opacity: 0, scale: 0.94, y: 12}}
               transition={IOS_SPRING}
-              className="ios-glass-menu w-full max-w-lg overflow-hidden p-4 space-y-4"
+              className="ios-glass-menu w-full max-w-lg max-h-[90dvh] overflow-y-auto overscroll-contain p-4 space-y-4"
             >
               <div className="flex items-center justify-between">
                 <span className="text-sm font-bold text-white flex items-center gap-2">

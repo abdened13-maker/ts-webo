@@ -54,11 +54,23 @@
     font-family: var(--font-arabic);
     background-color: var(--surface-bg);
     color: var(--text-primary);
+    min-height: 100dvh;
+    overflow-x: clip;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     font-synthesis-weight: none;
+  }
+
+  body,
+  #root {
+    min-height: 100dvh;
+    width: 100%;
+    overflow-x: clip;
+    -webkit-overflow-scrolling: touch;
   }
 
   html[dir="ltr"] {

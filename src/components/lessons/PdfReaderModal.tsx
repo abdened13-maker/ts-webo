@@ -53,7 +53,7 @@ export const PdfReaderModal: React.FC<PdfReaderModalProps> = ({
           animate={{opacity: 1}}
           exit={{opacity: 0}}
           transition={{duration: 0.16}}
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/78 backdrop-blur-md p-2 sm:p-4 lg:p-6 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+          className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/78 backdrop-blur-md p-2 sm:p-4 lg:p-6 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))]"
           onClick={onClose}
         >
           <motion.div
@@ -62,7 +62,7 @@ export const PdfReaderModal: React.FC<PdfReaderModalProps> = ({
             exit={prefersReducedMotion ? {opacity: 0} : {opacity: 0, scale: 0.97, y: 10}}
             transition={{duration: 0.2, ease: [0.16, 1, 0.3, 1]}}
             onClick={(e) => e.stopPropagation()}
-            className="ios-reader-glass relative w-full max-w-5xl h-[min(93dvh,960px)] max-h-[94dvh] rounded-2xl sm:rounded-3xl overflow-hidden flex flex-col will-change-transform"
+            className="ios-reader-glass relative w-full max-w-5xl h-[min(90dvh,960px)] sm:h-[min(92dvh,960px)] max-h-[90dvh] sm:max-h-[92dvh] rounded-2xl sm:rounded-3xl overflow-hidden flex flex-col will-change-transform"
           >
             {/* Top specular rim highlight */}
             <div

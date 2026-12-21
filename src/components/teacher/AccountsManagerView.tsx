@@ -324,8 +324,8 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="min-w-0">
           <h1 className="text-2xl md:text-3xl font-bold text-[#171717] dark:text-white">
             {t.accountsTitle}
           </h1>
@@ -336,7 +336,7 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
         <button
           type="button"
           onClick={openCreateModal}
-          className="liquid-btn liquid-btn-primary min-h-[44px] inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold"
+          className="liquid-btn liquid-btn-primary w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold shrink-0"
         >
           <UserPlus className="h-4 w-4 relative z-10" />
           <span className="relative z-10">{t.addAccount}</span>
@@ -352,7 +352,7 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t.searchUsersPlaceholder}
-            className="ds-input w-full min-h-[42px] rounded-xl ps-10 pe-4 text-base sm:text-sm"
+            className="ds-input w-full min-h-[44px] rounded-xl ps-10 pe-4 text-base sm:text-sm"
           />
         </div>
 
@@ -360,7 +360,7 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
           value={sectionFilter}
           onChange={(e) => setSectionFilter(e.target.value)}
           aria-label={t.classSection}
-          className="ds-input min-h-[42px] rounded-xl px-3 text-xs font-semibold"
+          className="ds-input min-h-[44px] rounded-xl px-3 text-base sm:text-xs font-semibold"
         >
           <option value="all">{t.allSectionsFilter}</option>
           {sectionOptions.map((sec) => (
@@ -672,7 +672,7 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
             animate={{opacity: 1}}
             exit={{opacity: 0}}
             transition={{duration: 0.16}}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto"
             onClick={() => !submitting && setCreateOpen(false)}
           >
             <motion.form
@@ -682,7 +682,7 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
               transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
               onClick={(e) => e.stopPropagation()}
               onSubmit={handleCreateAccount}
-              className="ds-popover w-full max-w-md rounded-3xl p-6 space-y-4 max-h-[92vh] overflow-y-auto"
+              className="ds-popover w-full max-w-md rounded-3xl p-6 space-y-4 max-h-[90dvh] overflow-y-auto overscroll-contain"
             >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-[#171717] dark:text-white">{t.addAccount}</h3>
@@ -837,7 +837,7 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
             animate={{opacity: 1}}
             exit={{opacity: 0}}
             transition={{duration: 0.16}}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 backdrop-blur-sm p-4"
             onClick={() => !submitting && setResetTarget(null)}
           >
             <motion.form
@@ -847,7 +847,7 @@ export const AccountsManagerView: React.FC<AccountsManagerViewProps> = ({
               transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
               onClick={(e) => e.stopPropagation()}
               onSubmit={handleResetPassword}
-              className="ds-popover w-full max-w-sm rounded-3xl p-6 space-y-4"
+              className="ds-popover w-full max-w-sm max-h-[90dvh] overflow-y-auto overscroll-contain rounded-3xl p-5 sm:p-6 space-y-4"
             >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-[#171717] dark:text-white">

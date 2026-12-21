@@ -1033,7 +1033,7 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
       onDragLeave={handleDragLeave}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
-      className="ios-chat-glass-stage relative flex flex-col h-[calc(100dvh-10.75rem)] md:h-[calc(100dvh-7.25rem)] min-h-[420px] rounded-3xl overflow-hidden"
+      className="ios-chat-glass-stage relative flex flex-col min-w-0 w-full h-[calc(100dvh-11.25rem)] lg:h-[calc(100dvh-7.25rem)] min-h-[400px] rounded-3xl overflow-hidden"
     >
       {/* Subtle Ambient Multi-Color Refraction Wash Inside Glass Stage */}
       <div
@@ -1657,14 +1657,14 @@ export const GroupChatView: React.FC<GroupChatViewProps> = ({
             initial={{opacity: 0}}
             animate={{opacity: 1}}
             exit={{opacity: 0}}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 backdrop-blur-sm p-4"
           >
             <motion.form
               initial={{opacity: 0, y: 14, scale: 0.96}}
               animate={{opacity: 1, y: 0, scale: 1}}
               exit={{opacity: 0, y: 10, scale: 0.96}}
               onSubmit={handleSendCodeSnippet}
-              className="ds-popover w-full max-w-lg rounded-3xl p-6 space-y-4"
+              className="ds-popover w-full max-w-lg max-h-[90dvh] overflow-y-auto overscroll-contain rounded-3xl p-5 sm:p-6 space-y-4"
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">

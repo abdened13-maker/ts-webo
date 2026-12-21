@@ -211,7 +211,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 animate={prefersReducedMotion ? {opacity: 1} : {opacity: 1, y: 0, scale: 1}}
                 exit={prefersReducedMotion ? {opacity: 0} : {opacity: 0, y: 6, scale: 0.96}}
                 transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
-                className="ios-liquid-glass-popover fixed inset-x-3 top-[max(4.5rem,calc(env(safe-area-inset-top)+3.75rem))] mx-auto w-[min(352px,calc(100vw-1.5rem))] sm:inset-x-auto sm:end-4 overflow-hidden z-50 md:hidden will-change-transform"
+                className="ios-liquid-glass-popover fixed inset-x-3 top-[max(4.5rem,calc(env(safe-area-inset-top)+3.75rem))] mx-auto w-[min(352px,calc(100vw-1.5rem))] max-h-[min(85dvh,calc(100dvh-5.5rem))] overflow-y-auto overflow-x-hidden overscroll-contain sm:inset-x-auto sm:end-4 z-50 md:hidden will-change-transform"
               >
                 {/* Subtle Liquid Glass Top Refraction Sheen */}
                 <div
@@ -386,7 +386,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 animate={{opacity: 1, y: 0, scale: 1}}
                 exit={{opacity: 0, y: 6, scale: 0.97}}
                 transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
-                className="ios-glass-menu fixed sm:absolute inset-x-3 sm:inset-x-auto sm:end-0 top-[70px] sm:top-auto sm:mt-2.5 sm:w-[376px] max-w-[calc(100vw-1.5rem)] overflow-hidden z-50"
+                className="ios-glass-menu fixed sm:absolute inset-x-3 sm:inset-x-auto sm:end-0 top-[70px] sm:top-auto sm:mt-2.5 sm:w-[376px] max-w-[calc(100vw-1.5rem)] max-h-[min(85dvh,calc(100dvh-5.5rem))] flex flex-col overflow-hidden z-50"
               >
                 {/* Dropdown Header */}
                 <div className="px-4 py-3 border-b border-white/[0.08] flex items-center justify-between gap-2 bg-white/[0.03]">

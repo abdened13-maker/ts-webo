@@ -88,7 +88,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           animate={{opacity: 1}}
           exit={{opacity: 0}}
           transition={{duration: 0.15}}
-          className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 backdrop-blur-sm p-4 pt-20"
+          className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 backdrop-blur-sm p-4 pt-12 sm:pt-20 overflow-y-auto"
           onClick={onClose}
         >
           <motion.div
@@ -97,9 +97,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             exit={{opacity: 0, y: -12, scale: 0.98}}
             transition={{duration: 0.18}}
             onClick={(e) => e.stopPropagation()}
-            className="ds-popover w-full max-w-xl overflow-hidden"
+            className="ds-popover w-full max-w-xl max-h-[85dvh] flex flex-col overflow-hidden"
           >
-            <div className="flex items-center gap-3 px-4 py-3 border-b border-black/[0.08] dark:border-white/10">
+            <div className="flex items-center gap-3 px-4 py-3 border-b border-black/[0.08] dark:border-white/10 shrink-0">
               <Search className="h-5 w-5 text-[#E6C200] dark:text-[#F5D900] shrink-0" />
               <input
                 autoFocus
@@ -107,19 +107,19 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t.searchPlaceholder}
-                className="flex-1 bg-transparent text-sm text-[#171717] dark:text-[#FFFFFF] placeholder:text-[#777777] dark:placeholder:text-[#A3A3A3] focus:outline-none"
+                className="flex-1 min-w-0 min-h-[44px] bg-transparent text-base sm:text-sm text-[#171717] dark:text-[#FFFFFF] placeholder:text-[#777777] dark:placeholder:text-[#A3A3A3] focus:outline-none"
               />
               <button
                 type="button"
                 onClick={onClose}
-                className="ds-icon-btn"
+                className="ds-icon-btn min-h-[44px] min-w-[44px] flex items-center justify-center shrink-0"
                 aria-label={t.close}
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="max-h-96 overflow-y-auto p-3 space-y-4">
+            <div className="flex-1 min-h-0 max-h-96 overflow-y-auto overscroll-contain p-3 space-y-4">
               {results.matchedFolders.length > 0 && (
                 <div>
                   <p className="px-2 pb-1.5 text-xs font-semibold text-[#777777] dark:text-[#A3A3A3]">

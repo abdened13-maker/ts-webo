@@ -50,8 +50,8 @@ export const PWAInstallButton: React.FC<{t: TranslationDict; compact?: boolean}>
         </button>
 
         {showIOSGuide && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-            <div className="ds-popover w-full max-w-sm p-6 space-y-4">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
+            <div className="ds-popover w-full max-w-sm max-h-[90dvh] overflow-y-auto overscroll-contain p-6 space-y-4">
               <div className="flex items-center gap-3">
                 <div className="h-10 w-10 rounded-xl bg-[#E6C200]/20 dark:bg-[#F5D900]/20 flex items-center justify-center text-[#171717] dark:text-[#F5D900]">
                   <Share className="h-5 w-5" />

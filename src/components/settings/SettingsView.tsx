@@ -1099,8 +1099,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       {/* Camera Snapshot Modal */}
       {cameraOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-          <div className="ds-popover w-full max-w-md rounded-3xl p-5 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 backdrop-blur-sm p-4">
+          <div className="ds-popover w-full max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain rounded-3xl p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-[#171717] dark:text-white">{t.takePhoto}</h3>
               <button

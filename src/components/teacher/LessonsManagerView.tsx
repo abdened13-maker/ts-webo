@@ -502,7 +502,7 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
             animate={{opacity: 1}}
             exit={{opacity: 0}}
             transition={{duration: 0.16}}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 backdrop-blur-sm p-4"
             onClick={() => !folderSaving && setFolderModalOpen(false)}
           >
             <motion.form
@@ -512,7 +512,7 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
               transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
               onClick={(e) => e.stopPropagation()}
               onSubmit={handleSaveFolder}
-              className="ds-popover w-full max-w-md rounded-3xl p-6 space-y-4"
+              className="ds-popover w-full max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain rounded-3xl p-5 sm:p-6 space-y-4"
             >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-[#171717] dark:text-white">
@@ -609,7 +609,7 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
             animate={{opacity: 1}}
             exit={{opacity: 0}}
             transition={{duration: 0.16}}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 backdrop-blur-sm p-4"
             onClick={() => !lessonSaving && setLessonModalOpen(false)}
           >
             <motion.form
@@ -619,7 +619,7 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
               transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
               onClick={(e) => e.stopPropagation()}
               onSubmit={handleSaveLesson}
-              className="ds-popover w-full max-w-md rounded-3xl p-6 space-y-4"
+              className="ds-popover w-full max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain rounded-3xl p-5 sm:p-6 space-y-4"
             >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-[#171717] dark:text-white">

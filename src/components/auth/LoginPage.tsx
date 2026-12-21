@@ -115,7 +115,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   };
 
   return (
-    <div className="relative min-h-[100dvh] w-full overflow-x-hidden bg-[#07090D] text-white flex flex-col items-center justify-center px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+    <div className="relative min-h-[100dvh] w-full overflow-x-hidden overflow-y-auto bg-[#07090D] text-white flex flex-col items-center justify-center px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
       {/* Multi-colored GPU-accelerated falling code rain background */}
       <CodeRainBackground theme="dark" bgClassName="bg-[#07090D]" />
 
@@ -309,8 +309,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
       {/* Setup Guide Modal */}
       {showSetupModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
-          <div className="w-full max-w-lg rounded-[26px] border border-white/[0.14] bg-[#121620]/95 backdrop-blur-2xl text-white p-6 space-y-4 shadow-[0_28px_64px_-16px_rgba(0,0,0,0.9)]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 backdrop-blur-md p-4">
+          <div className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-[26px] border border-white/[0.14] bg-[#121620]/95 backdrop-blur-2xl text-white p-6 space-y-4 shadow-[0_28px_64px_-16px_rgba(0,0,0,0.9)]">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-lg font-bold text-white">{t.setupGuideTitle}</h2>
               <button

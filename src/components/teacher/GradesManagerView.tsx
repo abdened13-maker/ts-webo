@@ -252,7 +252,7 @@ export const GradesManagerView: React.FC<GradesManagerViewProps> = ({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t.searchUsersPlaceholder}
-            className="ds-input w-full min-h-[42px] rounded-2xl ps-10 pe-4 text-base sm:text-sm"
+            className="ds-input w-full min-h-[44px] rounded-2xl ps-10 pe-4 text-base sm:text-sm"
           />
         </div>
 
@@ -423,7 +423,7 @@ export const GradesManagerView: React.FC<GradesManagerViewProps> = ({
             initial={{opacity: 0}}
             animate={{opacity: 1}}
             exit={{opacity: 0}}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4 overflow-y-auto"
             onClick={() => !saving && setModalOpen(false)}
           >
             <motion.form
@@ -433,7 +433,7 @@ export const GradesManagerView: React.FC<GradesManagerViewProps> = ({
               transition={{duration: 0.18}}
               onClick={(e) => e.stopPropagation()}
               onSubmit={handleSave}
-              className="ds-popover w-full max-w-lg rounded-3xl p-6 space-y-4 max-h-[90vh] overflow-y-auto"
+              className="ds-popover w-full max-w-lg rounded-3xl p-6 space-y-4 max-h-[90dvh] overflow-y-auto overscroll-contain"
             >
               <div className="flex items-center justify-between border-b border-black/10 dark:border-white/10 pb-3">
                 <h2 className="text-lg font-extrabold text-[#171717] dark:text-white">
@@ -590,7 +590,7 @@ export const GradesManagerView: React.FC<GradesManagerViewProps> = ({
             initial={{opacity: 0}}
             animate={{opacity: 1}}
             exit={{opacity: 0}}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/65 backdrop-blur-sm p-4"
             onClick={() => setConfirmDeleteId(null)}
           >
             <motion.div
@@ -598,7 +598,7 @@ export const GradesManagerView: React.FC<GradesManagerViewProps> = ({
               animate={{opacity: 1, scale: 1}}
               exit={{opacity: 0, scale: 0.97}}
               onClick={(e) => e.stopPropagation()}
-              className="ds-popover w-full max-w-sm rounded-3xl p-6 space-y-4"
+              className="ds-popover w-full max-w-sm max-h-[90dvh] overflow-y-auto overscroll-contain rounded-3xl p-5 sm:p-6 space-y-4"
             >
               <p className="text-sm font-semibold text-[#171717] dark:text-white leading-relaxed">
                 {t.confirmDelete}

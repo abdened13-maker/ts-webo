@@ -1072,7 +1072,7 @@ export default function App() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-[#090909] flex items-center justify-center text-[#FFFFFF] font-mono text-sm">
+      <div className="min-h-[100dvh] bg-[#090909] flex items-center justify-center text-[#FFFFFF] font-mono text-sm overflow-x-hidden">
         <div className="flex flex-col items-center gap-4">
           <WebDGhazwetLogo size="lg" alt="Web D Ghazwet" />
           <div className="flex items-center gap-2 text-xs font-bold tracking-wider text-[#F5D900]">
@@ -1107,13 +1107,13 @@ export default function App() {
       initial={{opacity: 0}}
       animate={{opacity: 1}}
       transition={{duration: 0.22, ease: [0.16, 1, 0.3, 1]}}
-      className="relative isolate min-h-dvh w-full bg-[#FAFAFA] dark:bg-[#090A0F] text-[#141416] dark:text-[#F8F8FA] overflow-x-clip"
+      className="relative isolate min-h-[100dvh] w-full bg-[#FAFAFA] dark:bg-[#090A0F] text-[#141416] dark:text-[#F8F8FA] overflow-x-clip"
     >
       <CodeRainBackground theme={theme} />
       <OfflineBanner t={t} />
 
       {/* Non-overlapping Desktop Grid (260px Sidebar + Dedicated Scroll Container) */}
-      <div className="relative w-full min-h-dvh lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
+      <div className="relative w-full min-h-[100dvh] lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
         <DesktopSidebar
           profile={profile}
           platformName={siteSettings.platform_name || 'Web D Ghazaouet'}
@@ -1129,8 +1129,8 @@ export default function App() {
           }}
         />
 
-        {/* Main Content Area: Own Non-Overlapping Scroll Container (No z-10 trap for modals) */}
-        <div className="min-w-0 w-full flex flex-col min-h-dvh lg:h-dvh lg:overflow-y-auto overflow-x-hidden ios-scroll-area">
+        {/* Main Content Area: Native Document Scroll on Mobile, Dedicated Non-Overlapping Scroll on Desktop */}
+        <div className="min-w-0 w-full flex flex-col min-h-[100dvh] overflow-x-clip lg:h-[100dvh] lg:overflow-y-auto lg:overscroll-contain">
           <TopNavbar
             profile={profile}
             userEmail={authEmail || usernameToEmail(profile.username)}
@@ -1153,7 +1153,7 @@ export default function App() {
           />
 
           {/* Page Viewport with Smooth GPU Transitions & Safe Top/Bottom Clearance */}
-          <main className="flex-1 px-3.5 sm:px-5 lg:px-6 pt-3 sm:pt-4 lg:pt-5 pb-[calc(6.75rem+env(safe-area-inset-bottom,0px))] md:pb-10 max-w-7xl w-full mx-auto min-w-0">
+          <main className="flex-1 px-3.5 sm:px-5 lg:px-6 pt-3 sm:pt-4 lg:pt-5 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] lg:pb-10 max-w-7xl w-full mx-auto min-w-0">
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeTab}

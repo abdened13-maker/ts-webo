@@ -127,21 +127,21 @@ export const AnnouncementsManagerView: React.FC<AnnouncementsManagerViewProps> =
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-[#171717] dark:text-white">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl md:text-3xl font-bold text-[#171717] dark:text-white truncate">
             {t.tabAnnouncementsManager}
           </h1>
-          <p className="mt-1 text-sm text-[#777777] dark:text-[#A3A3A3]">
+          <p className="mt-1 text-sm text-[#777777] dark:text-[#A3A3A3] line-clamp-2">
             {t.announcementsSubtitle}
           </p>
         </div>
         <button
           type="button"
           onClick={openNew}
-          className="liquid-btn liquid-btn-primary min-h-[44px] inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold"
+          className="liquid-btn liquid-btn-primary w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer"
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="h-4 w-4 shrink-0" />
           <span>{t.addSoftware}</span>
         </button>
       </div>
@@ -235,7 +235,7 @@ export const AnnouncementsManagerView: React.FC<AnnouncementsManagerViewProps> =
             animate={{opacity: 1}}
             exit={{opacity: 0}}
             transition={{duration: 0.16}}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 backdrop-blur-sm p-4"
             onClick={() => !saving && setModalOpen(false)}
           >
             <motion.form
@@ -245,7 +245,7 @@ export const AnnouncementsManagerView: React.FC<AnnouncementsManagerViewProps> =
               transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
               onClick={(e) => e.stopPropagation()}
               onSubmit={handleSave}
-              className="ds-popover w-full max-w-md rounded-3xl p-6 space-y-4 max-h-[90vh] overflow-y-auto"
+              className="ds-popover w-full max-w-md rounded-3xl p-5 sm:p-6 space-y-4 max-h-[90dvh] overflow-y-auto overscroll-contain"
             >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-[#171717] dark:text-white">

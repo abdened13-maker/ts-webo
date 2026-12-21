@@ -27,7 +27,7 @@ export const ChatProfilePopover: React.FC<ChatProfilePopoverProps> = ({
           exit={{opacity: 0}}
           transition={{duration: 0.16}}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 overflow-y-auto"
         >
           <motion.div
             initial={{opacity: 0, y: 14, scale: 0.96}}
@@ -35,7 +35,7 @@ export const ChatProfilePopover: React.FC<ChatProfilePopoverProps> = ({
             exit={{opacity: 0, y: 10, scale: 0.96}}
             transition={{duration: 0.2, ease: [0.16, 1, 0.3, 1]}}
             onClick={(e) => e.stopPropagation()}
-            className="ds-popover w-full max-w-sm rounded-3xl overflow-hidden"
+            className="ds-popover w-full max-w-sm rounded-3xl max-h-[90dvh] overflow-y-auto overscroll-contain"
           >
             {/* Cover Banner */}
             <div className="relative h-28 bg-[#171717] overflow-hidden">
