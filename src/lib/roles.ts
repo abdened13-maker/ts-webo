@@ -28,6 +28,19 @@ export function isAdminRole(role?: string | null): boolean {
   return typeof role === 'string' && role.trim().toLowerCase() === 'admin';
 }
 
+/**
+ * Returns true only if the current user created the record (exact ID match)
+ * or holds the `admin` role. Legacy rows with null `created_by` are admin-only.
+ */
+export function canModifyOwnedItem(
+  item: {created_by?: string | null} | null | undefined,
+  currentUser: {id?: string | null; role?: string | null} | null | undefined,
+): boolean {
+  if (!item || !currentUser?.id) return false;
+  if (isAdminRole(currentUser.role)) return true;
+  return Boolean(item.created_by) && item.created_by === currentUser.id;
+}
+
 export function isStudentRole(role?: string | null, username?: string | null): boolean {
   return !isManagerRole(role, username);
 }

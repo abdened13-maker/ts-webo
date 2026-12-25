@@ -332,6 +332,8 @@ export interface TranslationDict {
   createFolder: string;
   editFolder: string;
   deleteFolder: string;
+  deleteLesson: string;
+  deleteFolderWarning: string;
   folderTitleLabel: string;
   folderDescLabel: string;
   coverImageLabel: string;
@@ -340,10 +342,14 @@ export interface TranslationDict {
   lessonDescLabel: string;
   selectPdfFile: string;
   uploading: string;
+  deleting: string;
   reorderHint: string;
   rename: string;
   delete: string;
   confirmDelete: string;
+  onlyCreatorCanDelete: string;
+  deleteBlockedPermission: string;
+  editBlockedPermission: string;
   save: string;
   // Teacher Announcements Manager
   addSoftware: string;
@@ -730,6 +736,8 @@ export const translations: Record<Language, TranslationDict> = {
     createFolder: 'مجلد جديد',
     editFolder: 'تعديل المجلد',
     deleteFolder: 'حذف المجلد',
+    deleteLesson: 'حذف الدرس',
+    deleteFolderWarning: 'سيؤدي حذف هذا المجلد إلى حذف جميع الدروس بداخله أيضاً.',
     folderTitleLabel: 'عنوان المجلد',
     folderDescLabel: 'وصف مختصر',
     coverImageLabel: 'صورة الغلاف',
@@ -738,10 +746,14 @@ export const translations: Record<Language, TranslationDict> = {
     lessonDescLabel: 'ملاحظات الدرس',
     selectPdfFile: 'اختر ملف PDF من جهازك',
     uploading: 'جاري الرفع...',
+    deleting: 'جاري الحذف...',
     reorderHint: 'اسحب وأفلت لإعادة الترتيب',
     rename: 'تعديل',
     delete: 'حذف',
     confirmDelete: 'هل أنت متأكد من الحذف؟ لا يمكن التراجع عن هذا الإجراء.',
+    onlyCreatorCanDelete: 'صاحب الإنشاء فقط يمكنه التعديل أو الحذف',
+    deleteBlockedPermission: 'تعذر الحذف: ليست لديك صلاحية لحذف هذا العنصر (للمُنشئ أو المدير فقط).',
+    editBlockedPermission: 'تعذر التعديل: ليست لديك صلاحية لتعديل هذا العنصر (للمُنشئ أو المدير فقط).',
     save: 'حفظ',
     addSoftware: 'إضافة برنامج',
     editSoftware: 'تعديل البرنامج',
@@ -1123,6 +1135,8 @@ export const translations: Record<Language, TranslationDict> = {
     createFolder: 'New Folder',
     editFolder: 'Edit Folder',
     deleteFolder: 'Delete Folder',
+    deleteLesson: 'Delete Lesson',
+    deleteFolderWarning: 'Deleting this folder will also remove all lessons inside it.',
     folderTitleLabel: 'Folder Title',
     folderDescLabel: 'Short Description',
     coverImageLabel: 'Cover Image',
@@ -1131,10 +1145,14 @@ export const translations: Record<Language, TranslationDict> = {
     lessonDescLabel: 'Lesson Notes',
     selectPdfFile: 'Choose PDF file',
     uploading: 'Uploading...',
+    deleting: 'Deleting...',
     reorderHint: 'Drag and drop to reorder',
     rename: 'Edit',
     delete: 'Delete',
     confirmDelete: 'Are you sure you want to delete this item? This action cannot be undone.',
+    onlyCreatorCanDelete: 'Only the creator can delete this',
+    deleteBlockedPermission: 'Deletion blocked: only the creator or an admin can delete this item.',
+    editBlockedPermission: 'Edit blocked: only the creator or an admin can edit this item.',
     save: 'Save',
     addSoftware: 'Add Software',
     editSoftware: 'Edit Software',
@@ -1516,6 +1534,8 @@ export const translations: Record<Language, TranslationDict> = {
     createFolder: 'Nouveau dossier',
     editFolder: 'Modifier dossier',
     deleteFolder: 'Supprimer dossier',
+    deleteLesson: 'Supprimer le cours',
+    deleteFolderWarning: 'La suppression de ce dossier supprimera également tous les cours à l’intérieur.',
     folderTitleLabel: 'Titre du dossier',
     folderDescLabel: 'Description courte',
     coverImageLabel: 'Image de couverture',
@@ -1524,10 +1544,14 @@ export const translations: Record<Language, TranslationDict> = {
     lessonDescLabel: 'Notes du cours',
     selectPdfFile: 'Choisir un fichier PDF',
     uploading: 'Envoi...',
+    deleting: 'Suppression...',
     reorderHint: 'Glisser-déposer pour réordonner',
     rename: 'Modifier',
     delete: 'Supprimer',
     confirmDelete: 'Confirmer la suppression ? Action irréversible.',
+    onlyCreatorCanDelete: 'Seul le créateur peut modifier ou supprimer ceci',
+    deleteBlockedPermission: 'Suppression refusée : seul le créateur ou un administrateur peut supprimer cet élément.',
+    editBlockedPermission: 'Modification refusée : seul le créateur ou un administrateur peut modifier cet élément.',
     save: 'Enregistrer',
     addSoftware: 'Ajouter logiciel',
     editSoftware: 'Modifier logiciel',

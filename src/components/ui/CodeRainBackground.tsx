@@ -4,6 +4,7 @@ import type {ThemeMode} from '../../types';
 interface CodeRainBackgroundProps {
   theme: ThemeMode;
   bgClassName?: string;
+  vivid?: boolean;
 }
 
 const CODE_TOKENS = [
@@ -64,6 +65,7 @@ interface RainDrop {
 export const CodeRainBackground: React.FC<CodeRainBackgroundProps> = ({
   theme,
   bgClassName = 'bg-[#FAFAFA] dark:bg-[#090A0F]',
+  vivid = false,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -99,8 +101,13 @@ export const CodeRainBackground: React.FC<CodeRainBackgroundProps> = ({
           : depth === 1
             ? 42 + Math.random() * 24
             : 66 + Math.random() * 32;
-      const baseOpacity =
-        depth === 0
+      const baseOpacity = vivid
+        ? depth === 0
+          ? 0.34 + Math.random() * 0.1
+          : depth === 1
+            ? 0.48 + Math.random() * 0.12
+            : 0.62 + Math.random() * 0.14
+        : depth === 0
           ? 0.24 + Math.random() * 0.08
           : depth === 1
             ? 0.3 + Math.random() * 0.1
@@ -177,9 +184,9 @@ export const CodeRainBackground: React.FC<CodeRainBackgroundProps> = ({
           ctx.globalAlpha = d.opacity * falloff;
           ctx.fillStyle = color;
 
-          if (t === 0 && d.depth === 2 && isDark) {
+          if (t === 0 && isDark && (d.depth === 2 || (vivid && d.depth === 1))) {
             // Soft outer halo layer via low-alpha double pass (much faster on mobile GPUs than shadowBlur)
-            ctx.globalAlpha = d.opacity * 0.28;
+            ctx.globalAlpha = d.opacity * (vivid ? 0.36 : 0.28);
             ctx.fillText(token, d.x, ty + 1);
             ctx.globalAlpha = d.opacity;
           }
@@ -255,7 +262,7 @@ export const CodeRainBackground: React.FC<CodeRainBackgroundProps> = ({
       window.removeEventListener('resize', handleResize);
       motionQuery.removeEventListener('change', handleMotionChange);
     };
-  }, [theme]);
+  }, [theme, vivid]);
 
   return (
     <div

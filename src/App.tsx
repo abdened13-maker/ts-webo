@@ -867,6 +867,13 @@ export default function App() {
     }
   };
 
+  const handlePostLogin = useCallback(
+    async (user: SupabaseUser, resolvedProfile: Profile) => {
+      await loadSessionProfile(user, resolvedProfile);
+    },
+    [loadSessionProfile],
+  );
+
   const handleLogout = async () => {
     explicitLogoutRef.current = true;
     clearPersistedProfileSession();
@@ -1095,7 +1102,7 @@ export default function App() {
           onLoginFlowChange={(active) => {
             loginFlowActiveRef.current = active;
           }}
-          onLoggedIn={loadSessionProfile}
+          onLoggedIn={handlePostLogin}
         />
         <ToastContainer toasts={toasts} onDismiss={dismissToast} />
       </>

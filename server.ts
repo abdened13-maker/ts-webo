@@ -1485,8 +1485,15 @@ ${langRule}${avoidBlock}`,
 
   if (!isProd) {
     const {createServer: createViteServer} = await import('vite');
+    // Express mounts Vite middleware without attaching an HTTP upgrade server,
+    // so keep HMR/WebSocket disabled in middleware mode to avoid failed client WS connections.
     const vite = await createViteServer({
-      server: {middlewareMode: true},
+      server: {
+        middlewareMode: true,
+        hmr: false,
+        ws: false,
+        watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);

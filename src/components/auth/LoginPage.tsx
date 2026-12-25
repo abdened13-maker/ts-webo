@@ -93,9 +93,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
       savePersistedProfileSession(resolved.profile);
       setLoginSuccess(true);
-      await new Promise((resolve) =>
-        setTimeout(resolve, prefersReducedMotion ? 180 : 980),
-      );
       await onLoggedIn(data.user, resolved.profile);
       onLoginFlowChange?.(false);
     } catch (err) {
@@ -117,7 +114,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   return (
     <div className="relative min-h-[100dvh] w-full overflow-x-hidden overflow-y-auto bg-[#07090D] text-white flex flex-col items-center justify-center px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
       {/* Multi-colored GPU-accelerated falling code rain background */}
-      <CodeRainBackground theme="dark" bgClassName="bg-[#07090D]" />
+      <CodeRainBackground theme="dark" bgClassName="bg-[#07090D]" vivid />
 
       {/* Top language switcher — iOS frosted pill (AR · EN · FR) */}
       <motion.div
@@ -133,178 +130,154 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         />
       </motion.div>
 
-      {/* Flagship Dark iOS Liquid Glass Login Card */}
+      {/* Frameless Floating Login Layout directly over the animated code background */}
       <motion.div
-        initial={prefersReducedMotion ? {opacity: 0} : {opacity: 0, y: 18, scale: 0.98}}
-        animate={
-          loginSuccess
-            ? prefersReducedMotion
-              ? {opacity: 0}
-              : {opacity: 0, scale: 1.025}
-            : prefersReducedMotion
-              ? {opacity: 1}
-              : {opacity: 1, y: 0, scale: 1}
-        }
-        transition={
-          loginSuccess
-            ? {duration: 0.28, delay: prefersReducedMotion ? 0 : 0.65, ease: [0.16, 1, 0.3, 1]}
-            : {duration: 0.32, ease: [0.16, 1, 0.3, 1]}
-        }
-        className="relative z-10 w-full max-w-[416px] will-change-transform"
+        initial={prefersReducedMotion ? {opacity: 0} : {opacity: 0, y: 14}}
+        animate={prefersReducedMotion ? {opacity: 1} : {opacity: 1, y: 0}}
+        transition={{duration: 0.28, ease: [0.16, 1, 0.3, 1]}}
+        className="relative z-10 w-full max-w-sm mx-auto px-6 flex flex-col items-center gap-4 will-change-transform"
       >
-        <div className="ios-liquid-glass-login-card relative overflow-hidden p-6 sm:p-8">
-          {/* Crisp iOS top specular rim highlight & subtle liquid glass refraction sheen */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/45 to-transparent"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_70%_at_50%_0%,rgba(255,255,255,0.08)_0%,rgba(245,217,0,0.03)_38%,transparent_72%)]"
-          />
+        {/* Existing Web D Ghazaouet emblem floating cleanly with drop-shadow glow */}
+        <div className="flex flex-col items-center text-center">
+          <motion.div
+            animate={
+              prefersReducedMotion || loginSuccess
+                ? {y: 0, opacity: 1}
+                : {y: [0, -5, 0], opacity: [0.97, 1, 0.97]}
+            }
+            transition={
+              prefersReducedMotion || loginSuccess
+                ? {duration: 0.2}
+                : {duration: 4.4, repeat: Infinity, ease: 'easeInOut'}
+            }
+            className="mb-3 will-change-transform drop-shadow-[0_8px_24px_rgba(251,191,36,0.3)]"
+          >
+            <WebDGhazwetLogo
+              size="lg"
+              alt="Web D Ghazaouet"
+              celebrate={loginSuccess}
+            />
+          </motion.div>
+          <h1 className="text-[24px] sm:text-[26px] font-bold text-white tracking-tight text-balance drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
+            {t.loginTitle}
+          </h1>
+          <p className="mt-1.5 text-[14px] text-white/80 leading-relaxed max-w-[300px] drop-shadow-[0_1px_10px_rgba(0,0,0,0.9)]">
+            {t.loginSubtitle}
+          </p>
+        </div>
 
-          {/* Existing Web D Ghazaouet emblem unchanged, with subtle GPU levitation */}
-          <div className="relative z-10 flex flex-col items-center text-center mb-6">
-            <motion.div
-              animate={
-                prefersReducedMotion || loginSuccess
-                  ? {y: 0, opacity: 1}
-                  : {y: [0, -5, 0], opacity: [0.97, 1, 0.97]}
-              }
-              transition={
-                prefersReducedMotion || loginSuccess
-                  ? {duration: 0.25}
-                  : {duration: 4.4, repeat: Infinity, ease: 'easeInOut'}
-              }
-              className="mb-3 will-change-transform"
+        {!isSupabaseConfigured && (
+          <div className="w-full rounded-2xl border border-amber-400/30 bg-amber-500/15 backdrop-blur-md p-3.5 text-xs text-amber-200 space-y-2.5">
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
+              <p className="leading-relaxed">{t.supabaseMissingBanner}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowSetupModal(true)}
+              className="inline-flex items-center gap-2 rounded-xl border border-amber-400/35 bg-amber-400/15 px-3.5 min-h-[38px] text-xs font-semibold text-[#F5D900] hover:bg-amber-400/20 active:scale-[0.98] transition-all cursor-pointer"
             >
-              <WebDGhazwetLogo
-                size="lg"
-                alt="Web D Ghazaouet"
-                celebrate={loginSuccess}
+              <Database className="h-3.5 w-3.5" />
+              <span>{t.openSetupGuide}</span>
+            </button>
+          </div>
+        )}
+
+        {errorMsg && (
+          <motion.div
+            role="alert"
+            initial={prefersReducedMotion ? {opacity: 0} : {opacity: 0, y: -4}}
+            animate={prefersReducedMotion ? {opacity: 1} : {opacity: 1, y: 0}}
+            className="w-full flex items-center gap-2.5 rounded-2xl border border-red-400/35 bg-red-500/18 backdrop-blur-md px-4 py-3 text-sm text-red-100 drop-shadow-[0_4px_16px_rgba(0,0,0,0.5)]"
+          >
+            <AlertTriangle className="h-4 w-4 text-red-400 shrink-0" />
+            <span>{errorMsg}</span>
+          </motion.div>
+        )}
+
+        <form onSubmit={handleSubmit} className="w-full space-y-4">
+          <div>
+            <label
+              htmlFor="login-username"
+              className="block text-xs font-semibold text-white/90 mb-1.5 px-1 drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)]"
+            >
+              {t.username}
+            </label>
+            <div className="relative group">
+              <User className="pointer-events-none absolute top-1/2 -translate-y-1/2 start-3.5 z-10 h-4 w-4 text-white/75 drop-shadow-[0_0_6px_rgba(255,255,255,0.28)] group-focus-within:text-amber-300 transition-colors duration-300" />
+              <input
+                id="login-username"
+                type="text"
+                required
+                disabled={loading || loginSuccess}
+                autoComplete="username"
+                dir="ltr"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder={t.usernamePlaceholder}
+                className="w-full min-h-[48px] ps-10 pe-4 text-base sm:text-[15px] font-mono bg-white/[0.08] backdrop-blur-xl border border-white/25 rounded-2xl text-white placeholder-white/60 focus:outline-none focus:border-amber-400 focus:bg-white/[0.14] focus:shadow-[0_0_24px_rgba(251,191,36,0.35)] transition-all duration-300 disabled:opacity-65"
               />
-            </motion.div>
-            <h1 className="text-[22px] sm:text-2xl font-bold text-white tracking-tight text-balance">
-              {t.loginTitle}
-            </h1>
-            <p className="mt-1.5 text-[13.5px] text-white/65 leading-relaxed max-w-[310px]">
-              {t.loginSubtitle}
-            </p>
+            </div>
           </div>
 
-          {!isSupabaseConfigured && (
-            <div className="relative z-10 mb-5 rounded-2xl border border-amber-400/30 bg-amber-500/10 backdrop-blur-md p-3.5 text-xs text-amber-200 space-y-2.5">
-              <div className="flex items-start gap-2.5">
-                <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
-                <p className="leading-relaxed">{t.supabaseMissingBanner}</p>
-              </div>
+          <div>
+            <label
+              htmlFor="login-password"
+              className="block text-xs font-semibold text-white/90 mb-1.5 px-1 drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)]"
+            >
+              {t.password}
+            </label>
+            <div className="relative group">
+              <Lock className="pointer-events-none absolute top-1/2 -translate-y-1/2 start-3.5 z-10 h-4 w-4 text-white/75 drop-shadow-[0_0_6px_rgba(255,255,255,0.28)] group-focus-within:text-amber-300 transition-colors duration-300" />
+              <input
+                id="login-password"
+                type={showPassword ? 'text' : 'password'}
+                required
+                disabled={loading || loginSuccess}
+                autoComplete="current-password"
+                dir="ltr"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={t.passwordPlaceholder}
+                className="w-full min-h-[48px] ps-10 pe-12 text-base sm:text-[15px] bg-white/[0.08] backdrop-blur-xl border border-white/25 rounded-2xl text-white placeholder-white/60 focus:outline-none focus:border-amber-400 focus:bg-white/[0.14] focus:shadow-[0_0_24px_rgba(251,191,36,0.35)] transition-all duration-300 disabled:opacity-65"
+              />
               <button
                 type="button"
-                onClick={() => setShowSetupModal(true)}
-                className="inline-flex items-center gap-2 rounded-xl border border-amber-400/35 bg-amber-400/15 px-3.5 min-h-[38px] text-xs font-semibold text-[#F5D900] hover:bg-amber-400/20 active:scale-[0.98] transition-all cursor-pointer"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? t.hidePassword : t.showPassword}
+                className="absolute top-1/2 -translate-y-1/2 end-1.5 min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-white/75 hover:text-white hover:bg-white/[0.12] drop-shadow-[0_0_6px_rgba(255,255,255,0.22)] active:scale-95 transition-[transform,opacity,background-color,color] duration-200 cursor-pointer"
               >
-                <Database className="h-3.5 w-3.5" />
-                <span>{t.openSetupGuide}</span>
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
-          )}
+          </div>
 
-          {errorMsg && (
-            <motion.div
-              role="alert"
-              initial={prefersReducedMotion ? {opacity: 0} : {opacity: 0, y: -4}}
-              animate={prefersReducedMotion ? {opacity: 1} : {opacity: 1, y: 0}}
-              className="relative z-10 mb-5 flex items-center gap-2.5 rounded-2xl border border-red-400/35 bg-red-500/14 backdrop-blur-md px-4 py-3 text-sm text-red-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
-            >
-              <AlertTriangle className="h-4 w-4 text-red-400 shrink-0" />
-              <span>{errorMsg}</span>
-            </motion.div>
-          )}
-
-          <form onSubmit={handleSubmit} className="relative z-10 space-y-4">
-            <div>
-              <label
-                htmlFor="login-username"
-                className="block text-xs font-semibold text-white/80 mb-1.5 px-1"
-              >
-                {t.username}
-              </label>
-              <div className="relative group">
-                <User className="pointer-events-none absolute top-1/2 -translate-y-1/2 start-3.5 z-10 h-4 w-4 text-white/45 group-focus-within:text-[#F5D900] transition-colors" />
-                <input
-                  id="login-username"
-                  type="text"
-                  required
-                  disabled={loading || loginSuccess}
-                  autoComplete="username"
-                  dir="ltr"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder={t.usernamePlaceholder}
-                  className="ios-liquid-glass-input w-full min-h-[48px] rounded-2xl ps-10 pe-4 text-base sm:text-[15px] text-white placeholder:text-white/40 font-mono disabled:opacity-65"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label
-                htmlFor="login-password"
-                className="block text-xs font-semibold text-white/80 mb-1.5 px-1"
-              >
-                {t.password}
-              </label>
-              <div className="relative group">
-                <Lock className="pointer-events-none absolute top-1/2 -translate-y-1/2 start-3.5 z-10 h-4 w-4 text-white/45 group-focus-within:text-[#F5D900] transition-colors" />
-                <input
-                  id="login-password"
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  disabled={loading || loginSuccess}
-                  autoComplete="current-password"
-                  dir="ltr"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={t.passwordPlaceholder}
-                  className="ios-liquid-glass-input w-full min-h-[48px] rounded-2xl ps-10 pe-12 text-base sm:text-[15px] text-white placeholder:text-white/40 disabled:opacity-65"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? t.hidePassword : t.showPassword}
-                  className="absolute top-1/2 -translate-y-1/2 end-1.5 min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-white/50 hover:text-white hover:bg-white/[0.1] active:scale-95 transition-[transform,opacity,background-color,color] duration-150 cursor-pointer"
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
-            </div>
-
-            {/* Sole Primary CTA Button */}
-            <motion.button
-              type="submit"
-              disabled={loading || loginSuccess}
-              whileTap={prefersReducedMotion ? undefined : {scale: 0.95}}
-              transition={{type: 'spring', stiffness: 460, damping: 28}}
-              className="ios-liquid-glass-gold-cta ext-btn-sheen mt-2 w-full min-h-[52px] rounded-2xl text-[#090B10] font-extrabold text-[15px] flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed"
-            >
-              {loginSuccess ? (
-                <span className="relative z-10 inline-flex items-center gap-2">
-                  <Check className="h-4 w-4 stroke-[2.5]" />
-                  <span>{t.signIn}</span>
-                </span>
-              ) : loading ? (
-                <span className="relative z-10 inline-flex items-center gap-2">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>{t.signingIn}</span>
-                </span>
-              ) : (
-                <span className="relative z-10 inline-flex items-center gap-2">
-                  <span>{t.signIn}</span>
-                  <ArrowRight className="h-4 w-4 rtl:rotate-180" />
-                </span>
-              )}
-            </motion.button>
-          </form>
-        </div>
+          {/* Sole Primary CTA Button */}
+          <motion.button
+            type="submit"
+            disabled={loading || loginSuccess}
+            whileTap={prefersReducedMotion ? undefined : {scale: 0.98}}
+            transition={{type: 'spring', stiffness: 460, damping: 28}}
+            className="mt-2 w-full min-h-[52px] bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-black font-bold text-[15px] rounded-2xl shadow-[0_8px_28px_rgba(251,191,36,0.45)] hover:brightness-110 active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed"
+          >
+            {loginSuccess ? (
+              <span className="relative z-10 inline-flex items-center gap-2">
+                <Check className="h-4 w-4 stroke-[2.5]" />
+                <span>{t.signIn}</span>
+              </span>
+            ) : loading ? (
+              <span className="relative z-10 inline-flex items-center gap-2">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>{t.signingIn}</span>
+              </span>
+            ) : (
+              <span className="relative z-10 inline-flex items-center gap-2">
+                <span>{t.signIn}</span>
+                <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+              </span>
+            )}
+          </motion.button>
+        </form>
       </motion.div>
 
       {/* Setup Guide Modal */}
@@ -352,6 +325,7 @@ where username = 'teacher';`}
           </div>
         </div>
       )}
+
     </div>
   );
 };

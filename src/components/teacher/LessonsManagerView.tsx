@@ -11,12 +11,15 @@ import {
   ArrowDown,
   X,
   Loader2,
+  Lock,
+  AlertTriangle,
 } from 'lucide-react';
 import type {Folder, Lesson, Profile} from '../../types';
 import type {TranslationDict} from '../../i18n/translations';
 import {supabase, uploadToStorageWithProgress} from '../../lib/supabase';
 import {dispatchServerPush} from '../../lib/pushClient';
 import {formatBytes, sanitizePdfUrl, sanitizeText} from '../../lib/sanitize';
+import {canModifyOwnedItem, isAdminRole} from '../../lib/roles';
 import {EmptyState, SafeCoverImage} from '../ui/EmptyState';
 import {PdfReaderModal} from '../lessons/PdfReaderModal';
 import {PdfLessonBookCard} from '../lessons/PdfLessonBookCard';
@@ -61,6 +64,17 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
   const [lessonProgress, setLessonProgress] = useState(0);
   const [previewLesson, setPreviewLesson] = useState<Lesson | null>(null);
 
+  // Safe Delete Confirmation Modal
+  const [deleteTarget, setDeleteTarget] = useState<{
+    type: 'folder' | 'lesson';
+    id: string;
+    title: string;
+    created_by: string | null;
+  } | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const isAdmin = isAdminRole(currentUser.role);
+
   const orderedFolders = useMemo(
     () => folders.slice().sort((a, b) => a.sort_order - b.sort_order),
     [folders],
@@ -88,6 +102,10 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
   };
 
   const openEditFolder = (folder: Folder) => {
+    if (!canModifyOwnedItem(folder, currentUser)) {
+      onNotify('error', t.editBlockedPermission);
+      return;
+    }
     setEditingFolder(folder);
     setFolderTitle(folder.title);
     setFolderDesc(folder.description);
@@ -100,6 +118,13 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
     e.preventDefault();
     const title = sanitizeText(folderTitle, 120);
     if (!title) return;
+
+    if (editingFolder && !canModifyOwnedItem(editingFolder, currentUser)) {
+      onNotify('error', t.editBlockedPermission);
+      setFolderModalOpen(false);
+      return;
+    }
+
     setFolderSaving(true);
     setFolderProgress(0);
 
@@ -116,16 +141,26 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
       }
 
       if (editingFolder) {
-        const {error} = await supabase
+        let query = supabase
           .from('folders')
-          .update({
-            title,
-            description: sanitizeText(folderDesc, 500),
-            cover_url: coverUrl,
-            updated_at: new Date().toISOString(),
-          })
+          .update(
+            {
+              title,
+              description: sanitizeText(folderDesc, 500),
+              cover_url: coverUrl,
+              updated_at: new Date().toISOString(),
+            },
+            {count: 'exact'},
+          )
           .eq('id', editingFolder.id);
+        if (!isAdmin) {
+          query = query.eq('created_by', currentUser.id);
+        }
+        const {data, error, count} = await query.select('id');
         if (error) throw error;
+        if (count === 0 || (Array.isArray(data) && data.length === 0)) {
+          throw new Error(t.editBlockedPermission);
+        }
       } else {
         const nextOrder = orderedFolders.length;
         const {error} = await supabase.from('folders').insert({
@@ -148,16 +183,17 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
     }
   };
 
-  const handleDeleteFolder = async (folderId: string) => {
-    try {
-      const {error} = await supabase.from('folders').delete().eq('id', folderId);
-      if (error) throw error;
-      if (selectedFolderId === folderId) setSelectedFolderId(null);
-      await onRefresh();
-      onNotify('success', t.delete);
-    } catch (err) {
-      onNotify('error', err instanceof Error ? err.message : 'Failed to delete folder');
+  const requestDeleteFolder = (folder: Folder) => {
+    if (!canModifyOwnedItem(folder, currentUser)) {
+      onNotify('error', t.deleteBlockedPermission);
+      return;
     }
+    setDeleteTarget({
+      type: 'folder',
+      id: folder.id,
+      title: folder.title,
+      created_by: folder.created_by,
+    });
   };
 
   const reorderFolders = async (fromIndex: number, toIndex: number) => {
@@ -167,11 +203,25 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
     copy.splice(toIndex, 0, moved);
 
     try {
-      await Promise.all(
-        copy.map((folder, idx) =>
-          supabase.from('folders').update({sort_order: idx}).eq('id', folder.id),
-        ),
+      const updates = copy
+        .map((folder, idx) => ({folder, idx}))
+        .filter(({folder}) => canModifyOwnedItem(folder, currentUser));
+      if (updates.length === 0) return;
+
+      const results = await Promise.all(
+        updates.map(({folder, idx}) => {
+          let query = supabase
+            .from('folders')
+            .update({sort_order: idx}, {count: 'exact'})
+            .eq('id', folder.id);
+          if (!isAdmin) {
+            query = query.eq('created_by', currentUser.id);
+          }
+          return query;
+        }),
       );
+      const firstErr = results.find((r) => r.error)?.error;
+      if (firstErr) throw firstErr;
       await onRefresh();
     } catch (err) {
       onNotify('error', err instanceof Error ? err.message : 'Reorder failed');
@@ -188,6 +238,10 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
   };
 
   const openEditLesson = (lesson: Lesson) => {
+    if (!canModifyOwnedItem(lesson, currentUser)) {
+      onNotify('error', t.editBlockedPermission);
+      return;
+    }
     setEditingLesson(lesson);
     setLessonTitle(lesson.title);
     setLessonDesc(lesson.description);
@@ -203,6 +257,12 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
     if (!title) return;
     if (!editingLesson && !lessonPdfFile) {
       onNotify('error', t.selectPdfFile);
+      return;
+    }
+
+    if (editingLesson && !canModifyOwnedItem(editingLesson, currentUser)) {
+      onNotify('error', t.editBlockedPermission);
+      setLessonModalOpen(false);
       return;
     }
 
@@ -227,18 +287,28 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
       }
 
       if (editingLesson) {
-        const {error} = await supabase
+        let query = supabase
           .from('lessons')
-          .update({
-            title,
-            description: sanitizeText(lessonDesc, 500),
-            pdf_url: pdfUrl,
-            file_name: fileName,
-            file_size: fileSize,
-            updated_at: new Date().toISOString(),
-          })
+          .update(
+            {
+              title,
+              description: sanitizeText(lessonDesc, 500),
+              pdf_url: pdfUrl,
+              file_name: fileName,
+              file_size: fileSize,
+              updated_at: new Date().toISOString(),
+            },
+            {count: 'exact'},
+          )
           .eq('id', editingLesson.id);
+        if (!isAdmin) {
+          query = query.eq('created_by', currentUser.id);
+        }
+        const {data, error, count} = await query.select('id');
         if (error) throw error;
+        if (count === 0 || (Array.isArray(data) && data.length === 0)) {
+          throw new Error(t.editBlockedPermission);
+        }
       } else {
         const {error} = await supabase.from('lessons').insert({
           folder_id: selectedFolderId,
@@ -264,14 +334,59 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
     }
   };
 
-  const handleDeleteLesson = async (lessonId: string) => {
+  const requestDeleteLesson = (lesson: Lesson) => {
+    if (!canModifyOwnedItem(lesson, currentUser)) {
+      onNotify('error', t.deleteBlockedPermission);
+      return;
+    }
+    setDeleteTarget({
+      type: 'lesson',
+      id: lesson.id,
+      title: lesson.title,
+      created_by: lesson.created_by,
+    });
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || deleting) return;
+    if (!canModifyOwnedItem(deleteTarget, currentUser)) {
+      onNotify('error', t.deleteBlockedPermission);
+      setDeleteTarget(null);
+      return;
+    }
+
+    setDeleting(true);
     try {
-      const {error} = await supabase.from('lessons').delete().eq('id', lessonId);
+      const table = deleteTarget.type === 'folder' ? 'folders' : 'lessons';
+      let query = supabase
+        .from(table)
+        .delete({count: 'exact'})
+        .eq('id', deleteTarget.id);
+      if (!isAdmin) {
+        query = query.eq('created_by', currentUser.id);
+      }
+
+      const {data, error, count} = await query.select('id');
       if (error) throw error;
+
+      // Guard against silent Supabase RLS blocks (no error, 0 rows affected)
+      if (count === 0 || (Array.isArray(data) && data.length === 0)) {
+        onNotify('error', t.deleteBlockedPermission);
+        setDeleteTarget(null);
+        return;
+      }
+
+      if (deleteTarget.type === 'folder' && selectedFolderId === deleteTarget.id) {
+        setSelectedFolderId(null);
+      }
+      setDeleteTarget(null);
       await onRefresh();
       onNotify('success', t.delete);
     } catch (err) {
-      onNotify('error', err instanceof Error ? err.message : 'Failed to delete lesson');
+      onNotify('error', err instanceof Error ? err.message : t.deleteBlockedPermission);
+      setDeleteTarget(null);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -282,11 +397,25 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
     copy.splice(toIndex, 0, moved);
 
     try {
-      await Promise.all(
-        copy.map((lesson, idx) =>
-          supabase.from('lessons').update({sort_order: idx}).eq('id', lesson.id),
-        ),
+      const updates = copy
+        .map((lesson, idx) => ({lesson, idx}))
+        .filter(({lesson}) => canModifyOwnedItem(lesson, currentUser));
+      if (updates.length === 0) return;
+
+      const results = await Promise.all(
+        updates.map(({lesson, idx}) => {
+          let query = supabase
+            .from('lessons')
+            .update({sort_order: idx}, {count: 'exact'})
+            .eq('id', lesson.id);
+          if (!isAdmin) {
+            query = query.eq('created_by', currentUser.id);
+          }
+          return query;
+        }),
       );
+      const firstErr = results.find((r) => r.error)?.error;
+      if (firstErr) throw firstErr;
       await onRefresh();
     } catch (err) {
       onNotify('error', err instanceof Error ? err.message : 'Reorder failed');
@@ -334,11 +463,15 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
               {orderedFolders.map((folder, index) => {
+                const canModifyFolder = canModifyOwnedItem(folder, currentUser);
                 return (
                   <div
                     key={folder.id}
-                    draggable
-                    onDragStart={() => setDragFolderId(folder.id)}
+                    draggable={canModifyFolder}
+                    onDragStart={() => {
+                      if (!canModifyFolder) return;
+                      setDragFolderId(folder.id);
+                    }}
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={() => {
                       if (!dragFolderId || dragFolderId === folder.id) return;
@@ -358,9 +491,11 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
                           alt={folder.title}
                           fallbackIndex={index}
                         />
-                        <div className="absolute top-3 start-3 h-9 w-9 rounded-xl bg-black/70 backdrop-blur text-[#F5D900] flex items-center justify-center">
-                          <GripVertical className="h-4 w-4" />
-                        </div>
+                        {canModifyFolder && (
+                          <div className="absolute top-3 start-3 h-9 w-9 rounded-xl bg-black/70 backdrop-blur text-[#F5D900] flex items-center justify-center">
+                            <GripVertical className="h-4 w-4" />
+                          </div>
+                        )}
                       </div>
                       <div className="p-4">
                         <h3 className="text-base font-bold text-[#171717] dark:text-white group-hover:text-[#B89B00] dark:group-hover:text-[#F5D900] transition-colors">
@@ -373,7 +508,7 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
-                          disabled={index === 0}
+                          disabled={index === 0 || !canModifyFolder}
                           onClick={() => reorderFolders(index, index - 1)}
                           className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-30 transition-colors"
                         >
@@ -381,7 +516,7 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
                         </button>
                         <button
                           type="button"
-                          disabled={index === orderedFolders.length - 1}
+                          disabled={index === orderedFolders.length - 1 || !canModifyFolder}
                           onClick={() => reorderFolders(index, index + 1)}
                           className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-30 transition-colors"
                         >
@@ -389,22 +524,38 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
                         </button>
                       </div>
                       <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => openEditFolder(folder)}
-                          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-                          aria-label={t.rename}
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteFolder(folder.id)}
-                          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-red-500 hover:bg-red-500/10 transition-colors"
-                          aria-label={t.delete}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                        {canModifyFolder ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => openEditFolder(folder)}
+                              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-[#B89B00] dark:hover:text-[#F5D900] hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
+                              aria-label={t.rename}
+                              title={t.rename}
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => requestDeleteFolder(folder)}
+                              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777] dark:text-[#A3A3A3] hover:text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
+                              aria-label={t.delete}
+                              title={t.delete}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled
+                            title={t.onlyCreatorCanDelete}
+                            aria-label={t.onlyCreatorCanDelete}
+                            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#777777]/65 dark:text-white/35 cursor-not-allowed"
+                          >
+                            <Lock className="h-4 w-4" />
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -462,33 +613,39 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
             />
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-              {folderLessons.map((lesson, idx) => (
-                <PdfLessonBookCard
-                  key={lesson.id}
-                  lesson={lesson}
-                  index={idx}
-                  t={t}
-                  draggable
-                  showDragGrip
-                  onDragStart={() => setDragLessonId(lesson.id)}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={() => {
-                    if (!dragLessonId || dragLessonId === lesson.id) return;
-                    const fromIdx = folderLessons.findIndex((l) => l.id === dragLessonId);
-                    reorderLessons(fromIdx, idx);
-                    setDragLessonId(null);
-                  }}
-                  onReadBook={() => setPreviewLesson(lesson)}
-                  teacherActions={{
-                    canMoveUp: idx > 0,
-                    canMoveDown: idx < folderLessons.length - 1,
-                    onMoveUp: () => reorderLessons(idx, idx - 1),
-                    onMoveDown: () => reorderLessons(idx, idx + 1),
-                    onEdit: () => openEditLesson(lesson),
-                    onDelete: () => handleDeleteLesson(lesson.id),
-                  }}
-                />
-              ))}
+              {folderLessons.map((lesson, idx) => {
+                const canModifyLesson = canModifyOwnedItem(lesson, currentUser);
+                return (
+                  <PdfLessonBookCard
+                    key={lesson.id}
+                    lesson={lesson}
+                    index={idx}
+                    t={t}
+                    draggable={canModifyLesson}
+                    showDragGrip={canModifyLesson}
+                    onDragStart={() => setDragLessonId(lesson.id)}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={() => {
+                      if (!dragLessonId || dragLessonId === lesson.id) return;
+                      const fromIdx = folderLessons.findIndex((l) => l.id === dragLessonId);
+                      reorderLessons(fromIdx, idx);
+                      setDragLessonId(null);
+                    }}
+                    onReadBook={() => setPreviewLesson(lesson)}
+                    teacherActions={{
+                      canMoveUp: idx > 0 && canModifyLesson,
+                      canMoveDown: idx < folderLessons.length - 1 && canModifyLesson,
+                      canEdit: canModifyLesson,
+                      canDelete: canModifyLesson,
+                      lockedTooltip: t.onlyCreatorCanDelete,
+                      onMoveUp: () => reorderLessons(idx, idx - 1),
+                      onMoveDown: () => reorderLessons(idx, idx + 1),
+                      onEdit: () => openEditLesson(lesson),
+                      onDelete: () => requestDeleteLesson(lesson),
+                    }}
+                  />
+                );
+              })}
             </div>
           )}
         </>
@@ -705,6 +862,68 @@ export const LessonsManagerView: React.FC<LessonsManagerViewProps> = ({
               </button>
             </div>
             </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Safe Delete Confirmation Modal */}
+      <AnimatePresence>
+        {deleteTarget && (
+          <motion.div
+            initial={{opacity: 0}}
+            animate={{opacity: 1}}
+            exit={{opacity: 0}}
+            transition={{duration: 0.16}}
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 backdrop-blur-sm p-4"
+            onClick={() => !deleting && setDeleteTarget(null)}
+          >
+            <motion.div
+              initial={{opacity: 0, scale: 0.96, y: 8}}
+              animate={{opacity: 1, scale: 1, y: 0}}
+              exit={{opacity: 0, scale: 0.96, y: 8}}
+              transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
+              onClick={(e) => e.stopPropagation()}
+              className="ds-popover w-full max-w-sm max-h-[90dvh] overflow-y-auto overscroll-contain rounded-3xl p-5 sm:p-6 space-y-4"
+            >
+              <div className="flex items-start gap-3">
+                <div className="h-10 w-10 rounded-2xl bg-red-500/15 border border-red-500/35 text-red-400 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="h-5 w-5" />
+                </div>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <h3 className="text-base font-extrabold text-[#171717] dark:text-white">
+                    {deleteTarget.type === 'folder' ? t.deleteFolder : t.deleteLesson}
+                  </h3>
+                  <p className="text-sm font-bold text-[#B89B00] dark:text-[#F5D900] break-words">
+                    {deleteTarget.title}
+                  </p>
+                </div>
+              </div>
+
+              <p className="text-xs sm:text-sm text-[#555555] dark:text-[#C4C4C4] leading-relaxed">
+                {t.confirmDelete}
+                {deleteTarget.type === 'folder' ? ` ${t.deleteFolderWarning}` : ''}
+              </p>
+
+              <div className="flex items-center justify-end gap-2.5 pt-1">
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => setDeleteTarget(null)}
+                  className="liquid-btn liquid-btn-glass min-h-[42px] rounded-xl px-4 text-xs font-bold disabled:opacity-50 cursor-pointer"
+                >
+                  {t.cancel}
+                </button>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => void handleConfirmDelete()}
+                  className="liquid-btn liquid-btn-danger min-h-[42px] inline-flex items-center gap-2 rounded-xl px-4 text-xs font-bold disabled:opacity-60 cursor-pointer"
+                >
+                  {deleting && <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />}
+                  <span>{deleting ? t.deleting : t.delete}</span>
+                </button>
+              </div>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
